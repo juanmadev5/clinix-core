@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  Deliberately excludes the Javadoc-mandatory checks that ship in Checkstyle's bundled
+  sun_checks.xml/google_checks.xml (MissingJavadocMethod, MissingJavadocType, JavadocMethod):
+  docs/conventions/engineering-principles.md treats comments as the exception, not the
+  default, so forcing a Javadoc block on every public member would fight that convention
+  instead of enforcing it. Everything below is a standard, uncontroversial check shared by
+  both bundled rulesets.
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+
+    <module name="FileTabCharacter"/>
+    <module name="NewlineAtEndOfFile"/>
+    <module name="LineLength">
+        <property name="max" value="120"/>
+    </module>
+
+    <module name="TreeWalker">
+        <module name="AvoidStarImport"/>
+        <module name="RedundantImport"/>
+        <module name="UnusedImports"/>
+        <module name="EqualsHashCode"/>
+        <module name="EmptyBlock"/>
+        <module name="NeedBraces"/>
+        <module name="OneStatementPerLine"/>
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+        <module name="ModifierOrder"/>
+        <module name="RedundantModifier"/>
+        <module name="PackageName"/>
+        <module name="TypeName"/>
+        <module name="MethodName"/>
+        <module name="MemberName"/>
+        <module name="ParameterName"/>
+        <module name="LocalVariableName"/>
+        <module name="ConstantName"/>
+        <module name="WhitespaceAround"/>
+    </module>
+</module>

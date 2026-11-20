@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: clinixcore-server
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        # Fixed project-wide decision (docs/conventions/local-environment.md), not an
+        # environment-specific value - the same dedicated schema in every environment.
+        default_schema: clinixcore
+  flyway:
+    schemas: clinixcore
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      # Falls back to Redis's own well-known standard port when the active profile/environment
+      # doesn't override it - a typed (int) property, so an unresolved placeholder with no
+      # default fails to bind at all, unlike the String-typed keys above.
+      port: ${REDIS_PORT:6379}
+
+management:
+  endpoint:
+    health:
+      show-details: always
