@@ -1,6 +1,6 @@
 # REST API Design
 
-Used by `clinixcore.server` — not stack-specific, the concrete mechanism for each rule is in [backend/coding-standards.md](backend/coding-standards.md).
+Used by `clinixcore-server` — not stack-specific, the concrete mechanism for each rule is in [backend/coding-standards.md](backend/coding-standards.md).
 
 ## Resources, not actions
 

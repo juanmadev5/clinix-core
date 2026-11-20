@@ -4,10 +4,10 @@ Stack-specific layer on top of [engineering-principles](../engineering-principle
 
 ## Clean Architecture, mandatory multi-module
 
-`clinixcore.server` uses **Clean Architecture**, enforced physically via **one Maven module per layer**, not packages inside a single module — not a judgment call, this is the fixed layout for this project:
+`clinixcore-server` uses **Clean Architecture**, enforced physically via **one Maven module per layer**, not packages inside a single module — not a judgment call, this is the fixed layout for this project:
 
 ```text
-clinixcore.server/
+clinixcore-server/
   pom.xml                  # parent POM, declares the four modules
   domain/
     pom.xml                # no dependency on the other modules — entities, value objects, repository interfaces

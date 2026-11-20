@@ -18,4 +18,4 @@ ClinixCore's local dev infrastructure (Postgres, Redis) is **not owned by this p
 
 ## Local dev config values
 
-These are throwaway local credentials for a dev-only stack, not production secrets — still, per [git-conventions](git-conventions.md), they're never committed as literal values inside a tracked `application*.yml`. They live in `clinixcore.server`'s own `.env`/`application-local.yml` (gitignored), with the `api` module's `README.md` documenting the expected shape and these exact local values so a fresh checkout can be configured without guessing.
+These are throwaway local credentials for a dev-only stack, not production secrets — still, per [git-conventions](git-conventions.md), they're never committed as literal values inside a tracked `application*.yml`. They live in `clinixcore-server`'s own `.env`/`application-local.yml` (gitignored), with the `api` module's `README.md` documenting the expected shape and these exact local values so a fresh checkout can be configured without guessing.

@@ -8,9 +8,9 @@ See [docs/PROJECT.md](docs/PROJECT.md) for the functional specification: roles, 
 
 ## Development order (current priority)
 
-**Backend first, API-complete before any frontend work.** `clinixcore.server` is the only thing being actively developed right now. `clinix-core-web` stays frozen — no features, no fixes, no exploratory changes — until the API covers `docs/PROJECT.md`'s functional scope and is considered done.
+**Backend first, API-complete before any frontend work.** `clinixcore-server` is the only thing being actively developed right now. `clinix-core-web` stays frozen — no features, no fixes, no exploratory changes — until the API covers `docs/PROJECT.md`'s functional scope and is considered done.
 
-- `developer` only takes backend (`clinixcore.server`) tasks for now. A task that targets `clinix-core-web` is out of scope until this phase is explicitly declared closed.
+- `developer` only takes backend (`clinixcore-server`) tasks for now. A task that targets `clinix-core-web` is out of scope until this phase is explicitly declared closed.
 - `env-runner` only needs to bring up the backend (plus whatever infra it depends on) during this phase — no reason to start the frontend if there's nothing calling it yet.
 - `qa-tester` tests the API directly (HTTP calls) during this phase — the browser-driven, UI-first testing in its definition applies once frontend work actually starts, not before.
 - This also means stack-specific convention docs are only needed for the backend stack for now (see "Pending" below); the frontend's own `docs/conventions/` layer can wait.
@@ -32,7 +32,7 @@ These are the project's own standing conventions. Global (every stack):
 - [docs/conventions/rest-api-design.md](docs/conventions/rest-api-design.md) — REST conventions shared by any backend stack exposing a REST API.
 - [docs/conventions/local-environment.md](docs/conventions/local-environment.md) — the shared local dev infra (Postgres/Redis) this project connects to, and the project-specific decisions on top of it (schema name, Redis usage).
 
-Backend stack (confirmed: **Spring Boot**, multi-module Maven, per the existing `clinixcore.server/pom.xml`) — under [docs/conventions/backend/](docs/conventions/backend/):
+Backend stack (confirmed: **Spring Boot**, multi-module Maven, per the existing `clinixcore-server/pom.xml`) — under [docs/conventions/backend/](docs/conventions/backend/):
 
 - [architecture-principles.md](docs/conventions/backend/architecture-principles.md) — mandatory `domain`/`application`/`infrastructure`/`api` Maven modules, dependency direction.
 - [coding-standards.md](docs/conventions/backend/coding-standards.md) — naming, config/secrets, API conventions, auth (pure Spring Security, self-issued JWT, no external identity provider), pagination, data access (Flyway, never Hibernate auto-DDL), caching (Redis), validation, static analysis commands.
@@ -57,13 +57,13 @@ The orchestrator (whichever session is driving) decides when to hand off between
 
 ## Backend architecture decisions already made
 
-- **Multi-module Maven Clean Architecture** (`domain`/`application`/`infrastructure`/`api`) — `clinixcore.server`'s `pom.xml` is currently single-module and needs restructuring into this layout as the first real implementation task. Not yet done.
+- **Multi-module Maven Clean Architecture** (`domain`/`application`/`infrastructure`/`api`) — `clinixcore-server`'s `pom.xml` is currently single-module and needs restructuring into this layout as the first real implementation task. Not yet done.
 - **Authentication: pure Spring Security, no external identity provider.** The backend issues and validates its own JWTs against the `User`/`Role` data it owns in Postgres — see [coding-standards](docs/conventions/backend/coding-standards.md)'s Authentication & authorization section. Not yet built.
 - **Database**: existing shared `postgres` database, dedicated `clinixcore` schema (not a separate database) — see [local-environment](docs/conventions/local-environment.md) for why.
 - **Redis**: caching now, real-time pub/sub for `display`-screen queue updates later (not built yet).
 
 ## Pending
 
-- Restructure `clinixcore.server` into the multi-module layout above and wire the base cross-cutting config (Postgres/Flyway, Redis, self-issued-JWT Spring Security, structured logging + correlation ID, RFC 7807 error handling, OpenAPI, Checkstyle) before any domain/business endpoint is built.
+- Restructure `clinixcore-server` into the multi-module layout above and wire the base cross-cutting config (Postgres/Flyway, Redis, self-issued-JWT Spring Security, structured logging + correlation ID, RFC 7807 error handling, OpenAPI, Checkstyle) before any domain/business endpoint is built.
 - Frontend: stack is confirmed (React) but implementation is out of scope per "Development order" above. Its own `docs/conventions/frontend/` layer gets written once that phase opens.
 - `docs/SOURCES.md` will be created the first time an official documentation source actually needs recording (see [sources-policy](docs/conventions/sources-policy.md)) — not before.
