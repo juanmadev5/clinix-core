@@ -1,23 +1,24 @@
-# Error Handling & Logging — Backend (Spring Boot)
+# Error Handling & Logging — Backend (ASP.NET Core)
 
 Stack-specific mechanism for [error-handling-principles](../error-handling-principles.md) — read that first.
 
 ## Exception handling
 
-- **One `@RestControllerAdvice`** (in the `api` module) with `@ExceptionHandler` methods per exception type — the single place exceptions become HTTP responses. Never try/catch scattered per controller method.
-- Responses follow **RFC 7807 `ProblemDetail`** (Spring's own support) — `type`, `title`, `status`, `detail`, `instance`, consistently, across every error response. Combined with [rest-api-design](../rest-api-design.md)'s stable-code requirement: include a project-defined machine-readable `code` (e.g. `PATIENT_NOT_FOUND`, `APPOINTMENT_SLOT_UNAVAILABLE`) in the body alongside the standard `ProblemDetail` fields.
-- Domain/application errors are specific exception types defined in `domain`/`application` (e.g. `PatientNotFoundException`, `AppointmentSlotUnavailableException`), never a generic exception caught and stringly-typed.
+- **One `IExceptionHandler` implementation** (or one per exception category, if that's genuinely cleaner), registered via `AddExceptionHandler<T>()` + `app.UseExceptionHandler()` — the single place exceptions become HTTP responses. Never try/catch scattered per controller action.
+- Responses follow **RFC 7807 `ProblemDetails`** (`AddProblemDetails()`, `Results.Problem(...)`) — consistently across every error response. Combined with [rest-api-design](../rest-api-design.md)'s stable-code requirement: include a project-defined machine-readable `code` (e.g. `PATIENT_NOT_FOUND`, `APPOINTMENT_SLOT_UNAVAILABLE`) in the body alongside the standard `ProblemDetails` fields.
+- Domain/application errors are specific exception types defined in `Domain`/`Application` (e.g. `PatientNotFoundException`, `AppointmentSlotUnavailableException`), never a generic exception caught and stringly-typed.
+- A validation failure's response/log projection carries only the field name and message — never the raw rejected value (a FluentValidation failure's `AttemptedValue` is exactly the kind of thing that must never reach a log line or response body, the same risk class as a raw exception message embedding a submitted password).
 
 ## Logging
 
-- **SLF4J + Logback** (Spring Boot default) for structured logging; **OpenTelemetry** (already a dependency) for tracing/metrics.
-- Levels: `ERROR`/`WARN`/`INFO`/`DEBUG`, per [error-handling-principles](../error-handling-principles.md)'s level guidance.
-- Parameterized log messages with named context via MDC (`MDC.put("patientId", patientId)`), never string-concatenated messages.
-- Every business-relevant event this project's `sys_admin` observability panel needs (security events, business actions, technical errors) is emitted as a structured log line through this mechanism — the panel is built on top of these logs, not a separate parallel audit write path, unless a specific use case later needs queryable structured storage beyond what the log sink gives.
+- **Serilog** for structured logging; **OpenTelemetry** for tracing/metrics.
+- Levels: `Error`/`Warning`/`Information`/`Debug`, per [error-handling-principles](../error-handling-principles.md)'s level guidance.
+- Message templates with named properties (`Log.Information("User {UserId} created with role {Role}", userId, role)`), never string-interpolated messages.
+- Every business-relevant event this project's `sys_admin` observability panel needs (security events, business actions, technical errors) is emitted as a structured log line through this mechanism.
 
 ## Correlation ID
 
 Follows the `X-Correlation-Id` contract in [error-handling-principles](../error-handling-principles.md):
 
-- Generated in a `Filter` early in the chain when the client doesn't send one.
-- Pushed into SLF4J's MDC (`MDC.put("correlationId", id)`) for the request's lifetime; cleared (`MDC.remove(...)`) at the end of the filter chain so it never leaks into an unrelated thread-pooled request.
+- Generated in middleware early in the pipeline when the client doesn't send one.
+- Pushed into Serilog's log context (`LogContext.PushProperty("CorrelationId", id)`) for the request's lifetime.

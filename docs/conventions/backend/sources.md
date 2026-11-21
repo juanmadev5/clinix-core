@@ -1,25 +1,28 @@
-# Sources — Backend (Spring Boot)
+# Sources — Backend (ASP.NET Core)
 
 Curated index of official documentation for this stack. What counts as a source, and how to add one not listed here: [sources-policy](../sources-policy.md).
 
 ## Official domains
 
-`docs.spring.io` (Spring Boot, Spring Data, Spring Security, Spring Framework) and each library's own docs domain below.
+`learn.microsoft.com` (ASP.NET Core, EF Core, any Microsoft-owned library) and each library's own docs domain below.
 
-- Spring Boot reference: <https://docs.spring.io/spring-boot/index.html> · Maven plugin reference: <https://docs.spring.io/spring-boot/maven-plugin/>
-- Spring Security reference (this project issues/validates its own JWTs — no external identity provider, see `docs/conventions/local-environment.md`): <https://docs.spring.io/spring-security/reference/index.html> · Method security: <https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html> · Password storage (`PasswordEncoder`/BCrypt): <https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html>
-- Spring Data JPA: <https://docs.spring.io/spring-data/jpa/reference/>
-- Spring Data Redis: <https://docs.spring.io/spring-data/redis/reference/> · Spring Boot caching: <https://docs.spring.io/spring-boot/reference/io/caching.html>
-- Bean Validation: <https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html> · Jakarta Bean Validation 3.0 spec: <https://jakarta.ee/specifications/bean-validation/3.0/>
-- Flyway: <https://documentation.red-gate.com/flyway>
-- springdoc-openapi: <https://springdoc.org/>
-- JUnit 5: <https://docs.junit.org/current/user-guide/>
-- Mockito: <https://site.mockito.org/>
-- AssertJ: <https://assertj.github.io/doc/>
-- Testcontainers: <https://testcontainers.com/> · Postgres module: <https://java.testcontainers.org/modules/databases/postgres/>
-- SLF4J: <https://www.slf4j.org/manual.html> · Logback: <https://logback.qos.ch/manual/index.html>
-- OpenTelemetry (Java): <https://opentelemetry.io/docs/languages/java/>
-- Checkstyle: <https://checkstyle.sourceforge.io/> · Maven Checkstyle Plugin: <https://maven.apache.org/plugins/maven-checkstyle-plugin/>
-- RFC 7807 (Problem Details for HTTP APIs — check whether RFC 9457, which obsoletes it, should be adopted instead): <https://www.rfc-editor.org/rfc/rfc7807>
+- Controllers / `[ApiController]`: <https://learn.microsoft.com/aspnet/core/web-api/> · DI overview: <https://learn.microsoft.com/aspnet/core/fundamentals/dependency-injection>
+- JWT Bearer authentication: <https://learn.microsoft.com/aspnet/core/security/authentication/jwt-authn> · Policy-based authorization: <https://learn.microsoft.com/aspnet/core/security/authorization/policies>
+- EF Core Fluent API / `IEntityTypeConfiguration<TEntity>`: <https://learn.microsoft.com/ef/core/modeling/> · interface reference: <https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.ientitytypeconfiguration-1>
+- `Microsoft.AspNetCore.OpenApi`: <https://learn.microsoft.com/aspnet/core/fundamentals/openapi/overview> · `AddOpenApi`/`MapOpenApi`: <https://learn.microsoft.com/aspnet/core/fundamentals/openapi/aspnetcore-openapi>
+- Scalar (`Scalar.AspNetCore`): <https://guides.scalar.com/scalar/scalar-api-references/net-integration>
+- `Asp.Versioning`: getting started <https://dotnet.github.io/aspnet-api-versioning/getting-started.html> · URL versioning for MVC <https://dotnet.github.io/aspnet-api-versioning/aspnet-core/how-to/version-by-url.html>
+- FluentValidation: <https://docs.fluentvalidation.net/en/latest/> · first validator: <https://docs.fluentvalidation.net/en/latest/start.html>
+- xUnit: <https://xunit.net/> · getting started (v3): <https://xunit.net/docs/getting-started/v3/getting-started>
+- Moq (the actively maintained `devlooped/moq` fork): <https://github.com/devlooped/moq> · quickstart: <https://github.com/devlooped/moq/wiki/Quickstart>
+- **FluentAssertions — do not use.** v8+ requires a commercial license; this project uses xUnit's own built-in `Assert` instead (see [testing.md](testing.md)). Listed here only as a trap to avoid, not a source to follow.
+- StackExchange.Redis: <https://github.com/StackExchange/StackExchange.Redis> · `IDistributedCache` + Redis: <https://learn.microsoft.com/aspnet/core/performance/caching/distributed>
+- Testcontainers for .NET: <https://dotnet.testcontainers.org/> · Postgres module: <https://dotnet.testcontainers.org/modules/postgres/> · Redis module: <https://dotnet.testcontainers.org/modules/redis/>
+- DbUp: <https://dbup.readthedocs.io/en/latest/> · `WithScriptsEmbeddedInAssembly`: <https://dbup.readthedocs.io/en/latest/more-info/script-providers/>
+- Serilog: <https://serilog.net/>
+- OpenTelemetry (.NET): <https://opentelemetry.io/docs/languages/dotnet/> · getting started: <https://opentelemetry.io/docs/languages/dotnet/getting-started/>
+- Roslynator: <https://github.com/dotnet/roslynator> · SonarAnalyzer.CSharp: <https://github.com/SonarSource/sonar-dotnet> (rules: <https://rules.sonarsource.com/csharp/>)
+- RFC 7807 (Problem Details — check whether RFC 9457, which obsoletes it, should be adopted instead): <https://www.rfc-editor.org/rfc/rfc7807>
+- `BCrypt.Net-Next` (password hashing — MIT licensed, verify the exact version's license before pinning, same discipline as every other dependency): <https://github.com/BcryptNet/bcrypt.net>
 
-Given this project's Spring Boot/Java versions (4.2.0 / Java 25) are newer than what's commonly documented in older tutorials, **always verify exact artifact coordinates and config property names against the live `docs.spring.io` reference for this version** — never assume an artifact id or property name from memory or an older guide.
+Given this is a fresh ASP.NET Core project, **always verify exact package versions and current API shape against the live `learn.microsoft.com` reference** — never assume a method/package name from memory or an older tutorial.

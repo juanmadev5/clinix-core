@@ -1,6 +1,6 @@
 ---
 name: developer
-description: Use this agent to implement features, bug fixes, and refactors in the ClinixCore codebase (clinix-core-web and clinixcore-server). Use PROACTIVELY whenever the orchestrator has a concrete implementation task ready to hand off, after requirements are clear and not before. Do not use this agent for code review (use code-reviewer), for running/testing the live app (use env-runner / qa-tester), or for committing (use git-committer).
+description: Use this agent to implement features, bug fixes, and refactors in the ClinixCore codebase (clinix-core-web and clinix-core-server). Use PROACTIVELY whenever the orchestrator has a concrete implementation task ready to hand off, after requirements are clear and not before. Do not use this agent for code review (use code-reviewer), for running/testing the live app (use env-runner / qa-tester), or for committing (use git-committer).
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 effort: high

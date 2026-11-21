@@ -14,7 +14,7 @@ ClinixCore has a root `README.md`. Regardless of stack — this is the minimum a
 
 Deployment steps and license are deliberately **not** part of the minimum — add them only if the project genuinely needs them. Same principle as [engineering-principles](engineering-principles.md)'s Scope discipline rule: don't document what isn't there yet.
 
-## Per-service README (`clinix-core-web/README.md`, `clinixcore-server/README.md`)
+## Per-service README (`clinix-core-web/README.md`, `clinix-core-server/README.md`)
 
 - Created **only when that service has something specific to document that would clutter the root README** — never by default, same "no empty scaffolding" reasoning as [engineering-principles](engineering-principles.md), applied to documentation.
 - The canonical example: a backend service's own config-with-secrets template — that's genuinely backend-specific and would be noise at the root.

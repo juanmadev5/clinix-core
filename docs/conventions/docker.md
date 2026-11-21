@@ -4,7 +4,7 @@ Decision rule for when ClinixCore needs a `Dockerfile` and when it needs a `dock
 
 ## Dockerfile
 
-- Every runnable service the project owns (the backend in `clinixcore-server`, the frontend in `clinix-core-web`) gets its own `Dockerfile`.
+- Every runnable service the project owns (the backend in `clinix-core-server`, the frontend in `clinix-core-web`) gets its own `Dockerfile`.
 
 ## docker-compose.yml
 

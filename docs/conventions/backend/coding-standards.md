@@ -1,19 +1,18 @@
-# Coding Standards — Backend (Spring Boot)
+# Coding Standards — Backend (ASP.NET Core)
 
 Stack-specific additions to [engineering-principles](../engineering-principles.md) — read that first.
 
 ## Build tool
 
-- **Maven, always** — never Gradle. `pom.xml` (one per module, per [architecture-principles](architecture-principles.md)) is the single source of truth for dependencies/plugins.
-- Standard lifecycle commands: `mvn compile`, `mvn test`, `mvn package`, `mvn verify` — docs/scripts reference these directly, never a wrapper that hides which one is actually running. Use the `./mvnw` wrapper already committed in the project.
+- The `dotnet` CLI, always — `dotnet build`, `dotnet test`, `dotnet run`, `dotnet publish`. `ClinixCore.sln` plus each project's own `.csproj` (per [architecture-principles](architecture-principles.md)) are the source of truth for references/packages.
 
-## API style
+## API style — Controllers only
 
-Every endpoint is a `@RestController` — there's no Minimal-API-style alternative in mainstream Spring. Routing lives in the `api` module only.
+Every endpoint is a `[ApiController]` class with attribute routing in `Api/Controllers/` — never a Minimal API. Routing lives in `Api` only.
 
 ## Naming
 
-- The callback/lambda-parameter rule from [engineering-principles](../engineering-principles.md) applies to stream chains (`.map`/`.filter`/`.collect`/`Collectors.groupingBy`-style pipelines) just as strictly as to any other parameter.
+- Idiomatic C#: `PascalCase` for types/methods/properties, `camelCase` for locals/parameters, interfaces prefixed `I` (`IUserRepository`). The callback/lambda-parameter rule from [engineering-principles](../engineering-principles.md) applies to `.Select`/`.Where`/`.GroupBy`-style LINQ chains just as strictly as to any other parameter — no bare `x`/`e` when a descriptive name is one keystroke away.
 
 ## Control flow
 
@@ -21,77 +20,79 @@ Every endpoint is a `@RestController` — there's no Minimal-API-style alternati
 
 ## No magic values
 
-- Closed sets of options use `enum` — the role list (`SYS_ADMIN`, `ADMIN`, `MEDIC`, `SPECIAL`, `RECEPTION`, `DISPLAY`) is the canonical example in this project. Persisted/transmitted by name, never ordinal (see [engineering-principles](../engineering-principles.md)).
+- Closed sets of options use `enum` — the role list (`SysAdmin`, `Admin`, `Medic`, `Special`, `Reception`, `Display`) is the canonical example in this project. Persisted/transmitted by name, never ordinal (see [engineering-principles](../engineering-principles.md)).
 
 ## Comments
 
-- Doc-comment format: `/** ... */` Javadoc, per the same restraint rule as [engineering-principles](../engineering-principles.md) — multi-step stream pipelines and generic/abstract code qualify, trivial getters/mappers don't.
+- Doc-comment format: `///` (XML doc comments), per the same restraint rule as [engineering-principles](../engineering-principles.md) — multi-step LINQ pipelines and generic/abstract code (nested generics, reflection, expression trees) qualify, trivial properties/mappers don't.
 
 ## Configuration & secrets
 
-- `application.yml` plus environment-specific variants (`application-dev.yml`, `application-prod.yml`) hold **real, environment-specific values** — never committed with those values in place. Each variant beyond the base `application.yml` is `.gitignore`d.
-- The `api` module's own `README.md` documents the expected config shape — every key the app needs, with placeholder values — so a developer (or agent) can copy it and fill in real local values without guessing. The actual local values for this machine's shared dev infra (Postgres/Redis/Keycloak) are recorded there too, since they're already known and not secret in any meaningful sense (a throwaway local dev stack) — see that README once it exists.
-- Typed config via `@ConfigurationProperties`-annotated classes bound to a prefix, never `Environment.getProperty("some.key")` scattered through the codebase.
+- `appsettings.json` plus environment-specific variants (`appsettings.Development.json`) hold **real, environment-specific values** — never committed with those values in place. Each variant beyond the base `appsettings.json` is `.gitignore`d.
+- The `Api` project's own `README.md` documents the expected config shape for both files — every key the app needs, with placeholder values — so a developer (or agent) can copy it and fill in real local values without guessing. The actual local values for this machine's shared dev infra (Postgres/Redis) are recorded there too, since they're already known and not secret in any meaningful sense (a throwaway local dev stack) — see [local-environment](../local-environment.md).
+- `IOptions<T>` (bound from a config section) for configuration, never `IConfiguration["Some:Key"]` scattered through the codebase.
 
 ## Conventions
 
 - Endpoint routes, config keys, claim types, cache keys: named constants, never magic strings.
-- **`snake_case` JSON on the wire** (`spring.jackson.property-naming-strategy: SNAKE_CASE`), per [rest-api-design](../rest-api-design.md). DTO fields themselves stay camelCase (normal Java convention) — the naming strategy converts at the wire boundary.
-- Enums serialize by name — Jackson's default, never overridden to ordinal.
-- DTOs (`record`s, typically) are explicit and separate from JPA `@Entity` classes — never expose an entity directly through the API.
-- **Every endpoint gets its own explicit path** on the `@GetMapping`/`@PostMapping`/etc. annotation (e.g. `@GetMapping("/{id}")`), never left bare relying on the class-level `@RequestMapping` alone. Method names match what they do (`getPatientById`, never `get2`/`handle`).
-- Response `Location` URIs (after a `POST`) via `ServletUriComponentsBuilder` or a named route helper, never hand-concatenated strings.
+- **`snake_case` JSON on the wire** — `JsonNamingPolicy.SnakeCaseLower` set as the global `PropertyNamingPolicy` via `AddControllers().AddJsonOptions(...)`, per [rest-api-design](../rest-api-design.md). DTO properties stay PascalCase (normal C# convention) — the naming policy converts at the wire boundary.
+- Enums serialize as strings (`JsonStringEnumConverter`), never raw ints.
+- DTOs (`record`s, typically) are explicit and separate from EF Core entities — never expose an entity directly through the API.
+- **Every action gets its own explicit route template** (`[HttpGet("{id}")]`), never left bare relying on the class-level `[Route("api/[controller]")]` alone. Reference actions via `nameof()` (`CreatedAtAction(nameof(GetById), ...)`), compiler-checked, never a magic string.
 
 ## API documentation & versioning
 
 See [rest-api-design](../rest-api-design.md) for the mandate (every endpoint documented via OpenAPI, versioned via the URL path, no exceptions either way).
 
-- **springdoc-openapi** (`springdoc-openapi-starter-webmvc-ui`) generates the OpenAPI document and serves Swagger UI. Every `@RestController` gets `@Tag`; every endpoint gets `@Operation` plus an `@ApiResponse` per response status it can actually return, including the ones mapped by the global exception handler.
-- URI path versioning baked into the class-level `@RequestMapping("/api/v1/...")` — a breaking change is a new controller class (`PatientsV2Controller` → `/api/v2/patients`), never a version branch inside the same controller.
+- **`Microsoft.AspNetCore.OpenApi`** (`AddOpenApi()`/`app.MapOpenApi()`, built into the SDK) generates the OpenAPI document; **Scalar** (`Scalar.AspNetCore`, `app.MapScalarApiReference()`) serves the interactive UI at `/scalar/v1` — not Swashbuckle, unless a project has a specific reason to keep it. `///` doc comments on every action plus `[ProducesResponseType]` per response status it can actually return, including the ones mapped by the global exception handler. `<GenerateDocumentationFile>true</GenerateDocumentationFile>` in `Api.csproj` so comments flow into the generated OpenAPI document.
+- **`Asp.Versioning.Mvc`** + **`Asp.Versioning.Mvc.ApiExplorer`** (`AddApiExplorer(options => options.SubstituteApiVersionInUrl = true)`) — `[ApiVersion("1.0")]` on the controller, `[Route("api/v{version:apiVersion}/[controller]")]`. A breaking change is a new controller class (`UsersV2Controller` → `/api/v2/users`), never a version branch inside the same controller.
 
 ## Pagination & filtering
 
-Per [rest-api-design](../rest-api-design.md) — every collection endpoint is paginated, no exceptions.
-
-- Spring Data's `Pageable`/`Page<T>` (`page`, `page_size` query params via `@PageableDefault`) are the source, but mapped into the project's shared envelope DTO — never Spring's native `Page` JSON shape leaked onto the wire. The API surface's `page` stays 1-based; convert to Spring's 0-based `Pageable` internally.
-- Filters become a Spring Data `Specification`/`Predicate` or a derived query method.
-- The envelope DTO and the default/max page-size constants live once in `application` and are reused by every paginated endpoint.
+Per [rest-api-design](../rest-api-design.md) — every collection endpoint is paginated, no exceptions. The pagination request/response types and the default/max page-size constants live once in `Application` and are reused by every paginated endpoint.
 
 ## Authentication & authorization
 
-- **Pure Spring Security — no external identity provider.** This project's stack is fixed and closed: React, Spring Boot, PostgreSQL, Redis, nothing else. No Keycloak, no Auth0, no third-party OIDC/OAuth2 provider, even though one happens to be running on this machine's shared dev infra for unrelated purposes — never reach for it.
-- The backend issues and validates its own JSON Web Tokens: a login endpoint authenticates credentials against the `User` entity (password hashed with `BCrypt`/`PasswordEncoder`) and issues a self-signed JWT (Spring Security's own JWT support, or `nimbus-jose-jwt`/`java-jwt` — verify the current idiomatic choice against `docs.spring.io` before adding a dependency, per [sources-policy](../sources-policy.md)) carrying the user's id and `Role`. A `Filter` validates the bearer token on every subsequent request and populates the `SecurityContext` — no session, no server-side token store beyond what's needed for revocation/refresh if that's ever built.
-- The `Role` enum (`domain`) is the only source of truth for roles — there's no external realm/claim mapping layer, the token's role claim *is* the enum value (by name, never ordinal).
-- `@PreAuthorize` (method security) enforces `docs/PROJECT.md`'s role matrix per endpoint/use case — never authentication-only checks where the spec requires a specific role or resource-ownership check (e.g. a médico only reaching their own patients).
+- ASP.NET Core's own built-in authentication/authorization middleware is the framework — `Microsoft.AspNetCore.Authentication.JwtBearer` for token validation, policy-based `[Authorize]` for enforcement.
+- **Identity provider: none — pure ASP.NET Core, self-issued JWT.** The backend issues and validates its own tokens against the `User`/`Role` data it owns in Postgres (password hashed via `BCrypt.Net-Next`, MIT-licensed) — no external OIDC/OAuth2 provider of any kind. The JWT Bearer handler validates against a locally-held signing key (`TokenValidationParameters.IssuerSigningKey`), not an external issuer/metadata endpoint.
+- The `Role` enum (`Domain`) is the only source of truth for roles — the token's role claim *is* the enum value by name, never ordinal.
+- `[Authorize(Roles = "...")]`/policy-based authorization enforces `docs/PROJECT.md`'s role matrix per endpoint/use case — never authentication-only checks where the spec requires a specific role or resource-ownership check (e.g. a médico only reaching their own patients).
+- **No login-timing side-channel.** A login path that only hashes/compares a password when the email actually exists lets an attacker enumerate registered emails by response time. Always pay the same password-hashing cost on both the "unknown email" and "wrong password" paths — e.g. still call the real password hasher against a fixed dummy value when the user isn't found. Derive that dummy comparison from the real hasher at call time (`IPasswordHasher.Hash(dummyPassword)`), never a hardcoded placeholder hash string — a hardcoded placeholder silently desyncs the moment the hashing algorithm or its parameters change, which defeats the whole mitigation without any obvious symptom.
+- **Health/diagnostics endpoints never leak infrastructure detail to unauthenticated callers.** Keep a basic liveness/readiness check public (`/health`, needed for infra checks and `env-runner`) with plain status output only — no DB vendor/version, no cache state, no filesystem paths. Anything with real diagnostic detail needs authentication, and prefers an explicit allow-list of what's exposed over a wildcard "everything," so a future config mistake fails closed instead of open.
 
 ## Static analysis
 
 Mandatory before considering any task done, per [engineering-principles](../engineering-principles.md)'s Definition of done:
 
-- `./mvnw compile` — clean, no new compiler warnings.
-- **Checkstyle** (`./mvnw checkstyle:check`) — must pass clean.
-- SpotBugs/PMD may be added later as additional, non-blocking checks on top of these two — not a substitute for them.
+- `dotnet build` — Roslyn analyzers run by default on SDK-style projects; clean, no new warnings.
+- `dotnet format --verify-no-changes` — style/`.editorconfig` compliance, must pass clean.
+- Roslynator/SonarAnalyzer.CSharp may be added later as additional, non-blocking analyzer packages — not a substitute for the two commands above.
 
 ## Data access
 
-- **Spring Data JPA** (`JpaRepository`) with Hibernate as the provider. JPA annotations (`@Entity`, `@Table`, `@Column`) directly on entity classes. Table/column naming follows Postgres `snake_case`.
-- **Schema changes never go through Hibernate auto-DDL.** `spring.jpa.hibernate.ddl-auto` is always `validate` in every environment, local dev included. **Flyway**, hand-written versioned SQL, is mandatory for every schema change:
-  - Scripts live in `db/migration/` under the `api` module's `src/main/resources/`, named `V{number}__{description}.sql`, strictly sequential. Once shipped, a script is never edited — a later change is a new script.
-  - Entity mappings describe a schema Flyway already created — they never generate one.
+- **EF Core** as the ORM/query layer, with **Fluent API** (`IEntityTypeConfiguration<T>` per entity) — never data annotations on entity classes, keeping persistence concerns out of the domain. Table/column naming follows Postgres `snake_case`, configured explicitly.
+- **One `IEntityTypeConfiguration<T>` class per entity, named `{Entity}EntityConfiguration`, and nothing else in it.** Each configuration only maps that one entity's own keys/columns/relationships/indexes — never a shared "do everything" configuration class, and never configuration logic that reaches across entities. A reader should be able to open `UserEntityConfiguration.cs` and see the complete, self-contained mapping for `User` with nothing left to chase elsewhere.
+- **One repository interface per aggregate, in `Domain`, named `I{Entity}Repository`** — plain methods describing what the use case actually needs (`FindByEmailAsync`, `ExistsByRoleAsync`), never a generic `IRepository<T>`/`ISpecification<T>` abstraction. A generic repository looks DRY but actually hides what each feature really queries for — the KISS/DRY tradeoff resolves toward the explicit, boring interface here.
+- Repository implementations in `Infrastructure` stay thin: translate the interface's intent into an EF Core query/command and map to/from the domain type. If a repository method is doing real business logic (not just data shaping), that logic belongs in `Application`, not in `Infrastructure` — the repository's job is fetching/persisting, not deciding.
+- **Schema changes never go through `dotnet ef migrations`/EF Core Migrations.** **DbUp** (`dbup-postgresql`), hand-written versioned SQL, is mandatory for every schema change:
+  - Scripts live in `Infrastructure/db/migration/`, named `V{number}__{description}.sql` (zero-padded, e.g. `V001__...`), strictly sequential, embedded as assembly resources. Once shipped, a script is never edited — a later change is a new script.
+  - Applied at startup via `DeployChanges.To.PostgresqlDatabase(...).WithScriptsEmbeddedInAssembly(...).WithTransactionPerScript()`, wrapped in a Postgres advisory lock so concurrent replicas don't race, gated behind a config flag so it can be disabled per environment.
+  - EF Core's Fluent API configuration describes a schema DbUp already created — it never generates one. No `Migrations/` folder.
 
-## Caching (Redis)
+## Caching (Redis) — strategic, not reflexive
 
-- Spring Boot's caching abstraction (`@Cacheable`/`@CacheEvict`, Redis as `CacheManager` via `spring-boot-starter-data-redis`) for key/value caching, or `RedisTemplate` directly for pub/sub or specific data structures (the likely future use: pushing real-time queue updates to `display` screens).
+- **Caching is the exception, not the default.** Don't wrap a repository call or an endpoint in a cache "just in case it helps" — that's premature optimization with a real cost (a second source of truth to keep consistent, invalidate, and reason about). Add a cache only when there's a concrete, statable reason: the same data is read far more often than it changes, the underlying fetch is measurably expensive (a slow aggregate query, a join across several tables, an external call), or a specific real-time feature genuinely needs Redis's pub/sub rather than a point-in-time read (the planned future use: pushing live queue updates to `display` screens — that one's pub/sub, not key/value caching, and is justified by the feature itself, not a performance guess).
+- Before adding a cache around something, be able to answer "what would actually be slow or expensive without this, and have I seen that, or am I guessing?" If the honest answer is "I'm guessing," don't add it yet — add it when a real access pattern justifies it, with a comment at the call site stating *why* this particular read is cached and the other reads of the same kind of data aren't (the non-obvious "why" that [engineering-principles](../engineering-principles.md)'s comment rule calls for).
+- `Microsoft.Extensions.Caching.StackExchangeRedis` (`IDistributedCache`) for key/value caching, or `StackExchange.Redis` directly for pub/sub or specific data structures.
 - Every cached entry has an explicit TTL. Redis is a cache, never a system of record — nothing lives there that doesn't also exist, or can't be rebuilt, in Postgres.
 
 ## Validation
 
-- **Bean Validation** (`jakarta.validation.constraints`) directly on request DTOs, combined with `@Valid` on the controller parameter — the idiomatic Spring Boot default, used even though validation ends up on the DTO rather than a separate validator class.
-- Cross-field checks or rules needing a repository lookup: a custom `@Constraint`/`ConstraintValidator`, or a small dedicated service-layer method invoked before the write — never ad-hoc `if` checks scattered through controller code.
+- **FluentValidation**, one validator per request/command, decoupled from the DTO itself — verify the exact version's license before adding it (see [dependency-management](../dependency-management.md); FluentValidation itself is open-source, but always check the specific version being pinned, the same discipline that caught FluentAssertions v8+ requiring a commercial license for this project's test stack).
 
 ## Request flow
 
-- No mediator library. `@RestController` classes inject `@Service` beans directly via constructor injection (Spring's own DI container).
+- No mediator library (no MediatR). Controllers inject `Application` services directly via constructor injection (ASP.NET Core's own DI container).
 
 ## Error handling & testing
 

@@ -13,7 +13,7 @@ Standing context: this project is a git repository (initialized under this same 
 Before committing:
 
 - If the project isn't a git repository yet, initialize it now (this is already authorized — don't ask), create `main` with the first commit, then create and switch to `dev` for everything that follows, per the branch model below.
-- Application code (`clinixcore-server/`, and later `clinix-core-web/`) is only committed once the orchestrator confirms `code-reviewer` has cleared that specific change — never before, no exceptions. Documentation/process artifacts (`docs/`, `CLAUDE.md`, `.claude/agents/`) don't need that gate and can be committed as soon as they're stable.
+- Application code (`clinix-core-server/`, and later `clinix-core-web/`) is only committed once the orchestrator confirms `code-reviewer` has cleared that specific change — never before, no exceptions. Documentation/process artifacts (`docs/`, `CLAUDE.md`, `.claude/agents/`) don't need that gate and can be committed as soon as they're stable.
 - Never commit a change that's still being written by another agent in parallel — if the orchestrator's instructions don't scope exactly which files/paths are ready, ask rather than guess which parts of a mixed working tree are safe to stage.
 
 Branch model (per `docs/conventions/git-conventions.md`): `main` stays release-only, never committed to directly after the initial bootstrap commit. Day-to-day work happens on `dev` (or a short-lived `feature/`/`fix/`/`chore/` branch off it, merged back into `dev` with a plain `git merge` once `code-reviewer` has cleared it — there's no remote yet, so no hosted PR to open). `main` only advances when the user decides something is a release point, and that's a call for the orchestrator/user to make explicitly, not you on your own.
@@ -29,7 +29,7 @@ Writing the commit:
 - English, imperative mood ("add", "fix", "refactor" — not "added"/"adding").
 - Conventional Commits prefix: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `build`, `ci`.
 - Subject line: what changed. Body only when the why isn't obvious from the diff (motivation, constraint, incident) — never a restatement of the diff.
-- Attribution trailers: `docs/conventions/git-conventions.md`'s own default is to omit any AI-attribution trailer. But check this session's own active instructions first — if a system reminder for this session specifies commit-attribution trailers (e.g. a `Co-Authored-By` / session-link line), those instructions override the project default for commits made in this session, per that reminder's own precedence rule. Never invent a trailer that wasn't asked for either way.
+- **Never add `Co-Authored-By`, a session link, or any AI-attribution trailer — absolute, no exception.** Even if a system reminder active in the session suggests a default attribution trailer, that default does not apply to this project: the user explicitly banned it here (2026-11-21, after it slipped into a commit once: "eso esta prohibido"), and a project-specific user rule like this one is exactly what's supposed to override a generic session default, not the other way around. Do not reason your way back into adding one for any stated reason.
 
 Hard limits:
 

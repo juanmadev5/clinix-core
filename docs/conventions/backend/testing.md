@@ -1,32 +1,33 @@
-# Testing — Backend (Spring Boot)
+# Testing — Backend (ASP.NET Core)
 
 Stack-specific additions to [testing-principles](../testing-principles.md) — read that first; *when* a test is mandatory is [engineering-principles](../engineering-principles.md)'s `## Testing` section.
 
 ## Stack
 
-- **JUnit 5 + Mockito** (`spring-boot-starter-test`) + AssertJ for assertions (`assertThat(result).isEqualTo(...)`).
-- **Testcontainers** for integration tests needing a real Postgres/Redis — never the shared manual dev instance (`local-postgres`/`local-redis`) described in [local-environment](../local-environment.md). Postgres uses the dedicated `testcontainers-postgresql` module (already a dependency); Redis has no dedicated official module, so a plain `GenericContainer` pointed at a `redis` image. Each integration test class spins up its own ephemeral container via `@Testcontainers` + `@Container`.
+- **xUnit** as the test runner, **Moq** for mocking, xUnit's own built-in `Assert` for assertions — **no separate assertion library**. FluentAssertions v8+ requires a commercial license (see [dependency-management](../dependency-management.md)'s no-commercial-license rule) — never add it, at any version, without re-checking its license first.
+- **Testcontainers for .NET** (`Testcontainers.PostgreSql`, `Testcontainers.Redis`) for integration tests needing a real Postgres/Redis — never the shared manual dev instance described in [local-environment](../local-environment.md). Each integration test class spins up its own ephemeral container.
 
 ## Structure — Given-When-Then
 
-- Test method names: `given<Context>_when<Action>_then<Outcome>` (e.g. `given_appointmentSlotIsTaken_when_booking_then_throwsSlotUnavailableException`).
+- Test method names: `Given_<Context>_When_<Action>_Then_<Outcome>` (e.g. `Given_AppointmentSlotIsTaken_When_Booking_Then_ThrowsSlotUnavailableException`).
 
-```java
-@Test
-void given_appointmentSlotIsTaken_when_booking_then_throwsSlotUnavailableException() {
+```csharp
+[Fact]
+public async Task Given_AppointmentSlotIsTaken_When_Booking_Then_ThrowsSlotUnavailableException()
+{
     // Given
-    var slot = AppointmentSlotFixtures.taken();
-    var sut = new AppointmentBookingService(repositoryMock);
+    var slot = AppointmentSlotFixtures.Taken();
+    var sut = new AppointmentBookingService(_repositoryMock.Object);
 
     // When
-    ThrowingCallable act = () -> sut.book(slot, patientId);
+    var act = () => sut.BookAsync(slot, patientId);
 
     // Then
-    assertThatThrownBy(act).isInstanceOf(SlotUnavailableException.class);
+    await Assert.ThrowsAsync<SlotUnavailableException>(act);
 }
 ```
 
 ## Mocking
 
-- Constructor-injected dependencies: `@Mock` + `@InjectMocks`, or `Mockito.mock(...)`.
-- Integration tests (Testcontainers, typically `@SpringBootTest`) verify the actual Spring Data JPA mapping and Flyway-applied schema against real Postgres — reserved for the logic [engineering-principles](../engineering-principles.md) flags as mandatory to test (role/permission checks, slot calculation, queue state transitions), not blanket coverage of every repository method.
+- Constructor-injected dependencies: `Moq`.
+- Integration tests (Testcontainers, typically a `WebApplicationFactory`-backed test) verify the actual EF Core mapping and DbUp-applied schema against real Postgres — reserved for the logic [engineering-principles](../engineering-principles.md) flags as mandatory to test (role/permission checks, slot calculation, queue state transitions), not blanket coverage of every repository method.

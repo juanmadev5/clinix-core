@@ -39,6 +39,12 @@ Applied together with DRY, not instead of it.
 
 Apply these pragmatically: they're a guide for keeping code changeable, not a checklist to satisfy for its own sake. This doesn't apply to injected dependencies — those always get an interface/abstraction, from the first implementation. It's about internal structure: don't split a class into multiple pieces or add extra indirection with no real boundary or reason to change — that's premature abstraction.
 
+## KISS
+
+- The simplest design that actually satisfies the requirement wins — not the simplest-looking one, the simplest one that's still correct and complete. Prefer a plain method over a pattern (Strategy, Factory, Visitor, a generic pipeline) when the plain version reads just as clearly and nothing concrete demands the extra machinery yet.
+- This is the same instinct as SOLID's premature-abstraction warning and DRY's "don't force an abstraction over superficial similarity," applied one level up: before adding a layer of indirection, a configuration knob, or a generic solution to a specific problem, ask whether a reader six months from now (including a future agent) would find the simpler version easier to hold in their head. If yes, that's the one that ships.
+- Simple is not the same as sparse: KISS never excuses skipping error handling at a boundary, skipping a test the Testing section already requires, or skipping the DRY extraction once real duplication exists. It's a tiebreaker for *how* to build the thing that's actually required, not a reason to build less of it.
+
 ## Architecture
 
 - The default architecture and layout for each stack is decided once the stack-specific `architecture-principles.md` is added under `docs/conventions/` — it isn't a per-feature choice unless that note says so.
