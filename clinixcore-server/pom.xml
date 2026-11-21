@@ -80,6 +80,20 @@
 					<violationSeverity>warning</violationSeverity>
 				</configuration>
 			</plugin>
+			<!--
+				Dependency vulnerability scanning, per docs/conventions/dependency-management.md.
+				Not bound to any lifecycle phase - run explicitly via `./mvnw dependency-check:check`,
+				same pattern as checkstyle above. The NVD database sync this does on a real scan is
+				slow, so it's deliberately opt-in rather than part of the regular build.
+			-->
+			<plugin>
+				<groupId>org.owasp</groupId>
+				<artifactId>dependency-check-maven</artifactId>
+				<version>12.1.3</version>
+				<configuration>
+					<suppressionFile>${maven.multiModuleProjectDirectory}/dependency-check-suppressions.xml</suppressionFile>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 

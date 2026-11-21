@@ -16,19 +16,21 @@ class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     LgtmStackContainer grafanaLgtmContainer() {
-        return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:latest"));
+        return new LgtmStackContainer(DockerImageName.parse("grafana/otel-lgtm:0.41.1"));
     }
 
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres:latest"));
+        // Matches the shared local dev Postgres version, see docs/conventions/local-environment.md.
+        return new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"));
     }
 
     @Bean
     @ServiceConnection(name = "redis")
     GenericContainer<?> redisContainer() {
-        return new GenericContainer<>(DockerImageName.parse("redis:latest")).withExposedPorts(REDIS_PORT);
+        // Matches the shared local dev Redis version, see docs/conventions/local-environment.md.
+        return new GenericContainer<>(DockerImageName.parse("redis:8.6-alpine")).withExposedPorts(REDIS_PORT);
     }
 
 }

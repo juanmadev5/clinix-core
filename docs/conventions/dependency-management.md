@@ -18,3 +18,4 @@ Applies to every service in ClinixCore, regardless of stack — how a dependency
 ## Keeping dependencies current
 
 - Vulnerability/staleness checks use each ecosystem's own native tooling, run manually or wired into CI. No centralized bot/service (Snyk, Dependabot, Renovate) across the project at this point; that's a deliberate choice, not an oversight, and can change if the project's context calls for it later.
+- **Trivy** (`trivy fs --scanners vuln .`) is installed on the dev machine and is the fast, cross-ecosystem first pass for dependency CVEs — it covers every ecosystem present in one run and doesn't carry the slow first-time database sync that Maven's `org.owasp:dependency-check` does. Used by `security-analyst` for its deep audits (see [security-review](security-review.md)); ecosystem-native tools stay the documented, repeatable, CI-able command for routine/manual checks outside of a full audit.

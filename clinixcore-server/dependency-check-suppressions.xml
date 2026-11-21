@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+	Starter suppression file for org.owasp:dependency-check-maven, per
+	docs/conventions/dependency-management.md. Empty until a scan surfaces an actual false
+	positive to suppress - see https://jeremylong.github.io/DependencyCheck/general/suppression.html
+	for the format and how to generate a <suppress> entry from a scan report.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>

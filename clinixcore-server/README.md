@@ -33,6 +33,10 @@ Environment-specific connection details use a placeholder in the base file, reso
 | `spring.flyway.schemas` | `clinixcore` (literal) | — | Same schema as above; Flyway creates it on first run. |
 | `spring.data.redis.host` | `${REDIS_HOST}` | `localhost` | Shared local Redis, no auth configured. |
 | `spring.data.redis.port` | `${REDIS_PORT}` | `6379` | |
+| `app.bootstrap.sys-admin.email` | `${SYS_ADMIN_EMAIL}` | `sysadmin@clinixcore.local` | Credentials for the very first `SYS_ADMIN` account, created once on startup if no user exists yet - see `api/bootstrap/SysAdminBootstrapRunner`. |
+| `app.bootstrap.sys-admin.password` | `${SYS_ADMIN_PASSWORD}` | `ChangeMe123!` | Hashed via `PasswordHasher` before storage, never kept raw. |
+| `app.security.jwt.secret` | `${JWT_SECRET}` | a throwaway local value, at least 32 bytes | This app's own locally-held HMAC (HS256) signing key for self-issued JWTs - never an external issuer/JWK-set endpoint. For any non-dev environment, generate it with a CSPRNG, e.g. `openssl rand -base64 32` - never a hand-picked phrase. |
+| `app.security.jwt.expiration` | `${JWT_EXPIRATION:PT1H}` | — (uses the 1-hour default) | Access token lifetime, an ISO-8601 duration. |
 
 `spring.jpa.hibernate.ddl-auto` is always `validate` — schema changes only ever go through Flyway migrations (`src/main/resources/db/migration/`, created once the first one is actually needed).
 
@@ -43,6 +47,7 @@ Run from `clinixcore-server/` (the Maven reactor root):
 - `./mvnw compile` — compile every module.
 - `./mvnw test` — run the test suite.
 - `./mvnw checkstyle:check` — static analysis, must pass clean.
+- `./mvnw dependency-check:check` — OWASP dependency vulnerability scan (NVD-backed, can take a while on first run).
 - `./mvnw spring-boot:run -pl api -Dspring-boot.run.profiles=dev` — run the app locally against the shared dev infra.
 - `./mvnw package` — build the runnable jar (`api/target/api-0.0.1-SNAPSHOT.jar`).
 
@@ -52,4 +57,19 @@ Swagger UI: `/swagger-ui.html` (redirects to `/swagger-ui/index.html`). OpenAPI 
 
 ## Security
 
-Current `SecurityFilterChain` (`api`'s `SecurityConfig`) permits every request — this is temporary scaffolding, not the real access-control model. The actual plan is a self-issued-JWT setup built entirely on Spring Security (login endpoint, `User`/`Role`-backed authentication, bearer-token filter, `@PreAuthorize` per `docs/PROJECT.md`'s role matrix) — not yet built.
+Pure Spring Security, no external identity provider. `POST /api/v1/auth/login` authenticates
+an email/password pair against the `users` table (BCrypt, strength 12, via `PasswordHasher`) and returns a
+self-issued JWT (HS256, signed/verified with a locally-held key - `app.security.jwt.secret`,
+see `api`'s `JwtConfig`). The token's `role` claim (the `Role` enum, by name) is mapped to a
+`ROLE_<name>` authority, so `hasRole(...)`/`@PreAuthorize("hasRole(...)")` work directly against
+it (`@EnableMethodSecurity` is on in `SecurityConfig`).
+
+`/actuator/health` and `/actuator/info` are public (infra health checks); every other actuator
+endpoint requires an authenticated `SYS_ADMIN`, per `docs/PROJECT.md`'s sys_admin observability
+panel. Swagger UI/OpenAPI docs and the login endpoint are public; everything else requires
+authentication.
+
+Since `docs/PROJECT.md` only describes how `sys_admin` creates the first `admin`/`medic` - not
+how the very first `sys_admin` itself comes to exist - `api/bootstrap/SysAdminBootstrapRunner`
+creates exactly one `SYS_ADMIN` user on startup from `app.bootstrap.sys-admin.*`, but only while
+no user exists yet; every later startup is a no-op.
