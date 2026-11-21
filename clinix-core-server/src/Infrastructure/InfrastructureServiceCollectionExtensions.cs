@@ -1,5 +1,9 @@
+using ClinixCore.Application.Auth;
+using ClinixCore.Domain.Users;
+using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.Persistence;
 using ClinixCore.Infrastructure.Persistence.Migrations;
+using ClinixCore.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +24,7 @@ public static class InfrastructureServiceCollectionExtensions
             ?? throw new InvalidOperationException($"Missing connection string '{ConnectionStringNames.Redis}'.");
 
         services.Configure<MigrationOptions>(configuration.GetSection(MigrationOptions.SectionName));
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
 
         services.AddDbContext<ClinixCoreDbContext>(options => options.UseNpgsql(postgresConnectionString));
 
@@ -32,6 +37,10 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddHealthChecks()
             .AddNpgSql(postgresConnectionString)
             .AddRedis(redisConnectionString);
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 
         return services;
     }
