@@ -72,6 +72,7 @@ The orchestrator never skips `code-reviewer`/`qa-tester` to save time on a real 
 
 ## Pending
 
-- Build the ASP.NET Core auth feature (login, JWT issuance/validation, role-based authorization) and the user-creation hierarchy above.
+- **Auth feature (login, JWT) built, in its fix/review cycle.** Next: the user-creation hierarchy above (`sys_admin`→`admin`/`medic`, `admin`→`medic`/`reception`/`display`, `medic`→`special`).
+- **Normalize email casing when the user-creation work lands.** Login currently does a case-sensitive lookup (`UserRepository`/the `V001` table's plain `varchar` unique index) — found latent, not yet exercised by anything. Fix at the point of writing: lowercase on insert (the manual bootstrap SQL and the future `CreateUser` use case) and compare case-insensitively on read.
 - `Dockerfile` for `clinix-core-server` — not yet scheduled.
 - Frontend implementation — out of scope until "Development order" says otherwise; Tailwind isn't wired into `clinix-core-web` yet; its own `docs/conventions/frontend/` layer doesn't exist yet.
