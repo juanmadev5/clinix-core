@@ -14,7 +14,7 @@ public static class DatabaseMigrator
 {
     // The value itself is arbitrary - advisory locks are identified purely by this number, so
     // the only requirement is that it stays fixed and doesn't collide with another advisory
-    // lock use on this shared Postgres instance (see docs/conventions/local-environment.md).
+    // lock use on this shared Postgres instance, which other applications may also rely on.
     private const long MigrationAdvisoryLockKey = 2026_1121_01;
 
     public static void Migrate(string connectionString)

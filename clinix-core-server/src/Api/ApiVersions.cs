@@ -1,8 +1,8 @@
 namespace ClinixCore.Api;
 
 /// <summary>
-/// Named API version strings for <c>[ApiVersion(...)]</c>, per
-/// docs/conventions/backend/coding-standards.md's versioning section.
+/// Named API version strings for <c>[ApiVersion(...)]</c>, kept as constants so the version
+/// string isn't duplicated as a literal across every versioned controller.
 /// </summary>
 internal static class ApiVersions
 {

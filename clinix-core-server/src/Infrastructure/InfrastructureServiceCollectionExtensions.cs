@@ -14,7 +14,7 @@ namespace ClinixCore.Infrastructure;
 public static class InfrastructureServiceCollectionExtensions
 {
     // Namespaces every cache entry this app writes, since Redis is a shared instance also used
-    // for unrelated purposes on this machine (see docs/conventions/local-environment.md).
+    // for unrelated purposes on this machine, avoiding key collisions with other applications.
     private const string RedisInstanceName = "clinixcore:";
 
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)

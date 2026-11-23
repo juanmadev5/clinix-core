@@ -1,13 +1,16 @@
 using Asp.Versioning;
+using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Auth;
 using FluentValidation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ClinixCore.Api.Controllers;
 
 /// <summary>
-/// Self-issued authentication. No external identity provider - see
-/// docs/conventions/backend/coding-standards.md.
+/// Self-issued authentication. No external identity provider is involved - tokens are issued and
+/// validated entirely by this application.
 /// </summary>
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
@@ -20,9 +23,12 @@ public sealed class AuthController(
     /// Authenticates a user with an email and password and issues a JWT access token.
     /// </summary>
     [HttpPost("login")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicyNames.Login)]
     [ProducesResponseType(typeof(LoginResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<LoginResponse>> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)

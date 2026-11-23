@@ -6,8 +6,7 @@ namespace ClinixCore.Api.ErrorHandling;
 
 /// <summary>
 /// Maps a failed login attempt to a 401 ProblemDetails response. Registered before
-/// <see cref="GlobalExceptionHandler"/> so it gets first refusal - see
-/// docs/conventions/backend/error-handling.md.
+/// <see cref="GlobalExceptionHandler"/> so it gets first refusal.
 /// </summary>
 public sealed class InvalidCredentialsExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
 {

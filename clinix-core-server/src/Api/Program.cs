@@ -4,20 +4,23 @@ using System.Text.Json.Serialization;
 using Asp.Versioning;
 using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
+using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Auth;
+using ClinixCore.Application.Users;
 using ClinixCore.Infrastructure;
 using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.Persistence.Migrations;
 using ClinixCore.Infrastructure.Users;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
 
 // A manually-run CLI mode, not part of the running app: prints a BCrypt hash (work factor 12,
 // via the same BCryptPasswordHasher login verifies against) for the operator-run SQL INSERT that
-// bootstraps the first sys_admin - see clinix-core-server/README.md. Never auto-provisioned.
+// bootstraps the first sys_admin as a one-time manual step. Never auto-provisioned.
 const string HashPasswordCommand = "hash-password";
 if (args.Length == 2 && args[0] == HashPasswordCommand)
 {
@@ -44,7 +47,11 @@ try
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
+        })
+        .ConfigureApiBehaviorOptions(options =>
+        {
+            options.InvalidModelStateResponseFactory = InvalidModelStateResponseFactory.Create;
         });
 
     builder.Services.AddOpenApi();
@@ -56,15 +63,19 @@ try
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
     builder.Services.AddExceptionHandler<InvalidCredentialsExceptionHandler>();
+    builder.Services.AddExceptionHandler<EmailAlreadyRegisteredExceptionHandler>();
+    builder.Services.AddExceptionHandler<UserCreationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
 
     builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
     builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+    builder.Services.AddScoped<IUserCreationService, UserCreationService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");
+    JwtSigningKeyGuard.EnsureSufficientLength(jwtOptions.SigningKey);
 
     builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         .AddJwtBearer(options =>
@@ -80,7 +91,17 @@ try
                 ValidateLifetime = true
             };
         });
-    builder.Services.AddAuthorization();
+    builder.Services.AddAuthorization(options =>
+    {
+        // Secure by default: any future endpoint/action that forgets its own [Authorize] attribute
+        // is unreachable rather than silently public. Genuinely public actions opt out explicitly
+        // via [AllowAnonymous]/.AllowAnonymous().
+        options.FallbackPolicy = new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build();
+    });
+
+    builder.Services.AddAuthRateLimiting();
 
     var app = builder.Build();
 
@@ -92,17 +113,22 @@ try
 
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi();
-        app.MapScalarApiReference();
+        app.MapOpenApi().AllowAnonymous();
+        app.MapScalarApiReference().AllowAnonymous();
+    }
+    else
+    {
+        app.UseHsts();
     }
 
     app.UseHttpsRedirection();
 
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseRateLimiter();
 
     app.MapControllers();
-    app.MapHealthChecks("/health");
+    app.MapHealthChecks("/health").AllowAnonymous();
 
     app.Run();
 }

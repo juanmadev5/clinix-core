@@ -7,8 +7,7 @@ namespace ClinixCore.Api.ErrorHandling;
 
 /// <summary>
 /// Maps a FluentValidation failure to a 400 ProblemDetails response with one entry per invalid
-/// field. Registered before <see cref="GlobalExceptionHandler"/> so it gets first refusal - see
-/// docs/conventions/backend/error-handling.md.
+/// field. Registered before <see cref="GlobalExceptionHandler"/> so it gets first refusal.
 /// </summary>
 public sealed class ValidationExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
 {

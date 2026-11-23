@@ -2,9 +2,10 @@ namespace ClinixCore.Domain.Users;
 
 /// <summary>
 /// A ClinixCore user account. <see cref="CreatedBy"/> is null only for the manually-bootstrapped
-/// first sys_admin (see the root CLAUDE.md); every other account traces back to the account that
-/// created it, which backs both special's automatic access to its creating médico's patients and
-/// the sys_admin audit panel described in docs/PROJECT.md §6.
+/// first sys_admin, which is created directly in the database via a SQL script rather than
+/// through the application; every other account traces back to the account that created it,
+/// which backs both special's automatic access to its creating médico's patients and the
+/// sys_admin observability panel that audits account-creation history.
 /// </summary>
 public sealed class User
 {

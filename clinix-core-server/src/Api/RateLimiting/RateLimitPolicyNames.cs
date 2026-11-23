@@ -1,0 +1,11 @@
+namespace ClinixCore.Api.RateLimiting;
+
+/// <summary>
+/// Named rate limiter policies applied via <c>[EnableRateLimiting(...)]</c>, kept as a constant so
+/// the policy name isn't duplicated as a literal across every rate-limited action.
+/// </summary>
+internal static class RateLimitPolicyNames
+{
+    internal const string Login = "auth-login";
+    internal const string UserCreation = "auth-user-creation";
+}

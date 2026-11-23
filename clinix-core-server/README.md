@@ -27,8 +27,9 @@ dotnet run --project src/Api/ClinixCore.Api.csproj
 
 Self-issued JWT, no external identity provider — see [docs/conventions/backend/coding-standards.md](../docs/conventions/backend/coding-standards.md)'s Authentication & authorization section.
 
-- `POST /api/v1/auth/login` — body `{"email": "...", "password": "..."}`, returns `{"access_token": "..."}` on success. `401` (`code: INVALID_CREDENTIALS`) for an unknown email or a wrong password — both cases pay the same password-hashing cost and return the identical response, so a caller can't enumerate registered emails. `400` (`code: VALIDATION_FAILED`) for a malformed request.
+- `POST /api/v1/auth/login` — body `{"email": "...", "password": "..."}`, returns `{"access_token": "..."}` on success. `401` (`code: INVALID_CREDENTIALS`) for an unknown email or a wrong password — both cases pay the same password-hashing cost and return the identical response, so a caller can't enumerate registered emails. `400` (`code: VALIDATION_FAILED`) for a malformed request. `429` (`code: RATE_LIMIT_EXCEEDED`) past 10 requests per minute per caller IP — unauthenticated credential guesses aren't throttled by password-hashing cost alone.
 - Role-gated endpoints check `[Authorize(Roles = "...")]` against the token's role claim, which is the `Role` enum value by name (`SysAdmin`, `Admin`, `Medic`, `Special`, `Reception`, `Display`).
+- **Email lookup is case-insensitive.** Every email this app writes is lowercased before it's stored, and every lookup (login, duplicate-email check on creation) lowercases its input the same way before comparing — see `ClinixCore.Domain.Users.EmailNormalizer`. This is an app-level normalization, not a database-level `citext` column: it needs no schema change, no Postgres extension on the shared instance, and the existing plain `varchar` unique index already enforces uniqueness correctly as long as every writer normalizes first.
 
 ### Bootstrapping the first sys_admin
 
@@ -40,7 +41,7 @@ Per `docs/PROJECT.md` §2 and the root `CLAUDE.md`, the first `sys_admin` accoun
    dotnet run --project src/Api/ClinixCore.Api.csproj -- hash-password "the-chosen-password"
    ```
 
-2. Run the following SQL directly against Postgres, in the `clinixcore` schema (column list matches `src/Infrastructure/db/migration/V001__create_users_table.sql` exactly):
+2. Run the following SQL directly against Postgres, in the `clinixcore` schema (column list matches `src/Infrastructure/db/migration/V001__create_users_table.sql` exactly). **The email must already be lowercase** — this manual insert bypasses the app's own write path, which is where lowercasing normally happens:
 
    ```sql
    INSERT INTO clinixcore.users (id, email, password_hash, role, created_by)
@@ -48,6 +49,19 @@ Per `docs/PROJECT.md` §2 and the root `CLAUDE.md`, the first `sys_admin` accoun
    ```
 
    `created_by` is `NULL` only for this one row — every other account traces back to the account that created it.
+
+### Creating accounts
+
+`POST /api/v1/users` — body `{"email": "...", "password": "...", "role": "..."}`, returns `201` with the created account's id/email/role on success. Requires a valid JWT; which requested `role` an acting user may create follows `docs/PROJECT.md` §2's hierarchy exactly, enforced by `ClinixCore.Application.Users.UserCreationService`:
+
+| Acting role | May create | Extra condition |
+| --- | --- | --- |
+| `sys_admin` | `admin` or `medic` | Only once, ever, system-wide (no non-`sys_admin` account exists yet) — whichever of the two is created first fixes the institution as "clinic" or "independent médico". |
+| `admin` | `medic`, `reception`, or `display` | None. |
+| `medic` | `special` | Only while no `admin` account exists anywhere — this is how "independent médico" mode is derived, with no separate settings table. |
+| `reception`, `display`, `special` | *(none)* | Can never create an account. |
+
+The permission check always runs before the duplicate-email check, so a `403` (`code: USER_CREATION_NOT_ALLOWED`) never reveals whether the requested email is already registered. A duplicate email among those actually allowed to be created returns `409` (`code: EMAIL_ALREADY_REGISTERED`). `400` (`code: VALIDATION_FAILED`) for a malformed request (invalid email, password under 8 or over 72 characters, or an unrecognized `role`). `429` (`code: RATE_LIMIT_EXCEEDED`) past 10 requests per minute per caller IP — the same limit as `POST /api/v1/auth/login`, but tracked as its own independent counter, not shared with it.
 
 ## Configuration
 
@@ -58,7 +72,7 @@ Per `docs/PROJECT.md` §2 and the root `CLAUDE.md`, the first `sys_admin` accoun
 | `ConnectionStrings:Postgres` | Npgsql connection string. The `Search Path` segment points EF Core/DbUp at this project's own schema, `clinixcore`, inside the shared `postgres` database — see [docs/conventions/local-environment.md](../docs/conventions/local-environment.md). | `Host=localhost;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore` |
 | `ConnectionStrings:Redis` | `StackExchange.Redis` connection string for both caching and the `/health` check. | `localhost:6379` |
 | `Migrations:RunOnStartup` | Whether this process applies pending DbUp scripts (`Infrastructure`'s embedded `V{number}__{description}.sql` files) on startup. Enable on exactly one instance per environment. | `true` |
-| `Jwt:SigningKey` | Symmetric key used to both sign and validate self-issued JWTs. Any sufficiently long random string for local dev; generate your own rather than reusing another environment's. | *(generate your own, e.g. `openssl rand -base64 48`)* |
+| `Jwt:SigningKey` | Symmetric key used to both sign and validate self-issued JWTs. Must be at least 32 bytes (256 bits) for HMAC-SHA256 — the app fails fast at startup otherwise. Generate your own rather than reusing another environment's. | *(generate your own, e.g. `openssl rand -base64 48`)* |
 | `Jwt:Issuer` | `iss` claim value, validated on every request. | `clinix-core-server` |
 | `Jwt:Audience` | `aud` claim value, validated on every request. | `clinix-core-clients` |
 | `Jwt:ExpiryMinutes` | How long an issued access token stays valid. | `60` |

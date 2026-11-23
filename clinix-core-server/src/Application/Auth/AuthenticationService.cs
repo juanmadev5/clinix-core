@@ -4,9 +4,9 @@ namespace ClinixCore.Application.Auth;
 
 /// <summary>
 /// Login use case. Always pays the real password-hashing cost on both the "unknown email" and
-/// "wrong password" paths - hashing a fixed dummy password when the user isn't found - so a
-/// caller can't enumerate registered emails by measuring response time. See
-/// docs/conventions/backend/coding-standards.md's Authentication &amp; authorization section.
+/// "wrong password" paths - hashing a fixed dummy password when the user isn't found - so both
+/// paths take the same amount of time and a caller can't enumerate registered emails by
+/// measuring response latency.
 /// </summary>
 public sealed class AuthenticationService(
     IUserRepository userRepository,
@@ -19,7 +19,8 @@ public sealed class AuthenticationService(
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
-        var user = await userRepository.FindByEmailAsync(request.Email, cancellationToken);
+        var normalizedEmail = EmailNormalizer.Normalize(request.Email);
+        var user = await userRepository.FindByEmailAsync(normalizedEmail, cancellationToken);
         if (user is null)
         {
             passwordHasher.Hash(DummyPasswordForTimingEqualization);

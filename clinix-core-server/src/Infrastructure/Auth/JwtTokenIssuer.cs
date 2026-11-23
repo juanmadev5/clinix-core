@@ -9,10 +9,10 @@ using Microsoft.IdentityModel.Tokens;
 namespace ClinixCore.Infrastructure.Auth;
 
 /// <summary>
-/// Self-issues a JWT signed with a locally-held symmetric key - no external identity provider,
-/// per docs/conventions/backend/coding-standards.md. The role claim uses <see cref="ClaimTypes.Role"/>
-/// directly so it matches what [Authorize(Roles = "...")] checks against regardless of any
-/// inbound-claim-mapping configuration.
+/// Self-issues a JWT signed with a locally-held symmetric key, without delegating to any external
+/// identity provider. The role claim uses <see cref="ClaimTypes.Role"/> directly so it matches
+/// what [Authorize(Roles = "...")] checks against regardless of any inbound-claim-mapping
+/// configuration.
 /// </summary>
 public sealed class JwtTokenIssuer(IOptions<JwtOptions> jwtOptions) : ITokenIssuer
 {
