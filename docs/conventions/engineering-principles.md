@@ -45,6 +45,12 @@ Apply these pragmatically: they're a guide for keeping code changeable, not a ch
 - This is the same instinct as SOLID's premature-abstraction warning and DRY's "don't force an abstraction over superficial similarity," applied one level up: before adding a layer of indirection, a configuration knob, or a generic solution to a specific problem, ask whether a reader six months from now (including a future agent) would find the simpler version easier to hold in their head. If yes, that's the one that ships.
 - Simple is not the same as sparse: KISS never excuses skipping error handling at a boundary, skipping a test the Testing section already requires, or skipping the DRY extraction once real duplication exists. It's a tiebreaker for *how* to build the thing that's actually required, not a reason to build less of it.
 
+## Prefer explicit `if`/`else` over the ternary operator
+
+- Avoid the ternary conditional operator (`condition ? a : b`) where it makes the code harder to read at a glance — which in practice is most of the time it'd otherwise be reached for. An explicit `if`/`else` (or a guard clause, per the stack's Control flow section) states the same logic as separate statements a reader can step through, instead of a single dense expression.
+- The one case where a ternary is still fine: a trivial, single-condition assignment where both branches are short literals or simple expressions with no side effects and no nesting (`var label = count == 0 ? "none" : "some";`). The moment a ternary nests another ternary, spans more than one line, or either branch does more than return a plain value, rewrite it as `if`/`else`.
+- This is the same instinct as KISS above, applied to one specific syntax choice: the explicit form costs a few more lines; it never costs the reader a re-read to figure out which branch they're in.
+
 ## Architecture
 
 - The default architecture and layout for each stack is decided once the stack-specific `architecture-principles.md` is added under `docs/conventions/` — it isn't a per-feature choice unless that note says so.
@@ -61,6 +67,7 @@ Apply these pragmatically: they're a guide for keeping code changeable, not a ch
   - Generic/abstract code (complex generics, reflection, metaprogramming, Strategy/Visitor-style patterns where intent isn't clear without seeing how it's used).
   - Rule of thumb: if describing what the function does in one sentence would require walking through more than 2-3 chained steps, or the function's name doesn't communicate *how* it achieves its result, it qualifies.
   - Format: the stack's doc-comment syntax above the declaration — 1-3 lines, summarizing purpose and approach, not a line-by-line narration. Comments inside the function body are still off the table for this case.
+- **Never point a comment at a project document** — no `// see docs/PROJECT.md §2`, `// per docs/conventions/...`, ticket/issue IDs, or any other pointer to a README, spec, ADR, or ticket. Docs and tickets get renamed, moved, or closed; the reference rots silently and the reader can't tell. If a decision needs more context than a short why-comment captures, that context belongs in the PR description or commit message, never a pointer baked into the source.
 
 ## Error handling
 
