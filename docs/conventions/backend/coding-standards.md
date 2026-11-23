@@ -17,6 +17,32 @@ Every endpoint is a `[ApiController]` class with attribute routing in `Api/Contr
 ## Control flow
 
 - Prefer **guard clauses** over nested conditionals: check failure/exit conditions first and return or throw immediately, so the happy path reads top-to-bottom with no more than one level of nesting.
+- **Avoid the ternary `?:` operator** per [engineering-principles](../engineering-principles.md) — prefer an explicit `if`/`else`. Only a trivial, single-line, no-nesting assignment gets a pass:
+
+```csharp
+  // Bad — nested ternary, has to be mentally unwound to read
+  var statusLabel = user.Role == Role.SysAdmin
+      ? "System Administrator"
+      : user.Role == Role.Admin ? "Administrator" : "Staff";
+
+  // Good — each branch is its own statement
+  string statusLabel;
+  if (user.Role == Role.SysAdmin)
+  {
+      statusLabel = "System Administrator";
+  }
+  else if (user.Role == Role.Admin)
+  {
+      statusLabel = "Administrator";
+  }
+  else
+  {
+      statusLabel = "Staff";
+  }
+
+  // Fine — trivial, single condition, no nesting
+  var itemCountLabel = items.Count == 0 ? "none" : "some";
+```
 
 ## No magic values
 
