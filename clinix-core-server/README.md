@@ -63,6 +63,20 @@ Per `docs/PROJECT.md` §2 and the root `CLAUDE.md`, the first `sys_admin` accoun
 
 The permission check always runs before the duplicate-email check, so a `403` (`code: USER_CREATION_NOT_ALLOWED`) never reveals whether the requested email is already registered. A duplicate email among those actually allowed to be created returns `409` (`code: EMAIL_ALREADY_REGISTERED`). `400` (`code: VALIDATION_FAILED`) for a malformed request (invalid email, password under 8 or over 72 characters, or an unrecognized `role`). `429` (`code: RATE_LIMIT_EXCEEDED`) past 10 requests per minute per caller IP — the same limit as `POST /api/v1/auth/login`, but tracked as its own independent counter, not shared with it.
 
+### Specialties
+
+There's no global/fixed specialty catalog — each institution defines its own, enforced by `ClinixCore.Application.Specialties.SpecialtyService`:
+
+| Acting role | May create a specialty | Condition |
+| --- | --- | --- |
+| `admin` | Yes | Always (clinic mode). |
+| `medic` | Yes | Only while no `admin` account exists anywhere — the same institution-mode derivation used for user creation; this is how the one médico allowed to self-configure in independent mode is identified. |
+| `sys_admin`, `reception`, `display`, `special` | No | Can never create a specialty. |
+
+- `POST /api/v1/specialties` — body `{"name": "..."}`, returns `201` with the created specialty's id/name on success. Requires a valid JWT with role `admin` or `medic` (coarse check); the mode-derived rule above runs server-side regardless. The permission check always runs before the duplicate-name check, so a `403` (`code: SPECIALTY_CREATION_NOT_ALLOWED`) never reveals whether the requested name is already registered. `400` (`code: VALIDATION_FAILED`) for a malformed request (empty name, or over 100 characters). `429` (`code: RATE_LIMIT_EXCEEDED`) past 10 requests per minute per caller IP, tracked as its own independent counter.
+- **Specialty names are deduplicated case-insensitively** — "Cardiología" and "cardiología" collide. A duplicate name returns `409` (`code: SPECIALTY_NAME_ALREADY_REGISTERED`). Unlike email, the specialty's stored `name` keeps the casing it was entered with; only the comparison used for deduplication is lowercased, backed by a case-insensitive unique index at the database level.
+- `GET /api/v1/specialties` — paginated list, any of `admin`, `medic`, `reception` may call it (no finer-grained rule for a read). Query params `page` (1-based, default `1`) and `page_size` (default `20`, max `100`, clamped rather than rejected if out of range). Returns `200` with `{"items": [...], "page": 1, "page_size": 20, "total_count": ..., "total_pages": ...}`, each item shaped `{"specialty_id": "...", "name": "..."}`.
+
 ## Configuration
 
 `src/Api/appsettings.json` is committed with placeholder values only. `src/Api/appsettings.Development.json` holds the real values for this machine's shared local dev infra and is gitignored — create it yourself on a fresh checkout using the shape and values below.

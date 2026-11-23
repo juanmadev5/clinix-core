@@ -5,8 +5,10 @@ namespace ClinixCore.Api.RateLimiting;
 
 /// <summary>
 /// Rate limiting for the authentication-sensitive endpoints that accept unauthenticated credential
-/// guesses (login, account creation). BCrypt's hashing cost alone is not real throttling against a
-/// parallelized brute-force attempt, so this adds actual per-IP request throttling in front of it.
+/// guesses (login, account creation), plus other mutating endpoints that reuse the same per-IP
+/// throttling rather than each defining its own rate limiter from scratch. BCrypt's hashing cost
+/// alone is not real throttling against a parallelized brute-force attempt, so this adds actual
+/// per-IP request throttling in front of it.
 /// </summary>
 public static class AuthRateLimitingServiceCollectionExtensions
 {
@@ -20,11 +22,12 @@ public static class AuthRateLimitingServiceCollectionExtensions
         {
             options.OnRejected = RateLimitRejectionHandler.WriteRejectionAsync;
 
-            // Two independent named policies, each with its own PartitionedRateLimiter: a caller's
-            // login attempts and account-creation attempts draw down separate 10-requests/minute
-            // budgets rather than sharing one counter.
+            // Independent named policies, each with its own PartitionedRateLimiter: a caller's
+            // login attempts, account-creation attempts, and specialty-creation attempts draw down
+            // separate 10-requests/minute budgets rather than sharing one counter.
             options.AddPolicy(RateLimitPolicyNames.Login, CreatePerIpFixedWindowLimiter);
             options.AddPolicy(RateLimitPolicyNames.UserCreation, CreatePerIpFixedWindowLimiter);
+            options.AddPolicy(RateLimitPolicyNames.SpecialtyCreation, CreatePerIpFixedWindowLimiter);
         });
 
         return services;

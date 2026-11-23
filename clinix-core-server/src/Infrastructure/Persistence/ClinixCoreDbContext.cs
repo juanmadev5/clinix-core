@@ -1,3 +1,4 @@
+using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,6 +11,8 @@ public sealed class ClinixCoreDbContext : DbContext
     }
 
     public DbSet<User> Users => Set<User>();
+
+    public DbSet<Specialty> Specialties => Set<Specialty>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

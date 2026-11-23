@@ -8,4 +8,5 @@ internal static class RateLimitPolicyNames
 {
     internal const string Login = "auth-login";
     internal const string UserCreation = "auth-user-creation";
+    internal const string SpecialtyCreation = "specialty-creation";
 }

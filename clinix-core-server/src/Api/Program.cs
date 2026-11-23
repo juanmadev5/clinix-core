@@ -6,6 +6,7 @@ using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Auth;
+using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Infrastructure;
 using ClinixCore.Infrastructure.Auth;
@@ -65,6 +66,8 @@ try
     builder.Services.AddExceptionHandler<InvalidCredentialsExceptionHandler>();
     builder.Services.AddExceptionHandler<EmailAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<UserCreationNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<SpecialtyNameAlreadyRegisteredExceptionHandler>();
+    builder.Services.AddExceptionHandler<SpecialtyCreationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -72,6 +75,7 @@ try
     builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
     builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
     builder.Services.AddScoped<IUserCreationService, UserCreationService>();
+    builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

@@ -1,8 +1,10 @@
 using ClinixCore.Application.Auth;
+using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.Persistence;
 using ClinixCore.Infrastructure.Persistence.Migrations;
+using ClinixCore.Infrastructure.Specialties;
 using ClinixCore.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -39,6 +41,7 @@ public static class InfrastructureServiceCollectionExtensions
             .AddRedis(redisConnectionString);
 
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ISpecialtyRepository, SpecialtyRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 
