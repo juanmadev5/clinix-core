@@ -8,6 +8,12 @@ public interface IUserRepository
     Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Finds a user by id, or null if none exists. Backs resolving a médico-scoped path parameter
+    /// (e.g. schedule/specialty-enablement configuration) to an actual account and its role.
+    /// </summary>
+    Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Persists a new <see cref="User"/>. The caller already assigned its id - see <see cref="User"/>.
     /// Throws <see cref="EmailAlreadyRegisteredException"/> if the email turns out to already be
     /// registered, including the case where a concurrent request won the race after the caller's

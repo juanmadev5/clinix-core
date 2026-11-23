@@ -77,6 +77,23 @@ There's no global/fixed specialty catalog — each institution defines its own, 
 - **Specialty names are deduplicated case-insensitively** — "Cardiología" and "cardiología" collide. A duplicate name returns `409` (`code: SPECIALTY_NAME_ALREADY_REGISTERED`). Unlike email, the specialty's stored `name` keeps the casing it was entered with; only the comparison used for deduplication is lowercased, backed by a case-insensitive unique index at the database level.
 - `GET /api/v1/specialties` — paginated list, any of `admin`, `medic`, `reception` may call it (no finer-grained rule for a read). Query params `page` (1-based, default `1`) and `page_size` (default `20`, max `100`, clamped rather than rejected if out of range). Returns `200` with `{"items": [...], "page": 1, "page_size": 20, "total_count": ..., "total_pages": ...}`, each item shaped `{"specialty_id": "...", "name": "..."}`.
 
+### Médico schedule and specialty enablement
+
+Two médico-scoped resources, both full-replace (`PUT` replaces the entire collection, never incremental), enforced by `ClinixCore.Domain.Medics.MedicAccessGuard`, shared by both features since they follow the exact same permission rule:
+
+| Who | May view (`GET`) | May configure (`PUT`) |
+| --- | --- | --- |
+| `admin` | Any médico. | Any médico, only while an admin account exists anywhere (clinic mode). |
+| `medic` | Only themselves. | Only themselves, only while no admin account exists anywhere (independent mode) — the target id must equal the acting médico's own id, not just rely on there being only one médico possible. |
+| any other role | No. | No. |
+
+The permission check always runs first; only once it passes is the `{medic_id}` path parameter resolved. If it doesn't resolve to an existing account with role `medic`, the response is `404` (`code: MEDIC_NOT_FOUND`), not `403`. A disallowed view/configure attempt on an otherwise-valid médico returns `403` (`code: MEDIC_CONFIGURATION_NOT_ALLOWED`).
+
+- `PUT /api/v1/medics/{medic_id}/schedule` — body `{"blocks": [{"day_of_week": "monday", "start_time": "09:00:00", "end_time": "13:00:00"}, ...]}`. A médico can have several blocks on the same day (e.g. a morning and an evening shift). `400` (`code: VALIDATION_FAILED`) if any block's `start_time` isn't strictly before its `end_time`. `400` (`code: SCHEDULE_BLOCK_OVERLAP`) if two blocks on the same day overlap — two blocks that are merely back-to-back (one starts exactly when the other ends) are not considered overlapping. An empty `blocks` array is valid and clears the médico's schedule. Returns `200` with the stored blocks, each shaped `{"block_id": "...", "day_of_week": "...", "start_time": "...", "end_time": "..."}`.
+- `GET /api/v1/medics/{medic_id}/schedule` — paginated list of the médico's current schedule blocks. Query params `page` (1-based, default `1`) and `page_size` (default `20`, max `100`, clamped rather than rejected if out of range). Returns `200` with `{"items": [...], "page": 1, "page_size": 20, "total_count": ..., "total_pages": ...}`, each item shaped like the block objects above.
+- `PUT /api/v1/medics/{medic_id}/specialties` — body `{"specialties": [{"specialty_id": "...", "consultation_duration_minutes": 30}, ...]}`. `400` (`code: VALIDATION_FAILED`) if `consultation_duration_minutes` is outside `5`-`240` (inclusive) for any entry, or if the same `specialty_id` appears more than once. `400` (`code: UNKNOWN_SPECIALTY`) if any `specialty_id` doesn't actually exist in the institution's own specialty list (see `POST /api/v1/specialties` above — there's no fixed catalog to validate against otherwise). An empty `specialties` array is valid and disables every specialty for that médico. Returns `200` with the stored enablements, each shaped `{"specialty_id": "...", "specialty_name": "...", "consultation_duration_minutes": ...}` — the name is included so a caller never needs a second call to `GET /api/v1/specialties` just to display it.
+- `GET /api/v1/medics/{medic_id}/specialties` — paginated list of the médico's currently enabled specialties. Query params `page` (1-based, default `1`) and `page_size` (default `20`, max `100`, clamped rather than rejected if out of range). Returns `200` with `{"items": [...], "page": 1, "page_size": 20, "total_count": ..., "total_pages": ...}`, each item shaped like the enablement objects above.
+
 ## Configuration
 
 `src/Api/appsettings.json` is committed with placeholder values only. `src/Api/appsettings.Development.json` holds the real values for this machine's shared local dev infra and is gitignored — create it yourself on a fresh checkout using the shape and values below.

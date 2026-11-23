@@ -18,7 +18,7 @@ namespace ClinixCore.Application.Specialties;
 /// </summary>
 public sealed class SpecialtyService(
     ISpecialtyRepository specialtyRepository,
-    IUserRepository userRepository) : ISpecialtyService
+    IInstitutionModeProvider institutionModeProvider) : ISpecialtyService
 {
     public async Task<SpecialtyResponse> CreateSpecialtyAsync(
         CreateSpecialtyRequest request,
@@ -62,7 +62,7 @@ public sealed class SpecialtyService(
         var isAllowed = actingUserRole switch
         {
             Role.Admin => true,
-            Role.Medic => !await userRepository.ExistsByRoleAsync(Role.Admin, cancellationToken),
+            Role.Medic => !await institutionModeProvider.IsClinicModeAsync(cancellationToken),
             _ => false
         };
 

@@ -1,0 +1,3 @@
+namespace ClinixCore.Application.MedicSpecialties;
+
+public sealed record ReplaceMedicSpecialtiesRequest(IReadOnlyList<MedicSpecialtyEnablementRequest> Specialties);

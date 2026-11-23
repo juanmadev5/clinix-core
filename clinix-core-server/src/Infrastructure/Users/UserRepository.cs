@@ -11,6 +11,9 @@ public sealed class UserRepository(ClinixCoreDbContext dbContext) : IUserReposit
     public async Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
         await dbContext.Users.SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
 
+    public async Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        await dbContext.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
+
     /// <summary>
     /// Persists a new <see cref="User"/>. Throws <see cref="EmailAlreadyRegisteredException"/> not
     /// only when a pre-check already found a conflicting email, but also when two concurrent

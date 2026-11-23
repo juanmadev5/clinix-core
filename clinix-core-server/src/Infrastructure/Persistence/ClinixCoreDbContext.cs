@@ -1,3 +1,5 @@
+using ClinixCore.Domain.MedicSchedules;
+using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,10 @@ public sealed class ClinixCoreDbContext : DbContext
     public DbSet<User> Users => Set<User>();
 
     public DbSet<Specialty> Specialties => Set<Specialty>();
+
+    public DbSet<MedicScheduleBlock> MedicScheduleBlocks => Set<MedicScheduleBlock>();
+
+    public DbSet<MedicSpecialty> MedicSpecialties => Set<MedicSpecialty>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

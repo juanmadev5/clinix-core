@@ -6,8 +6,12 @@ using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Auth;
+using ClinixCore.Application.MedicSchedules;
+using ClinixCore.Application.MedicSpecialties;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
+using ClinixCore.Domain.Medics;
+using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure;
 using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.Persistence.Migrations;
@@ -68,6 +72,10 @@ try
     builder.Services.AddExceptionHandler<UserCreationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<SpecialtyNameAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<SpecialtyCreationNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<MedicNotFoundExceptionHandler>();
+    builder.Services.AddExceptionHandler<MedicConfigurationNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<ScheduleBlockOverlapExceptionHandler>();
+    builder.Services.AddExceptionHandler<UnknownSpecialtyExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -76,6 +84,10 @@ try
     builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
     builder.Services.AddScoped<IUserCreationService, UserCreationService>();
     builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
+    builder.Services.AddScoped<IInstitutionModeProvider, InstitutionModeProvider>();
+    builder.Services.AddScoped<IMedicAccessGuard, MedicAccessGuard>();
+    builder.Services.AddScoped<IMedicScheduleService, MedicScheduleService>();
+    builder.Services.AddScoped<IMedicSpecialtyService, MedicSpecialtyService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

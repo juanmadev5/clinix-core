@@ -25,6 +25,13 @@ public interface ISpecialtyRepository
     Task<IReadOnlyList<Specialty>> ListAsync(int page, int pageSize, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns the subset of <paramref name="ids"/> that actually exist, each as its full
+    /// <see cref="Specialty"/>. Used both to validate that every specialty id a médico is being
+    /// enabled for actually exists, and to resolve each enabled specialty's name for display.
+    /// </summary>
+    Task<IReadOnlyList<Specialty>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Total number of specialties, backing the paginated list's total-count/total-pages.
     /// </summary>
     Task<int> CountAsync(CancellationToken cancellationToken);

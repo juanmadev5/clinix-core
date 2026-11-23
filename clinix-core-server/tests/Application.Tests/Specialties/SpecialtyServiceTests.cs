@@ -9,12 +9,12 @@ namespace ClinixCore.Application.Tests.Specialties;
 public sealed class SpecialtyServiceTests
 {
     private readonly Mock<ISpecialtyRepository> _specialtyRepositoryMock = new();
-    private readonly Mock<IUserRepository> _userRepositoryMock = new();
+    private readonly Mock<IInstitutionModeProvider> _institutionModeProviderMock = new();
     private readonly SpecialtyService _sut;
 
     public SpecialtyServiceTests()
     {
-        _sut = new SpecialtyService(_specialtyRepositoryMock.Object, _userRepositoryMock.Object);
+        _sut = new SpecialtyService(_specialtyRepositoryMock.Object, _institutionModeProviderMock.Object);
     }
 
     private static CreateSpecialtyRequest ValidRequest(string name = "Cardiología") => new(name);
@@ -54,8 +54,8 @@ public sealed class SpecialtyServiceTests
 
         // Then
         Assert.Equal(request.Name, response.Name);
-        _userRepositoryMock.Verify(
-            repository => repository.ExistsByRoleAsync(It.IsAny<Role>(), It.IsAny<CancellationToken>()),
+        _institutionModeProviderMock.Verify(
+            provider => provider.IsClinicModeAsync(It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -65,8 +65,8 @@ public sealed class SpecialtyServiceTests
         // Given - the lone médico of an independent practice, the only medic that can ever exist
         // while no admin account exists anywhere.
         var request = ValidRequest();
-        _userRepositoryMock
-            .Setup(repository => repository.ExistsByRoleAsync(Role.Admin, It.IsAny<CancellationToken>()))
+        _institutionModeProviderMock
+            .Setup(provider => provider.IsClinicModeAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         _specialtyRepositoryMock
             .Setup(repository => repository.ExistsByNormalizedNameAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -85,8 +85,8 @@ public sealed class SpecialtyServiceTests
         // Given - clinic mode: an admin already exists, so this is no longer the one médico
         // allowed to self-configure.
         var request = ValidRequest();
-        _userRepositoryMock
-            .Setup(repository => repository.ExistsByRoleAsync(Role.Admin, It.IsAny<CancellationToken>()))
+        _institutionModeProviderMock
+            .Setup(provider => provider.IsClinicModeAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // When

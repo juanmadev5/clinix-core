@@ -42,4 +42,7 @@ public sealed class SpecialtyRepository(ClinixCoreDbContext dbContext) : ISpecia
 
     public async Task<int> CountAsync(CancellationToken cancellationToken) =>
         await dbContext.Specialties.CountAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Specialty>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+        await dbContext.Specialties.Where(specialty => ids.Contains(specialty.Id)).ToListAsync(cancellationToken);
 }
