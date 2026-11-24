@@ -1,3 +1,4 @@
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Auth;
@@ -7,7 +8,8 @@ namespace ClinixCore.Application.Auth;
 /// </summary>
 public sealed class ChangePasswordService(
     IUserRepository userRepository,
-    IPasswordHasher passwordHasher) : IChangePasswordService
+    IPasswordHasher passwordHasher,
+    IAuditLogger auditLogger) : IChangePasswordService
 {
     public async Task ChangePasswordAsync(Guid actingUserId, ChangePasswordRequest request, CancellationToken cancellationToken)
     {
@@ -25,5 +27,7 @@ public sealed class ChangePasswordService(
 
         actingUser.CompletePasswordChange(passwordHasher.Hash(request.NewPassword));
         await userRepository.UpdateAsync(actingUser, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.UserPasswordChanged, actingUserId, actingUser.Role, actingUserId, AuditTargetTypes.User));
     }
 }

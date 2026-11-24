@@ -1,5 +1,6 @@
 using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.Medics;
 
@@ -7,7 +8,8 @@ namespace ClinixCore.Application.MedicSchedules;
 
 public sealed class MedicScheduleService(
     IMedicScheduleRepository medicScheduleRepository,
-    IMedicAccessGuard medicAccessGuard) : IMedicScheduleService
+    IMedicAccessGuard medicAccessGuard,
+    IAuditLogger auditLogger) : IMedicScheduleService
 {
     public async Task<IReadOnlyList<MedicScheduleBlockResponse>> ReplaceScheduleAsync(
         Guid medicId,
@@ -25,6 +27,8 @@ public sealed class MedicScheduleService(
             .ToList();
 
         await medicScheduleRepository.ReplaceScheduleAsync(medicId, blocks, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.MedicScheduleReplaced, actingUserId, actingUserRole, medicId, AuditTargetTypes.Medic));
 
         return blocks.Select(ToResponse).ToList();
     }

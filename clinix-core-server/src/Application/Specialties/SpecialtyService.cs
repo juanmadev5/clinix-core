@@ -1,5 +1,6 @@
 using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 
@@ -18,7 +19,8 @@ namespace ClinixCore.Application.Specialties;
 /// </summary>
 public sealed class SpecialtyService(
     ISpecialtyRepository specialtyRepository,
-    IInstitutionModeProvider institutionModeProvider) : ISpecialtyService
+    IInstitutionModeProvider institutionModeProvider,
+    IAuditLogger auditLogger) : ISpecialtyService
 {
     public async Task<SpecialtyResponse> CreateSpecialtyAsync(
         CreateSpecialtyRequest request,
@@ -38,6 +40,8 @@ public sealed class SpecialtyService(
 
         var newSpecialty = new Specialty(Guid.NewGuid(), trimmedName, actingUserId, DateTimeOffset.UtcNow);
         await specialtyRepository.AddAsync(newSpecialty, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.SpecialtyCreated, actingUserId, actingUserRole, newSpecialty.Id, AuditTargetTypes.Specialty));
 
         return new SpecialtyResponse(newSpecialty.Id, newSpecialty.Name);
     }

@@ -1,5 +1,6 @@
 using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.Specialties;
@@ -9,7 +10,8 @@ namespace ClinixCore.Application.MedicSpecialties;
 public sealed class MedicSpecialtyService(
     IMedicSpecialtyRepository medicSpecialtyRepository,
     ISpecialtyRepository specialtyRepository,
-    IMedicAccessGuard medicAccessGuard) : IMedicSpecialtyService
+    IMedicAccessGuard medicAccessGuard,
+    IAuditLogger auditLogger) : IMedicSpecialtyService
 {
     public async Task<IReadOnlyList<MedicSpecialtyResponse>> ReplaceSpecialtiesAsync(
         Guid medicId,
@@ -34,6 +36,8 @@ public sealed class MedicSpecialtyService(
             .ToList();
 
         await medicSpecialtyRepository.ReplaceSpecialtiesAsync(medicId, medicSpecialties, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.MedicSpecialtyReplaced, actingUserId, actingUserRole, medicId, AuditTargetTypes.Medic));
 
         return medicSpecialties.Select(medicSpecialty => ToResponse(medicSpecialty, specialtyNamesById)).ToList();
     }

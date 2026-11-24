@@ -1,6 +1,7 @@
 using ClinixCore.Application.Appointments;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Appointments;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
@@ -18,6 +19,7 @@ public sealed class AppointmentServiceTests
     private readonly Mock<IMedicSpecialtyRepository> _medicSpecialtyRepositoryMock = new();
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IAppointmentAccessGuard> _appointmentAccessGuardMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly AppointmentService _sut;
 
     public AppointmentServiceTests()
@@ -28,7 +30,8 @@ public sealed class AppointmentServiceTests
             _medicScheduleRepositoryMock.Object,
             _medicSpecialtyRepositoryMock.Object,
             _userRepositoryMock.Object,
-            _appointmentAccessGuardMock.Object);
+            _appointmentAccessGuardMock.Object,
+            _auditLoggerMock.Object);
     }
 
     // A Monday far enough in the future that "must not be in the past" never trips in this suite.
@@ -74,6 +77,7 @@ public sealed class AppointmentServiceTests
         // Then
         await Assert.ThrowsAsync<AppointmentActionNotAllowedException>(act);
         _patientRepositoryMock.Verify(repository => repository.FindByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -197,9 +201,10 @@ public sealed class AppointmentServiceTests
             .Callback<Appointment, CancellationToken>((appointment, _) => persistedAppointment = appointment)
             .Returns(Task.CompletedTask);
         var request = new CreateAppointmentRequest(patientId, medicId, specialtyId, FutureMonday, TimeOnly.Parse("09:00"));
+        var actingUserId = Guid.NewGuid();
 
         // When
-        var response = await _sut.CreateAppointmentAsync(request, Guid.NewGuid(), Role.Reception, CancellationToken.None);
+        var response = await _sut.CreateAppointmentAsync(request, actingUserId, Role.Reception, CancellationToken.None);
 
         // Then
         Assert.NotNull(persistedAppointment);
@@ -207,6 +212,14 @@ public sealed class AppointmentServiceTests
         Assert.Equal(TimeOnly.Parse("09:30"), persistedAppointment.EndTime);
         Assert.Equal(AppointmentStatus.Scheduled, persistedAppointment.Status);
         Assert.Equal(TimeOnly.Parse("09:30"), response.EndTime);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.AppointmentBooked
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Reception
+                && auditEvent.TargetId == persistedAppointment.Id
+                && auditEvent.TargetType == AuditTargetTypes.Appointment)),
+            Times.Once);
     }
 
     [Fact]
@@ -319,6 +332,7 @@ public sealed class AppointmentServiceTests
         // Then
         await Assert.ThrowsAsync<AppointmentAlreadyCancelledException>(act);
         _appointmentRepositoryMock.Verify(repository => repository.UpdateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -330,13 +344,22 @@ public sealed class AppointmentServiceTests
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
         _appointmentRepositoryMock.Setup(repository => repository.FindByIdAsync(appointment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(appointment);
         _appointmentRepositoryMock.Setup(repository => repository.UpdateAsync(appointment, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        var actingUserId = Guid.NewGuid();
 
         // When
-        var response = await _sut.CancelAppointmentAsync(appointment.Id, Guid.NewGuid(), Role.Reception, CancellationToken.None);
+        var response = await _sut.CancelAppointmentAsync(appointment.Id, actingUserId, Role.Reception, CancellationToken.None);
 
         // Then
         Assert.Equal(AppointmentStatus.Cancelled, response.Status);
         _appointmentRepositoryMock.Verify(repository => repository.UpdateAsync(appointment, It.IsAny<CancellationToken>()), Times.Once);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.AppointmentCancelled
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Reception
+                && auditEvent.TargetId == appointment.Id
+                && auditEvent.TargetType == AuditTargetTypes.Appointment)),
+            Times.Once);
     }
 
     [Fact]
@@ -361,12 +384,21 @@ public sealed class AppointmentServiceTests
             .ReturnsAsync([appointment]);
         _appointmentRepositoryMock.Setup(repository => repository.UpdateAsync(appointment, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var request = new RescheduleAppointmentRequest(FutureMonday, TimeOnly.Parse("09:00"));
+        var actingUserId = Guid.NewGuid();
 
         // When
-        var response = await _sut.RescheduleAppointmentAsync(appointment.Id, request, Guid.NewGuid(), Role.Reception, CancellationToken.None);
+        var response = await _sut.RescheduleAppointmentAsync(appointment.Id, request, actingUserId, Role.Reception, CancellationToken.None);
 
         // Then
         Assert.Equal(TimeOnly.Parse("09:00"), response.StartTime);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.AppointmentRescheduled
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Reception
+                && auditEvent.TargetId == appointment.Id
+                && auditEvent.TargetType == AuditTargetTypes.Appointment)),
+            Times.Once);
     }
 
     [Fact]

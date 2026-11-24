@@ -1,0 +1,32 @@
+namespace ClinixCore.Domain.Auditing;
+
+/// <summary>
+/// Every <see cref="AuditEvent.Action"/> string this project emits, as named constants rather than
+/// a literal repeated at each call site - dot-namespaced by feature, stable and machine-parseable
+/// for the future sys_admin observability panel to filter/query on.
+/// </summary>
+public static class AuditActions
+{
+    public const string LoginSucceeded = "auth.login_succeeded";
+    public const string LoginFailed = "auth.login_failed";
+
+    public const string UserCreated = "user.created";
+    public const string UserDeactivated = "user.deactivated";
+    public const string UserReactivated = "user.reactivated";
+    public const string UserPasswordReset = "user.password_reset";
+    public const string UserPasswordChanged = "user.password_changed";
+
+    public const string SpecialtyCreated = "specialty.created";
+
+    public const string MedicScheduleReplaced = "medic_schedule.replaced";
+    public const string MedicSpecialtyReplaced = "medic_specialty.replaced";
+
+    public const string PatientCreated = "patient.created";
+
+    public const string PatientAccessGranted = "patient_access.granted";
+    public const string PatientAccessRevoked = "patient_access.revoked";
+
+    public const string AppointmentBooked = "appointment.booked";
+    public const string AppointmentCancelled = "appointment.cancelled";
+    public const string AppointmentRescheduled = "appointment.rescheduled";
+}

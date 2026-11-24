@@ -1,5 +1,6 @@
 using ClinixCore.Application.Specialties;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using Moq;
@@ -10,11 +11,12 @@ public sealed class SpecialtyServiceTests
 {
     private readonly Mock<ISpecialtyRepository> _specialtyRepositoryMock = new();
     private readonly Mock<IInstitutionModeProvider> _institutionModeProviderMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly SpecialtyService _sut;
 
     public SpecialtyServiceTests()
     {
-        _sut = new SpecialtyService(_specialtyRepositoryMock.Object, _institutionModeProviderMock.Object);
+        _sut = new SpecialtyService(_specialtyRepositoryMock.Object, _institutionModeProviderMock.Object, _auditLoggerMock.Object);
     }
 
     private static CreateSpecialtyRequest ValidRequest(string name = "Cardiología") => new(name);
@@ -116,6 +118,7 @@ public sealed class SpecialtyServiceTests
         _specialtyRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Specialty>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -162,6 +165,14 @@ public sealed class SpecialtyServiceTests
         Assert.Equal("Cardiología", persistedSpecialty!.Name);
         Assert.Equal(actingUserId, persistedSpecialty.CreatedBy);
         Assert.Equal("Cardiología", response.Name);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.SpecialtyCreated
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == persistedSpecialty.Id
+                && auditEvent.TargetType == AuditTargetTypes.Specialty)),
+            Times.Once);
     }
 
     [Fact]

@@ -35,10 +35,14 @@ public sealed class PatientAccessGrantRepository(ClinixCoreDbContext dbContext) 
     private static bool IsUniqueGrantViolation(DbUpdateException exception) =>
         exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 
-    public async Task RemoveAsync(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken) =>
-        await dbContext.PatientAccessGrants
+    public async Task<bool> RemoveAsync(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken)
+    {
+        var deletedRowCount = await dbContext.PatientAccessGrants
             .Where(grant => grant.PatientId == patientId && grant.GranteeUserId == granteeUserId)
             .ExecuteDeleteAsync(cancellationToken);
+
+        return deletedRowCount > 0;
+    }
 
     public async Task<PatientAccessGrant?> FindAsync(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken) =>
         await dbContext.PatientAccessGrants

@@ -43,8 +43,9 @@ public sealed class PatientsController(
         await createPatientRequestValidator.ValidateAndThrowAsync(request, cancellationToken);
 
         var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
 
-        var response = await patientService.RegisterPatientAsync(request, actingUserId, cancellationToken);
+        var response = await patientService.RegisterPatientAsync(request, actingUserId, actingUserRole, cancellationToken);
 
         return Created($"{Request.Path}/{response.PatientId}", response);
     }

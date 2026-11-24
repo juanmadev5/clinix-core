@@ -1,5 +1,6 @@
 using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.Users;
@@ -11,11 +12,12 @@ public sealed class MedicScheduleServiceTests
 {
     private readonly Mock<IMedicScheduleRepository> _medicScheduleRepositoryMock = new();
     private readonly Mock<IMedicAccessGuard> _medicAccessGuardMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly MedicScheduleService _sut;
 
     public MedicScheduleServiceTests()
     {
-        _sut = new MedicScheduleService(_medicScheduleRepositoryMock.Object, _medicAccessGuardMock.Object);
+        _sut = new MedicScheduleService(_medicScheduleRepositoryMock.Object, _medicAccessGuardMock.Object, _auditLoggerMock.Object);
     }
 
     private static ScheduleBlockRequest Block(DayOfWeek dayOfWeek, string startTime, string endTime) =>
@@ -39,6 +41,7 @@ public sealed class MedicScheduleServiceTests
         _medicScheduleRepositoryMock.Verify(
             repository => repository.ReplaceScheduleAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<MedicScheduleBlock>>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -60,6 +63,7 @@ public sealed class MedicScheduleServiceTests
         _medicScheduleRepositoryMock.Verify(
             repository => repository.ReplaceScheduleAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<MedicScheduleBlock>>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -103,6 +107,7 @@ public sealed class MedicScheduleServiceTests
     {
         // Given
         var medicId = Guid.NewGuid();
+        var actingUserId = Guid.NewGuid();
         var request = new ReplaceMedicScheduleRequest([Block(DayOfWeek.Monday, "09:00", "13:00")]);
 
         IReadOnlyList<MedicScheduleBlock>? persistedBlocks = null;
@@ -112,7 +117,7 @@ public sealed class MedicScheduleServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.ReplaceScheduleAsync(medicId, request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
+        var response = await _sut.ReplaceScheduleAsync(medicId, request, actingUserId, Role.Admin, CancellationToken.None);
 
         // Then
         Assert.NotNull(persistedBlocks);
@@ -120,6 +125,14 @@ public sealed class MedicScheduleServiceTests
         Assert.Equal(medicId, persistedBlocks![0].MedicId);
         Assert.Single(response);
         Assert.Equal(DayOfWeek.Monday, response[0].DayOfWeek);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.MedicScheduleReplaced
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == medicId
+                && auditEvent.TargetType == AuditTargetTypes.Medic)),
+            Times.Once);
     }
 
     [Fact]

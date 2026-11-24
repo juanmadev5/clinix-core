@@ -1,4 +1,5 @@
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Users;
@@ -14,7 +15,10 @@ namespace ClinixCore.Application.Users;
 /// that self-check runs before the target is even resolved. Admin-on-admin additionally requires
 /// step-up re-authentication - see <see cref="UserActionTargetResolver"/>.
 /// </summary>
-public sealed class UserDeactivationService(IUserRepository userRepository, IPasswordHasher passwordHasher) : IUserDeactivationService
+public sealed class UserDeactivationService(
+    IUserRepository userRepository,
+    IPasswordHasher passwordHasher,
+    IAuditLogger auditLogger) : IUserDeactivationService
 {
     public async Task<UserAccountStatusResponse> DeactivateUserAsync(
         Guid targetUserId,
@@ -32,6 +36,8 @@ public sealed class UserDeactivationService(IUserRepository userRepository, IPas
 
         targetUser.Deactivate();
         await userRepository.UpdateAsync(targetUser, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.UserDeactivated, actingUserId, actingUserRole, targetUser.Id, AuditTargetTypes.User));
 
         return ToResponse(targetUser);
     }
@@ -52,6 +58,8 @@ public sealed class UserDeactivationService(IUserRepository userRepository, IPas
 
         targetUser.Reactivate();
         await userRepository.UpdateAsync(targetUser, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.UserReactivated, actingUserId, actingUserRole, targetUser.Id, AuditTargetTypes.User));
 
         return ToResponse(targetUser);
     }

@@ -18,8 +18,10 @@ public interface IPatientAccessGrantRepository
     /// <summary>
     /// Deletes the grant for this (patientId, granteeUserId) pair, if any. A no-op, not an error,
     /// when none exists - revoking already-absent access reaches the same end state either way.
+    /// Returns whether a row actually existed and was deleted, so a caller (e.g. audit logging)
+    /// can tell an actual revocation apart from a no-op.
     /// </summary>
-    Task RemoveAsync(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken);
+    Task<bool> RemoveAsync(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finds the grant for this (patientId, granteeUserId) pair, or null if none exists. Backs both

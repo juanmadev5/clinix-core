@@ -1,5 +1,6 @@
 using ClinixCore.Application.Users;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -9,11 +10,12 @@ public sealed class UserCreationServiceTests
 {
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly UserCreationService _sut;
 
     public UserCreationServiceTests()
     {
-        _sut = new UserCreationService(_userRepositoryMock.Object, _passwordHasherMock.Object);
+        _sut = new UserCreationService(_userRepositoryMock.Object, _passwordHasherMock.Object, _auditLoggerMock.Object);
     }
 
     private static CreateUserRequest ValidRequestFor(Role requestedRole) =>
@@ -204,6 +206,7 @@ public sealed class UserCreationServiceTests
         _userRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -220,6 +223,7 @@ public sealed class UserCreationServiceTests
         _userRepositoryMock.Verify(
             repository => repository.FindByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -251,6 +255,14 @@ public sealed class UserCreationServiceTests
         Assert.Equal(Role.Medic, persistedUser.Role);
         Assert.Equal(actingUserId, persistedUser.CreatedBy);
         Assert.Equal("new.user@example.com", response.Email);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.UserCreated
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == persistedUser.Id
+                && auditEvent.TargetType == AuditTargetTypes.User)),
+            Times.Once);
     }
 
     [Fact]

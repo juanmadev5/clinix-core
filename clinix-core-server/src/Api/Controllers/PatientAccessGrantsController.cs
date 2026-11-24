@@ -40,8 +40,9 @@ public sealed class PatientAccessGrantsController(IPatientAccessGrantService pat
         CancellationToken cancellationToken)
     {
         var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
 
-        var response = await patientAccessGrantService.GrantAccessAsync(patientId, request, actingUserId, cancellationToken);
+        var response = await patientAccessGrantService.GrantAccessAsync(patientId, request, actingUserId, actingUserRole, cancellationToken);
 
         return Created($"{Request.Path}/{response.GranteeUserId}", response);
     }
@@ -57,7 +58,10 @@ public sealed class PatientAccessGrantsController(IPatientAccessGrantService pat
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Revoke(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken)
     {
-        await patientAccessGrantService.RevokeAccessAsync(patientId, granteeUserId, cancellationToken);
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        await patientAccessGrantService.RevokeAccessAsync(patientId, granteeUserId, actingUserId, actingUserRole, cancellationToken);
 
         return NoContent();
     }

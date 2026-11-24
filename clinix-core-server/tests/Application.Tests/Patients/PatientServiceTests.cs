@@ -1,4 +1,6 @@
 using ClinixCore.Application.Patients;
+using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Patients;
 using Moq;
 
@@ -7,11 +9,12 @@ namespace ClinixCore.Application.Tests.Patients;
 public sealed class PatientServiceTests
 {
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly PatientService _sut;
 
     public PatientServiceTests()
     {
-        _sut = new PatientService(_patientRepositoryMock.Object);
+        _sut = new PatientService(_patientRepositoryMock.Object, _auditLoggerMock.Object);
     }
 
     private static CreatePatientRequest ValidRequest(
@@ -38,7 +41,7 @@ public sealed class PatientServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.RegisterPatientAsync(request, actingUserId, CancellationToken.None);
+        var response = await _sut.RegisterPatientAsync(request, actingUserId, Role.Reception, CancellationToken.None);
 
         // Then
         Assert.NotNull(persistedPatient);
@@ -47,6 +50,14 @@ public sealed class PatientServiceTests
         Assert.Equal(actingUserId, persistedPatient.CreatedBy);
         Assert.Equal("Ana García", response.FullName);
         Assert.Equal("+54 11 1234-5678", response.Phone);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.PatientCreated
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Reception
+                && auditEvent.TargetId == persistedPatient.Id
+                && auditEvent.TargetType == AuditTargetTypes.Patient)),
+            Times.Once);
     }
 
     [Fact]
@@ -68,7 +79,7 @@ public sealed class PatientServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.RegisterPatientAsync(request, Guid.NewGuid(), CancellationToken.None);
+        var response = await _sut.RegisterPatientAsync(request, Guid.NewGuid(), Role.Reception, CancellationToken.None);
 
         // Then
         Assert.Equal("AB-12345", persistedPatient!.DocumentId);
@@ -85,13 +96,14 @@ public sealed class PatientServiceTests
             .ReturnsAsync(true);
 
         // When
-        var act = () => _sut.RegisterPatientAsync(request, Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.RegisterPatientAsync(request, Guid.NewGuid(), Role.Reception, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientDocumentIdAlreadyRegisteredException>(act);
         _patientRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Patient>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -112,7 +124,7 @@ public sealed class PatientServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.RegisterPatientAsync(request, Guid.NewGuid(), CancellationToken.None);
+        var response = await _sut.RegisterPatientAsync(request, Guid.NewGuid(), Role.Reception, CancellationToken.None);
 
         // Then
         Assert.Null(persistedPatient!.Phone);

@@ -1,4 +1,5 @@
 using ClinixCore.Application.Pagination;
+using ClinixCore.Domain;
 
 namespace ClinixCore.Application.Patients;
 
@@ -8,13 +9,15 @@ namespace ClinixCore.Application.Patients;
 /// institution-mode-independent list (reception, medic, special),
 /// enforced entirely by PatientsController's own <c>[Authorize(Roles = "...")]</c>; unlike
 /// Specialties/MedicSchedules there is no finer-grained, per-request rule left for this service to
-/// enforce.
+/// enforce. <paramref name="actingUserRole"/> is only carried for audit purposes, not for any
+/// permission decision this service makes itself.
 /// </summary>
 public interface IPatientService
 {
     Task<PatientResponse> RegisterPatientAsync(
         CreatePatientRequest request,
         Guid actingUserId,
+        Role actingUserRole,
         CancellationToken cancellationToken);
 
     Task<PagedResponse<PatientResponse>> ListPatientsAsync(int page, int pageSize, CancellationToken cancellationToken);

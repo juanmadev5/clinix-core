@@ -1,5 +1,6 @@
 using ClinixCore.Application.PatientAccess;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Users;
@@ -13,6 +14,7 @@ public sealed class PatientAccessGrantServiceTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IInstitutionModeProvider> _institutionModeProviderMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly PatientAccessGrantService _sut;
 
     public PatientAccessGrantServiceTests()
@@ -21,7 +23,8 @@ public sealed class PatientAccessGrantServiceTests
             _patientAccessGrantRepositoryMock.Object,
             _patientRepositoryMock.Object,
             _userRepositoryMock.Object,
-            _institutionModeProviderMock.Object);
+            _institutionModeProviderMock.Object,
+            _auditLoggerMock.Object);
 
         _institutionModeProviderMock.Setup(provider => provider.IsClinicModeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
     }
@@ -41,12 +44,13 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(Guid.NewGuid());
 
         // When
-        var act = () => _sut.GrantAccessAsync(Guid.NewGuid(), request, Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.GrantAccessAsync(Guid.NewGuid(), request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientAccessGrantNotAllowedException>(act);
         _patientRepositoryMock.Verify(repository => repository.FindByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _userRepositoryMock.Verify(repository => repository.FindByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -57,11 +61,12 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(Guid.NewGuid());
 
         // When
-        var act = () => _sut.GrantAccessAsync(Guid.NewGuid(), request, Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.GrantAccessAsync(Guid.NewGuid(), request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientNotFoundException>(act);
         _userRepositoryMock.Verify(repository => repository.FindByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -74,13 +79,14 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(Guid.NewGuid());
 
         // When
-        var act = () => _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientAccessGranteeNotEligibleException>(act);
         _patientAccessGrantRepositoryMock.Verify(
             repository => repository.FindAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Theory]
@@ -98,7 +104,7 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(granteeId);
 
         // When
-        var act = () => _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientAccessGranteeNotEligibleException>(act);
@@ -128,7 +134,7 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(granteeId);
 
         // When
-        var response = await _sut.GrantAccessAsync(patientId, request, actingUserId, CancellationToken.None);
+        var response = await _sut.GrantAccessAsync(patientId, request, actingUserId, Role.Admin, CancellationToken.None);
 
         // Then
         Assert.Equal(patientId, response.PatientId);
@@ -136,6 +142,14 @@ public sealed class PatientAccessGrantServiceTests
         Assert.Equal(actingUserId, response.GrantedBy);
         _patientAccessGrantRepositoryMock.Verify(
             repository => repository.AddAsync(It.Is<PatientAccessGrant>(grant => grant.PatientId == patientId && grant.GranteeUserId == granteeId), It.IsAny<CancellationToken>()),
+            Times.Once);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.PatientAccessGranted
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == patientId
+                && auditEvent.TargetType == AuditTargetTypes.PatientAccessGrant)),
             Times.Once);
     }
 
@@ -167,7 +181,7 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(granteeId);
 
         // When
-        var response = await _sut.GrantAccessAsync(patientId, request, actingUserId, CancellationToken.None);
+        var response = await _sut.GrantAccessAsync(patientId, request, actingUserId, Role.Admin, CancellationToken.None);
 
         // Then
         Assert.Equal(patientId, response.PatientId);
@@ -193,13 +207,14 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(granteeId);
 
         // When
-        var act = () => _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientAccessGrantConcurrencyException>(act);
         _patientAccessGrantRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<PatientAccessGrant>(), It.IsAny<CancellationToken>()),
             Times.Exactly(2));
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -220,7 +235,7 @@ public sealed class PatientAccessGrantServiceTests
         var request = new GrantPatientAccessRequest(granteeId);
 
         // When
-        var response = await _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), CancellationToken.None);
+        var response = await _sut.GrantAccessAsync(patientId, request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         Assert.Equal(originalGrantedBy, response.GrantedBy);
@@ -228,6 +243,8 @@ public sealed class PatientAccessGrantServiceTests
         _patientAccessGrantRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<PatientAccessGrant>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        // Nothing actually changed - granting already-granted access is a no-op, so it's never audited.
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -237,13 +254,14 @@ public sealed class PatientAccessGrantServiceTests
         _institutionModeProviderMock.Setup(provider => provider.IsClinicModeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
         // When
-        var act = () => _sut.RevokeAccessAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.RevokeAccessAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientAccessGrantNotAllowedException>(act);
         _patientAccessGrantRepositoryMock.Verify(
             repository => repository.RemoveAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -253,26 +271,59 @@ public sealed class PatientAccessGrantServiceTests
         _patientRepositoryMock.Setup(repository => repository.FindByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((Patient?)null);
 
         // When
-        var act = () => _sut.RevokeAccessAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+        var act = () => _sut.RevokeAccessAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Role.Admin, CancellationToken.None);
 
         // Then
         await Assert.ThrowsAsync<PatientNotFoundException>(act);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
-    public async Task Given_ClinicModeAndPatientExists_When_RevokeAccessAsync_Then_RemovesTheGrantRegardlessOfWhetherOneExists()
+    public async Task Given_ClinicModeAndGrantActuallyExisted_When_RevokeAccessAsync_Then_RemovesTheGrantAndAudits()
     {
-        // Given - DELETE is idempotent: revoking access that isn't currently granted is a no-op,
-        // not an error, so this never checks for an existing grant first.
+        // Given
         var patientId = Guid.NewGuid();
         var granteeId = Guid.NewGuid();
+        var actingUserId = Guid.NewGuid();
         _patientRepositoryMock.Setup(repository => repository.FindByIdAsync(patientId, It.IsAny<CancellationToken>())).ReturnsAsync(ExistingPatient(patientId));
+        _patientAccessGrantRepositoryMock
+            .Setup(repository => repository.RemoveAsync(patientId, granteeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         // When
-        await _sut.RevokeAccessAsync(patientId, granteeId, CancellationToken.None);
+        await _sut.RevokeAccessAsync(patientId, granteeId, actingUserId, Role.Admin, CancellationToken.None);
 
         // Then
         _patientAccessGrantRepositoryMock.Verify(repository => repository.RemoveAsync(patientId, granteeId, It.IsAny<CancellationToken>()), Times.Once);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.PatientAccessRevoked
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == patientId
+                && auditEvent.TargetType == AuditTargetTypes.PatientAccessGrant)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_ClinicModeAndNoGrantActuallyExisted_When_RevokeAccessAsync_Then_IsANoOpWithoutAuditing()
+    {
+        // Given - DELETE is idempotent: revoking access that isn't currently granted is a no-op,
+        // not an error, so this never checks for an existing grant first - but it must also never
+        // be audited as a revocation that didn't actually happen.
+        var patientId = Guid.NewGuid();
+        var granteeId = Guid.NewGuid();
+        _patientRepositoryMock.Setup(repository => repository.FindByIdAsync(patientId, It.IsAny<CancellationToken>())).ReturnsAsync(ExistingPatient(patientId));
+        _patientAccessGrantRepositoryMock
+            .Setup(repository => repository.RemoveAsync(patientId, granteeId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        // When
+        await _sut.RevokeAccessAsync(patientId, granteeId, Guid.NewGuid(), Role.Admin, CancellationToken.None);
+
+        // Then
+        _patientAccessGrantRepositoryMock.Verify(repository => repository.RemoveAsync(patientId, granteeId, It.IsAny<CancellationToken>()), Times.Once);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]

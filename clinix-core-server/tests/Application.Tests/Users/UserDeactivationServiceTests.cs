@@ -1,5 +1,6 @@
 using ClinixCore.Application.Users;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -11,11 +12,12 @@ public sealed class UserDeactivationServiceTests
 
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly UserDeactivationService _sut;
 
     public UserDeactivationServiceTests()
     {
-        _sut = new UserDeactivationService(_userRepositoryMock.Object, _passwordHasherMock.Object);
+        _sut = new UserDeactivationService(_userRepositoryMock.Object, _passwordHasherMock.Object, _auditLoggerMock.Object);
     }
 
     private static User ExistingUser(Guid id, Role role, bool isActive = true) =>
@@ -193,6 +195,7 @@ public sealed class UserDeactivationServiceTests
         // Then
         await Assert.ThrowsAsync<UserAlreadyDeactivatedException>(act);
         _userRepositoryMock.Verify(repository => repository.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -210,6 +213,7 @@ public sealed class UserDeactivationServiceTests
         // Then
         await Assert.ThrowsAsync<UserAlreadyActiveException>(act);
         _userRepositoryMock.Verify(repository => repository.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -217,6 +221,7 @@ public sealed class UserDeactivationServiceTests
     {
         // Given
         var targetUserId = Guid.NewGuid();
+        var actingUserId = Guid.NewGuid();
         var targetUser = ExistingUser(targetUserId, Role.Medic, isActive: true);
         _userRepositoryMock
             .Setup(repository => repository.FindByIdAsync(targetUserId, It.IsAny<CancellationToken>()))
@@ -229,13 +234,21 @@ public sealed class UserDeactivationServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.DeactivateUserAsync(targetUserId, Guid.NewGuid(), Role.Admin, null, CancellationToken.None);
+        var response = await _sut.DeactivateUserAsync(targetUserId, actingUserId, Role.Admin, null, CancellationToken.None);
 
         // Then
         Assert.NotNull(updatedUser);
         Assert.False(updatedUser!.IsActive);
         Assert.False(response.IsActive);
         Assert.Equal(targetUserId, response.UserId);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.UserDeactivated
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == targetUserId
+                && auditEvent.TargetType == AuditTargetTypes.User)),
+            Times.Once);
     }
 
     [Fact]
@@ -243,6 +256,7 @@ public sealed class UserDeactivationServiceTests
     {
         // Given
         var targetUserId = Guid.NewGuid();
+        var actingUserId = Guid.NewGuid();
         var targetUser = ExistingUser(targetUserId, Role.Medic, isActive: false);
         _userRepositoryMock
             .Setup(repository => repository.FindByIdAsync(targetUserId, It.IsAny<CancellationToken>()))
@@ -255,12 +269,20 @@ public sealed class UserDeactivationServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.ReactivateUserAsync(targetUserId, Guid.NewGuid(), Role.Admin, null, CancellationToken.None);
+        var response = await _sut.ReactivateUserAsync(targetUserId, actingUserId, Role.Admin, null, CancellationToken.None);
 
         // Then
         Assert.NotNull(updatedUser);
         Assert.True(updatedUser!.IsActive);
         Assert.True(response.IsActive);
         Assert.Equal(targetUserId, response.UserId);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.UserReactivated
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == targetUserId
+                && auditEvent.TargetType == AuditTargetTypes.User)),
+            Times.Once);
     }
 }

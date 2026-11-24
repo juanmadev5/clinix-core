@@ -1,13 +1,16 @@
 using ClinixCore.Application.Pagination;
+using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Patients;
 
 namespace ClinixCore.Application.Patients;
 
-public sealed class PatientService(IPatientRepository patientRepository) : IPatientService
+public sealed class PatientService(IPatientRepository patientRepository, IAuditLogger auditLogger) : IPatientService
 {
     public async Task<PatientResponse> RegisterPatientAsync(
         CreatePatientRequest request,
         Guid actingUserId,
+        Role actingUserRole,
         CancellationToken cancellationToken)
     {
         var trimmedFullName = request.FullName.Trim();
@@ -33,6 +36,8 @@ public sealed class PatientService(IPatientRepository patientRepository) : IPati
             DateTimeOffset.UtcNow);
 
         await patientRepository.AddAsync(newPatient, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.PatientCreated, actingUserId, actingUserRole, newPatient.Id, AuditTargetTypes.Patient));
 
         return ToResponse(newPatient);
     }

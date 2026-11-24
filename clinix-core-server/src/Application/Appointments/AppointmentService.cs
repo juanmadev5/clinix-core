@@ -1,6 +1,7 @@
 using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Appointments;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
@@ -15,7 +16,8 @@ public sealed class AppointmentService(
     IMedicScheduleRepository medicScheduleRepository,
     IMedicSpecialtyRepository medicSpecialtyRepository,
     IUserRepository userRepository,
-    IAppointmentAccessGuard appointmentAccessGuard) : IAppointmentService
+    IAppointmentAccessGuard appointmentAccessGuard,
+    IAuditLogger auditLogger) : IAppointmentService
 {
     public async Task<AppointmentResponse> CreateAppointmentAsync(
         CreateAppointmentRequest request,
@@ -57,6 +59,8 @@ public sealed class AppointmentService(
             DateTimeOffset.UtcNow);
 
         await appointmentRepository.AddAsync(newAppointment, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentBooked, actingUserId, actingUserRole, newAppointment.Id, AuditTargetTypes.Appointment));
 
         return ToResponse(newAppointment);
     }
@@ -102,6 +106,8 @@ public sealed class AppointmentService(
         appointment.Cancel();
         await appointmentRepository.UpdateAsync(appointment, cancellationToken);
 
+        auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentCancelled, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
+
         return ToResponse(appointment);
     }
 
@@ -138,6 +144,8 @@ public sealed class AppointmentService(
 
         appointment.Reschedule(requestedDate, startTime, endTime);
         await appointmentRepository.UpdateAsync(appointment, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentRescheduled, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
 
         return ToResponse(appointment);
     }

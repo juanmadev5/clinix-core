@@ -1,5 +1,6 @@
 using ClinixCore.Application.MedicSpecialties;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.Specialties;
@@ -13,6 +14,7 @@ public sealed class MedicSpecialtyServiceTests
     private readonly Mock<IMedicSpecialtyRepository> _medicSpecialtyRepositoryMock = new();
     private readonly Mock<ISpecialtyRepository> _specialtyRepositoryMock = new();
     private readonly Mock<IMedicAccessGuard> _medicAccessGuardMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly MedicSpecialtyService _sut;
 
     public MedicSpecialtyServiceTests()
@@ -20,7 +22,8 @@ public sealed class MedicSpecialtyServiceTests
         _sut = new MedicSpecialtyService(
             _medicSpecialtyRepositoryMock.Object,
             _specialtyRepositoryMock.Object,
-            _medicAccessGuardMock.Object);
+            _medicAccessGuardMock.Object,
+            _auditLoggerMock.Object);
     }
 
     [Fact]
@@ -44,6 +47,7 @@ public sealed class MedicSpecialtyServiceTests
         _medicSpecialtyRepositoryMock.Verify(
             repository => repository.ReplaceSpecialtiesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<MedicSpecialty>>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -70,6 +74,7 @@ public sealed class MedicSpecialtyServiceTests
         _medicSpecialtyRepositoryMock.Verify(
             repository => repository.ReplaceSpecialtiesAsync(It.IsAny<Guid>(), It.IsAny<IReadOnlyList<MedicSpecialty>>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -77,6 +82,7 @@ public sealed class MedicSpecialtyServiceTests
     {
         // Given
         var medicId = Guid.NewGuid();
+        var actingUserId = Guid.NewGuid();
         var cardiologyId = Guid.NewGuid();
         var pediatricsId = Guid.NewGuid();
         var request = new ReplaceMedicSpecialtiesRequest(
@@ -99,7 +105,7 @@ public sealed class MedicSpecialtyServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.ReplaceSpecialtiesAsync(medicId, request, Guid.NewGuid(), Role.Admin, CancellationToken.None);
+        var response = await _sut.ReplaceSpecialtiesAsync(medicId, request, actingUserId, Role.Admin, CancellationToken.None);
 
         // Then
         Assert.NotNull(persistedSpecialties);
@@ -109,6 +115,14 @@ public sealed class MedicSpecialtyServiceTests
         Assert.Equal(2, response.Count);
         Assert.Contains(response, item => item.SpecialtyId == cardiologyId && item.SpecialtyName == "Cardiología" && item.ConsultationDurationMinutes == 30);
         Assert.Contains(response, item => item.SpecialtyId == pediatricsId && item.SpecialtyName == "Pediatría" && item.ConsultationDurationMinutes == 20);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.MedicSpecialtyReplaced
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == medicId
+                && auditEvent.TargetType == AuditTargetTypes.Medic)),
+            Times.Once);
     }
 
     [Fact]

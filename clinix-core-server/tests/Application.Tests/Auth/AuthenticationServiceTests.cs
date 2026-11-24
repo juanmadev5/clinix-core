@@ -1,5 +1,6 @@
 using ClinixCore.Application.Auth;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -13,6 +14,7 @@ public sealed class AuthenticationServiceTests
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
     private readonly Mock<ITokenIssuer> _tokenIssuerMock = new();
     private readonly Mock<TimeProvider> _timeProviderMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly AuthenticationService _sut;
 
     public AuthenticationServiceTests()
@@ -22,7 +24,8 @@ public sealed class AuthenticationServiceTests
             _userRepositoryMock.Object,
             _passwordHasherMock.Object,
             _tokenIssuerMock.Object,
-            _timeProviderMock.Object);
+            _timeProviderMock.Object,
+            _auditLoggerMock.Object);
     }
 
     private static User UserPendingPasswordChange(DateTimeOffset passwordResetAt, string email = "medic@example.com") =>
@@ -60,6 +63,11 @@ public sealed class AuthenticationServiceTests
 
         // Then
         Assert.Equal("issued-access-token", response.AccessToken);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.LoginSucceeded && auditEvent.ActorId == storedUser.Id && auditEvent.ActorRole == storedUser.Role)),
+            Times.Once);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Once);
     }
 
     [Fact]
@@ -81,6 +89,10 @@ public sealed class AuthenticationServiceTests
 
         // Then
         await Assert.ThrowsAsync<InvalidCredentialsException>(act);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.LoginFailed && auditEvent.ActorId == storedUser.Id && auditEvent.ActorRole == storedUser.Role)),
+            Times.Once);
     }
 
     [Fact]
@@ -98,6 +110,10 @@ public sealed class AuthenticationServiceTests
 
         // Then
         await Assert.ThrowsAsync<InvalidCredentialsException>(act);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.LoginFailed && auditEvent.ActorId == null && auditEvent.ActorRole == null)),
+            Times.Once);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using ClinixCore.Application.Users;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -14,12 +15,13 @@ public sealed class PasswordResetServiceTests
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
     private readonly Mock<TimeProvider> _timeProviderMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly PasswordResetService _sut;
 
     public PasswordResetServiceTests()
     {
         _timeProviderMock.Setup(provider => provider.GetUtcNow()).Returns(UtcNow);
-        _sut = new PasswordResetService(_userRepositoryMock.Object, _passwordHasherMock.Object, _timeProviderMock.Object);
+        _sut = new PasswordResetService(_userRepositoryMock.Object, _passwordHasherMock.Object, _timeProviderMock.Object, _auditLoggerMock.Object);
     }
 
     private static User ExistingUser(Guid id, Role role, bool mustChangePassword = false) =>
@@ -160,6 +162,7 @@ public sealed class PasswordResetServiceTests
 
         // Then
         await Assert.ThrowsAsync<UserNotFoundException>(act);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -167,6 +170,7 @@ public sealed class PasswordResetServiceTests
     {
         // Given
         var targetUserId = Guid.NewGuid();
+        var actingUserId = Guid.NewGuid();
         var targetUser = ExistingUser(targetUserId, Role.Medic);
         _userRepositoryMock
             .Setup(repository => repository.FindByIdAsync(targetUserId, It.IsAny<CancellationToken>()))
@@ -182,7 +186,7 @@ public sealed class PasswordResetServiceTests
             .Returns(Task.CompletedTask);
 
         // When
-        var response = await _sut.ResetPasswordAsync(targetUserId, Guid.NewGuid(), Role.Admin, null, CancellationToken.None);
+        var response = await _sut.ResetPasswordAsync(targetUserId, actingUserId, Role.Admin, null, CancellationToken.None);
 
         // Then
         Assert.NotNull(updatedUser);
@@ -191,6 +195,14 @@ public sealed class PasswordResetServiceTests
         Assert.Equal(UtcNow, updatedUser.PasswordResetAt);
         Assert.Equal(UtcNow, response.PasswordResetAt);
         Assert.Equal(targetUserId, response.UserId);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.UserPasswordReset
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == Role.Admin
+                && auditEvent.TargetId == targetUserId
+                && auditEvent.TargetType == AuditTargetTypes.User)),
+            Times.Once);
     }
 
     [Fact]

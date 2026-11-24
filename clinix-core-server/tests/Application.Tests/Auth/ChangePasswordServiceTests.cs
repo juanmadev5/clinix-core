@@ -1,5 +1,6 @@
 using ClinixCore.Application.Auth;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -9,11 +10,12 @@ public sealed class ChangePasswordServiceTests
 {
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
+    private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly ChangePasswordService _sut;
 
     public ChangePasswordServiceTests()
     {
-        _sut = new ChangePasswordService(_userRepositoryMock.Object, _passwordHasherMock.Object);
+        _sut = new ChangePasswordService(_userRepositoryMock.Object, _passwordHasherMock.Object, _auditLoggerMock.Object);
     }
 
     private static User ExistingUser(Guid id, bool mustChangePassword = false) =>
@@ -39,6 +41,7 @@ public sealed class ChangePasswordServiceTests
         // Then
         await Assert.ThrowsAsync<InvalidCredentialsException>(act);
         _userRepositoryMock.Verify(repository => repository.UpdateAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -56,6 +59,7 @@ public sealed class ChangePasswordServiceTests
 
         // Then
         await Assert.ThrowsAsync<UserNotFoundException>(act);
+        _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
     }
 
     [Fact]
@@ -90,5 +94,13 @@ public sealed class ChangePasswordServiceTests
         Assert.Equal("new-password-hash", updatedUser!.PasswordHash);
         Assert.False(updatedUser.MustChangePassword);
         Assert.Null(updatedUser.PasswordResetAt);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.UserPasswordChanged
+                && auditEvent.ActorId == actingUserId
+                && auditEvent.ActorRole == actingUser.Role
+                && auditEvent.TargetId == actingUserId
+                && auditEvent.TargetType == AuditTargetTypes.User)),
+            Times.Once);
     }
 }

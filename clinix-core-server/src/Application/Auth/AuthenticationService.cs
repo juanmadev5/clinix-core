@@ -1,3 +1,4 @@
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Auth;
@@ -20,7 +21,8 @@ public sealed class AuthenticationService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
     ITokenIssuer tokenIssuer,
-    TimeProvider timeProvider) : IAuthenticationService
+    TimeProvider timeProvider,
+    IAuditLogger auditLogger) : IAuthenticationService
 {
     // Never compared against a real account - exists purely so the "unknown email" path pays the
     // same hashing cost as a real login attempt. Any fixed value works; this one is just descriptive.
@@ -33,6 +35,13 @@ public sealed class AuthenticationService(
         if (user is null)
         {
             passwordHasher.Hash(DummyPasswordForTimingEqualization);
+
+            // The attempted email is never audited, whether or not it resolves to a real account -
+            // AuditEvent has no free-text field to carry it in the first place. When it doesn't
+            // resolve (here), there's also no real account to identify as the actor, so this event
+            // carries no identifying information at all beyond the fact that a login was attempted
+            // and failed.
+            auditLogger.LogAction(new AuditEvent(AuditActions.LoginFailed, ActorId: null, ActorRole: null, TargetId: null, TargetType: null));
             throw new InvalidCredentialsException();
         }
 
@@ -43,10 +52,14 @@ public sealed class AuthenticationService(
         var loginAllowed = user.IsActive && passwordMatches && IsWithinAllowedResetWindow(user);
         if (!loginAllowed)
         {
+            // Unlike the unknown-email case above, the email resolved to a real account, so that
+            // account's own id/role - never the attempted email itself - identifies the actor here.
+            auditLogger.LogAction(new AuditEvent(AuditActions.LoginFailed, user.Id, user.Role, TargetId: null, TargetType: null));
             throw new InvalidCredentialsException();
         }
 
         var accessToken = tokenIssuer.Issue(user);
+        auditLogger.LogAction(new AuditEvent(AuditActions.LoginSucceeded, user.Id, user.Role, TargetId: null, TargetType: null));
         return new LoginResponse(accessToken);
     }
 

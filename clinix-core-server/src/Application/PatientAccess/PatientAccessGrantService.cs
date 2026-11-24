@@ -1,5 +1,6 @@
 using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Users;
@@ -17,7 +18,8 @@ public sealed class PatientAccessGrantService(
     IPatientAccessGrantRepository patientAccessGrantRepository,
     IPatientRepository patientRepository,
     IUserRepository userRepository,
-    IInstitutionModeProvider institutionModeProvider) : IPatientAccessGrantService
+    IInstitutionModeProvider institutionModeProvider,
+    IAuditLogger auditLogger) : IPatientAccessGrantService
 {
     // AddAsync silently no-ops when a concurrent insert for the same (patient, grantee) pair wins
     // the race, so the winning row is re-read afterward rather than assumed to be this call's own.
@@ -30,6 +32,7 @@ public sealed class PatientAccessGrantService(
         Guid patientId,
         GrantPatientAccessRequest request,
         Guid actingUserId,
+        Role actingUserRole,
         CancellationToken cancellationToken)
     {
         await EnsureClinicModeAsync(cancellationToken);
@@ -51,6 +54,8 @@ public sealed class PatientAccessGrantService(
 
         var persistedGrant = await PersistGrantAsync(patient.Id, grantee.Id, actingUserId, cancellationToken);
 
+        auditLogger.LogAction(new AuditEvent(AuditActions.PatientAccessGranted, actingUserId, actingUserRole, patient.Id, AuditTargetTypes.PatientAccessGrant));
+
         return ToResponse(persistedGrant);
     }
 
@@ -71,14 +76,18 @@ public sealed class PatientAccessGrantService(
         throw new PatientAccessGrantConcurrencyException();
     }
 
-    public async Task RevokeAccessAsync(Guid patientId, Guid granteeUserId, CancellationToken cancellationToken)
+    public async Task RevokeAccessAsync(Guid patientId, Guid granteeUserId, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
     {
         await EnsureClinicModeAsync(cancellationToken);
 
         var patient = await patientRepository.FindByIdAsync(patientId, cancellationToken)
             ?? throw new PatientNotFoundException();
 
-        await patientAccessGrantRepository.RemoveAsync(patient.Id, granteeUserId, cancellationToken);
+        var wasRevoked = await patientAccessGrantRepository.RemoveAsync(patient.Id, granteeUserId, cancellationToken);
+        if (wasRevoked)
+        {
+            auditLogger.LogAction(new AuditEvent(AuditActions.PatientAccessRevoked, actingUserId, actingUserRole, patient.Id, AuditTargetTypes.PatientAccessGrant));
+        }
     }
 
     public async Task<PagedResponse<PatientAccessGrantResponse>> ListGrantsAsync(

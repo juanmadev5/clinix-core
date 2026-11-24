@@ -1,4 +1,5 @@
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Users;
@@ -13,7 +14,8 @@ namespace ClinixCore.Application.Users;
 public sealed class PasswordResetService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
-    TimeProvider timeProvider) : IPasswordResetService
+    TimeProvider timeProvider,
+    IAuditLogger auditLogger) : IPasswordResetService
 {
     public async Task<PasswordResetResponse> ResetPasswordAsync(
         Guid targetUserId,
@@ -35,6 +37,8 @@ public sealed class PasswordResetService(
         var resetAt = timeProvider.GetUtcNow();
         targetUser.MarkPasswordReset(passwordHasher.Hash(PasswordResetDefaults.FixedResetPassword), resetAt);
         await userRepository.UpdateAsync(targetUser, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.UserPasswordReset, actingUserId, actingUserRole, targetUser.Id, AuditTargetTypes.User));
 
         return new PasswordResetResponse(targetUser.Id, targetUser.FirstName, targetUser.LastName, targetUser.Email, targetUser.Role, resetAt);
     }

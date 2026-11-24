@@ -1,4 +1,5 @@
 using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Users;
@@ -13,7 +14,8 @@ namespace ClinixCore.Application.Users;
 /// </summary>
 public sealed class UserCreationService(
     IUserRepository userRepository,
-    IPasswordHasher passwordHasher) : IUserCreationService
+    IPasswordHasher passwordHasher,
+    IAuditLogger auditLogger) : IUserCreationService
 {
     public async Task<CreateUserResponse> CreateUserAsync(
         CreateUserRequest request,
@@ -41,6 +43,8 @@ public sealed class UserCreationService(
             isActive: true);
 
         await userRepository.AddAsync(newUser, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.UserCreated, actingUserId, actingUserRole, newUser.Id, AuditTargetTypes.User));
 
         return new CreateUserResponse(newUser.Id, newUser.FirstName, newUser.LastName, newUser.Email, newUser.Role);
     }
