@@ -18,7 +18,7 @@ El sistema no obliga a una modalidad u otra: una institución puede empezar sin 
 - **sys_admin**: rol de más alto nivel. Crea la primera cuenta `admin` de la institución (o, en el caso de un médico independiente, la primera cuenta `medic`). Tiene acceso a un panel dedicado de observabilidad/logs del sistema. **No accede a datos clínicos de pacientes.**
 
 - **admin**: administra la institución. Puede:
-  - Crear cuentas de médicos (`medic`).
+  - Crear cuentas de médicos (`medic`), y también otras cuentas `admin` — una institución real puede necesitar más de un `admin`, no solo el único `admin` (o `medic`) que `sys_admin` crea una vez al arrancar.
   - Configurar el horario de atención de cada médico (días, horas, duración de consulta por especialidad) — ver sección 4.
   - Definir las especialidades médicas propias de la institución (no hay un catálogo fijo global; cada institución define las suyas).
   - Asignar, de forma opcional, un número de consultorio a cada médico.
@@ -34,7 +34,7 @@ El sistema no obliga a una modalidad u otra: una institución puede empezar sin 
 - **reception**: registra los turnos de los pacientes con los médicos de la institución. Puede:
   - Dar de alta la ficha de un paciente nuevo.
   - Agendar un turno: el paciente indica la especialidad que necesita, recepción ve la lista de médicos de esa especialidad y elige a cuál asignarlo, respetando las franjas horarias disponibles de cada médico (ver sección 4).
-  - Cancelar o reprogramar turnos ya agendados. **Es el único rol habilitado para cancelar/reprogramar turnos.**
+  - Cancelar o reprogramar turnos ya agendados. **Es el único rol habilitado para cancelar/reprogramar turnos** — o el propio médico/special en el caso de médico independiente, ya que allí no existe una cuenta `reception` que pueda hacerlo.
 
 - **display**: rol dedicado a configurar la señalización de sala de espera de la institución. Puede:
   - Registrar pasillos y los consultorios que pertenecen a cada pasillo.
@@ -60,7 +60,7 @@ El acceso a toda esta información está restringido a quienes tienen acceso a d
   - Duración promedio de consulta por cada especialidad que tiene habilitada.
 - A partir de esos datos, el sistema calcula automáticamente las franjas de turnos disponibles de cada médico (horario de atención ÷ duración de consulta de la especialidad correspondiente), y estas franjas son las que recepción utiliza para agendar turnos.
 - En el caso de clínica, el flujo de agendamiento es: el paciente indica la especialidad requerida → recepción ve la lista de médicos de esa especialidad con sus franjas disponibles → recepción asigna al paciente a un médico y una franja concreta.
-- Solo `reception` puede cancelar o reprogramar un turno ya creado.
+- Solo `reception` puede cancelar o reprogramar un turno ya creado — o el propio médico/special en el caso independiente, siguiendo la misma derivación de modalidad que su creación (nadie más podría cancelar/reprogramar un turno en ese caso, al no existir `reception`).
 
 ## 5. Sala de espera y pantallas (`display`)
 
