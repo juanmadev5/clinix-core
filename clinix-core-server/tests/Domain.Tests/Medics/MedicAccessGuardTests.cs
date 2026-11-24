@@ -15,7 +15,7 @@ public sealed class MedicAccessGuardTests
         _sut = new MedicAccessGuard(_userRepositoryMock.Object, _institutionModeProviderMock.Object);
     }
 
-    private static User ExistingMedic(Guid id) => new(id, "medic@example.com", "hash", Role.Medic, createdBy: null);
+    private static User ExistingMedic(Guid id) => new(id, "Mary", "Medic", "medic@example.com", "hash", Role.Medic, createdBy: null);
 
     [Fact]
     public async Task Given_ActingUserIsAdmin_When_EnsureCanViewAsync_Then_AllowsViewingAnyMedic()
@@ -195,7 +195,7 @@ public sealed class MedicAccessGuardTests
     {
         // Given - the id resolves to a real account, but not one with role Medic.
         var targetId = Guid.NewGuid();
-        var receptionUser = new User(targetId, "reception@example.com", "hash", Role.Reception, createdBy: null);
+        var receptionUser = new User(targetId, "Rita", "Reception", "reception@example.com", "hash", Role.Reception, createdBy: null);
         _institutionModeProviderMock
             .Setup(provider => provider.IsClinicModeAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);

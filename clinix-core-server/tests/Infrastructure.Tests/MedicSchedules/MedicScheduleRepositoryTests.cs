@@ -118,7 +118,7 @@ public sealed class MedicScheduleRepositoryTests : IAsyncLifetime
 
     private async Task<User> CreateMedicAsync()
     {
-        var medic = new User(Guid.NewGuid(), "medic@example.com", "hash", Role.Medic, createdBy: null);
+        var medic = new User(Guid.NewGuid(), "Mary", "Medic", "medic@example.com", "hash", Role.Medic, createdBy: null);
         await CreateUserRepository().AddAsync(medic, CancellationToken.None);
         return medic;
     }

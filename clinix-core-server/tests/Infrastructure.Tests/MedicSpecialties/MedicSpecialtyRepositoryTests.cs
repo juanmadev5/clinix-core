@@ -117,16 +117,47 @@ public sealed class MedicSpecialtyRepositoryTests : IAsyncLifetime
         Assert.Empty(storedSpecialties);
     }
 
-    private async Task<User> CreateMedicAsync()
+    [Fact]
+    public async Task Given_OneActiveAndOneDeactivatedMedicEnabledForTheSameSpecialty_When_ListingOrCountingBySpecialty_Then_OnlyTheActiveOneIsIncluded()
     {
-        var medic = new User(Guid.NewGuid(), "medic@example.com", "hash", Role.Medic, createdBy: null);
+        // Given - a deactivated médico must never show up as bookable, even though their
+        // enablement row isn't deleted.
+        var activeMedic = await CreateMedicAsync();
+        var deactivatedMedic = await CreateMedicAsync("deactivated-medic@example.com");
+        await using var dbContext = CreateDbContext();
+        var trackedDeactivatedMedic = await dbContext.Users.SingleAsync(user => user.Id == deactivatedMedic.Id);
+        trackedDeactivatedMedic.Deactivate();
+        await dbContext.SaveChangesAsync();
+
+        var cardiology = await CreateSpecialtyAsync("Cardiología", activeMedic.Id);
+        var specialties = new List<MedicSpecialty>
+        {
+            new(Guid.NewGuid(), activeMedic.Id, cardiology.Id, 30),
+            new(Guid.NewGuid(), deactivatedMedic.Id, cardiology.Id, 30)
+        };
+        await CreateMedicSpecialtyRepository().ReplaceSpecialtiesAsync(activeMedic.Id, [specialties[0]], CancellationToken.None);
+        await CreateMedicSpecialtyRepository().ReplaceSpecialtiesAsync(deactivatedMedic.Id, [specialties[1]], CancellationToken.None);
+
+        // When
+        var medicIds = await CreateMedicSpecialtyRepository().ListMedicIdsBySpecialtyAsync(cardiology.Id, page: 1, pageSize: 20, CancellationToken.None);
+        var totalCount = await CreateMedicSpecialtyRepository().CountMedicsBySpecialtyAsync(cardiology.Id, CancellationToken.None);
+
+        // Then
+        Assert.Single(medicIds);
+        Assert.Equal(activeMedic.Id, medicIds[0]);
+        Assert.Equal(1, totalCount);
+    }
+
+    private async Task<User> CreateMedicAsync(string email = "medic@example.com")
+    {
+        var medic = new User(Guid.NewGuid(), "Mary", "Medic", email, "hash", Role.Medic, createdBy: null);
         await CreateUserRepository().AddAsync(medic, CancellationToken.None);
         return medic;
     }
 
     private async Task<User> CreateAdminAsync()
     {
-        var admin = new User(Guid.NewGuid(), "admin@example.com", "hash", Role.Admin, createdBy: null);
+        var admin = new User(Guid.NewGuid(), "Ann", "Admin", "admin@example.com", "hash", Role.Admin, createdBy: null);
         await CreateUserRepository().AddAsync(admin, CancellationToken.None);
         return admin;
     }

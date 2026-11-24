@@ -17,4 +17,24 @@ public interface IMedicSpecialtyRepository
     /// Returns a médico's current set of enabled specialties.
     /// </summary>
     Task<IReadOnlyList<MedicSpecialty>> GetSpecialtiesAsync(Guid medicId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns one médico's enablement for one specialty, or null if that médico doesn't have it
+    /// enabled - backs slot calculation and appointment booking/rescheduling, which both need this
+    /// médico's own consultation duration for the specialty, if enabled at all.
+    /// </summary>
+    Task<MedicSpecialty?> FindByMedicAndSpecialtyAsync(Guid medicId, Guid specialtyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns one page of medic ids that have <paramref name="specialtyId"/> enabled, excluding
+    /// any médico whose account has since been deactivated - backs listing médicos available for
+    /// a given specialty before booking.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListMedicIdsBySpecialtyAsync(Guid specialtyId, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Total number of active médicos that have <paramref name="specialtyId"/> enabled, backing
+    /// the paginated list's total-count/total-pages.
+    /// </summary>
+    Task<int> CountMedicsBySpecialtyAsync(Guid specialtyId, CancellationToken cancellationToken);
 }

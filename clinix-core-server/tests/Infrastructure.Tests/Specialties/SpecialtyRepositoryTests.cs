@@ -45,7 +45,7 @@ public sealed class SpecialtyRepositoryTests : IAsyncLifetime
         // Given - both already passed SpecialtyService's pre-check in their own request, so the
         // case-insensitive unique index on lower(name) is the only thing left to stop the second
         // one. created_by references an existing user, so one is persisted first to satisfy the FK.
-        var creatingUser = new User(Guid.NewGuid(), "creator@example.com", "hash", Role.Admin, createdBy: null);
+        var creatingUser = new User(Guid.NewGuid(), "Ann", "Admin", "creator@example.com", "hash", Role.Admin, createdBy: null);
         await CreateUserRepository().AddAsync(creatingUser, CancellationToken.None);
 
         var firstSpecialty = new Specialty(Guid.NewGuid(), "Cardiología", creatingUser.Id, DateTimeOffset.UtcNow);
