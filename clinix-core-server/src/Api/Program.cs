@@ -8,6 +8,7 @@ using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auth;
+using ClinixCore.Application.ConsultationNotes;
 using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Application.MedicSpecialties;
 using ClinixCore.Application.PatientAccess;
@@ -15,6 +16,7 @@ using ClinixCore.Application.Patients;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
+using ClinixCore.Domain.ConsultationNotes;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.Users;
@@ -100,6 +102,8 @@ try
     builder.Services.AddExceptionHandler<PatientAccessGrantNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAccessGranteeNotEligibleExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAccessGrantConcurrencyExceptionHandler>();
+    builder.Services.AddExceptionHandler<PatientAccessDeniedExceptionHandler>();
+    builder.Services.AddExceptionHandler<InvalidConsultationNoteAppointmentExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -121,6 +125,7 @@ try
     builder.Services.AddScoped<IAppointmentService, AppointmentService>();
     builder.Services.AddScoped<IPatientAccessGuard, PatientAccessGuard>();
     builder.Services.AddScoped<IPatientAccessGrantService, PatientAccessGrantService>();
+    builder.Services.AddScoped<IConsultationNoteService, ConsultationNoteService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

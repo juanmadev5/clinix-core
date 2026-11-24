@@ -35,4 +35,12 @@ public static class RoleGroups
     /// <see cref="Users.UserRoleHierarchy"/>.
     /// </summary>
     public const string UserAccountManagement = nameof(Role.SysAdmin) + "," + nameof(Role.Admin) + "," + nameof(Role.Medic);
+
+    /// <summary>
+    /// Médico and special - the only roles IPatientAccessGuard can ever grant access to a
+    /// patient's historia clínica for, regardless of institution mode. Every clinical-data
+    /// controller (diagnósticos, recetas, alergias, adjuntos) narrows to this at the class level;
+    /// the per-patient, mode-aware decision itself lives in the guard, not the attribute.
+    /// </summary>
+    public const string MedicSpecial = nameof(Role.Medic) + "," + nameof(Role.Special);
 }

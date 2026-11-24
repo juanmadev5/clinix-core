@@ -1,6 +1,7 @@
 using ClinixCore.Application.Auth;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.ConsultationNotes;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.PatientAccess;
@@ -9,6 +10,7 @@ using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure.Appointments;
 using ClinixCore.Infrastructure.Auditing;
+using ClinixCore.Infrastructure.ConsultationNotes;
 using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.MedicSchedules;
 using ClinixCore.Infrastructure.MedicSpecialties;
@@ -59,6 +61,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
         services.AddScoped<IPatientAccessGrantRepository, PatientAccessGrantRepository>();
+        services.AddScoped<IConsultationNoteRepository, ConsultationNoteRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddSingleton<IAuditLogger, SerilogAuditLogger>();
