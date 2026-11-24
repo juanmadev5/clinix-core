@@ -10,11 +10,13 @@ using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auth;
 using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Application.MedicSpecialties;
+using ClinixCore.Application.PatientAccess;
 using ClinixCore.Application.Patients;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.Medics;
+using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure;
 using ClinixCore.Infrastructure.Auth;
@@ -95,6 +97,9 @@ try
     builder.Services.AddExceptionHandler<InvalidAppointmentSlotExceptionHandler>();
     builder.Services.AddExceptionHandler<AppointmentAlreadyCancelledExceptionHandler>();
     builder.Services.AddExceptionHandler<AppointmentActionNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<PatientAccessGrantNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<PatientAccessGranteeNotEligibleExceptionHandler>();
+    builder.Services.AddExceptionHandler<PatientAccessGrantConcurrencyExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -114,6 +119,8 @@ try
     builder.Services.AddScoped<IPatientService, PatientService>();
     builder.Services.AddScoped<IAppointmentAccessGuard, AppointmentAccessGuard>();
     builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+    builder.Services.AddScoped<IPatientAccessGuard, PatientAccessGuard>();
+    builder.Services.AddScoped<IPatientAccessGrantService, PatientAccessGrantService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");
