@@ -1,11 +1,13 @@
 using ClinixCore.Application.Auth;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
+using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.MedicSchedules;
 using ClinixCore.Infrastructure.MedicSpecialties;
+using ClinixCore.Infrastructure.Patients;
 using ClinixCore.Infrastructure.Persistence;
 using ClinixCore.Infrastructure.Persistence.Migrations;
 using ClinixCore.Infrastructure.Specialties;
@@ -48,6 +50,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ISpecialtyRepository, SpecialtyRepository>();
         services.AddScoped<IMedicScheduleRepository, MedicScheduleRepository>();
         services.AddScoped<IMedicSpecialtyRepository, MedicSpecialtyRepository>();
+        services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 

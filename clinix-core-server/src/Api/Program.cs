@@ -8,6 +8,7 @@ using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Auth;
 using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Application.MedicSpecialties;
+using ClinixCore.Application.Patients;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Medics;
@@ -88,6 +89,7 @@ try
     builder.Services.AddScoped<IMedicAccessGuard, MedicAccessGuard>();
     builder.Services.AddScoped<IMedicScheduleService, MedicScheduleService>();
     builder.Services.AddScoped<IMedicSpecialtyService, MedicSpecialtyService>();
+    builder.Services.AddScoped<IPatientService, PatientService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

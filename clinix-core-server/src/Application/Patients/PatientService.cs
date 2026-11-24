@@ -1,0 +1,48 @@
+using ClinixCore.Application.Pagination;
+using ClinixCore.Domain.Patients;
+
+namespace ClinixCore.Application.Patients;
+
+public sealed class PatientService(IPatientRepository patientRepository) : IPatientService
+{
+    public async Task<PatientResponse> RegisterPatientAsync(
+        CreatePatientRequest request,
+        Guid actingUserId,
+        CancellationToken cancellationToken)
+    {
+        var trimmedFullName = request.FullName.Trim();
+        var normalizedPhone = NormalizePhone(request.Phone);
+
+        // request.DateOfBirth is guaranteed non-null here - CreatePatientRequestValidator already
+        // rejected a null value before the controller ever calls this method.
+        var newPatient = new Patient(
+            Guid.NewGuid(),
+            trimmedFullName,
+            request.DateOfBirth!.Value,
+            normalizedPhone,
+            actingUserId,
+            DateTimeOffset.UtcNow);
+
+        await patientRepository.AddAsync(newPatient, cancellationToken);
+
+        return ToResponse(newPatient);
+    }
+
+    public async Task<PagedResponse<PatientResponse>> ListPatientsAsync(int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var safePage = Math.Max(page, 1);
+        var safePageSize = Math.Clamp(pageSize, 1, PaginationDefaults.MaxPageSize);
+
+        var patients = await patientRepository.ListAsync(safePage, safePageSize, cancellationToken);
+        var totalCount = await patientRepository.CountAsync(cancellationToken);
+
+        var items = patients.Select(ToResponse).ToList();
+
+        return new PagedResponse<PatientResponse>(items, safePage, safePageSize, totalCount);
+    }
+
+    private static string? NormalizePhone(string? phone) => string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+
+    private static PatientResponse ToResponse(Patient patient) =>
+        new(patient.Id, patient.FullName, patient.DateOfBirth, patient.Phone);
+}
