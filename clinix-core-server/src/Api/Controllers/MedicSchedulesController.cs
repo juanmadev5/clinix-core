@@ -19,7 +19,7 @@ namespace ClinixCore.Api.Controllers;
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route("api/v{version:apiVersion}/medics/{medicId:guid}/schedule")]
-[Authorize(Roles = "Admin,Medic")]
+[Authorize(Roles = RoleGroups.InstitutionConfiguration)]
 public sealed class MedicSchedulesController(
     IValidator<ReplaceMedicScheduleRequest> replaceMedicScheduleRequestValidator,
     IMedicScheduleService medicScheduleService) : ControllerBase

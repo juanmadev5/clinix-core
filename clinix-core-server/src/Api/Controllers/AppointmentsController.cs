@@ -21,7 +21,7 @@ namespace ClinixCore.Api.Controllers;
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route("api/v{version:apiVersion}/appointments")]
-[Authorize(Roles = "Reception,Medic,Special")]
+[Authorize(Roles = RoleGroups.ReceptionMedicSpecial)]
 public sealed class AppointmentsController(
     IValidator<CreateAppointmentRequest> createAppointmentRequestValidator,
     IValidator<RescheduleAppointmentRequest> rescheduleAppointmentRequestValidator,

@@ -1,0 +1,38 @@
+namespace ClinixCore.Domain;
+
+/// <summary>
+/// Named multi-role combinations for <c>[Authorize(Roles = "...")]</c> attributes, each built from
+/// <see cref="Role"/> members via <c>nameof</c> so a future rename of a <see cref="Role"/> member
+/// fails the build instead of silently drifting out of sync with the attribute string. Only the
+/// combinations controllers actually use today, not every mathematically possible subset of
+/// <see cref="Role"/>.
+/// </summary>
+public static class RoleGroups
+{
+    /// <summary>
+    /// Reception, the lone médico, and their special in independent mode - the roles that operate
+    /// the turnos/patient-registry circuit (appointments, available slots, patient registration,
+    /// specialty-médico lookup), as opposed to institution configuration or account management.
+    /// </summary>
+    public const string ReceptionMedicSpecial = nameof(Role.Reception) + "," + nameof(Role.Medic) + "," + nameof(Role.Special);
+
+    /// <summary>
+    /// Admin, or the lone médico in independent mode - who configures the institution's clinical
+    /// setup (médico schedules, médico-specialty enablement, specialty definitions).
+    /// </summary>
+    public const string InstitutionConfiguration = nameof(Role.Admin) + "," + nameof(Role.Medic);
+
+    /// <summary>
+    /// Admin, médico, and reception - who may view institution-defined specialties (reception needs
+    /// the list to route a booking by specialty). Narrower at the action level restricts specialty
+    /// creation itself to <see cref="InstitutionConfiguration"/>.
+    /// </summary>
+    public const string SpecialtyVisibility = nameof(Role.Admin) + "," + nameof(Role.Medic) + "," + nameof(Role.Reception);
+
+    /// <summary>
+    /// SysAdmin, admin, and médico - who may ever call a user-account-management endpoint (create,
+    /// deactivate/reactivate, reset password), following the same creation hierarchy enforced by
+    /// <see cref="Users.UserRoleHierarchy"/>.
+    /// </summary>
+    public const string UserAccountManagement = nameof(Role.SysAdmin) + "," + nameof(Role.Admin) + "," + nameof(Role.Medic);
+}

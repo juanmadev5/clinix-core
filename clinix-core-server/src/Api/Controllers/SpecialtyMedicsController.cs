@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Pagination;
+using ClinixCore.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -16,7 +17,7 @@ namespace ClinixCore.Api.Controllers;
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route("api/v{version:apiVersion}/specialties/{specialtyId:guid}/medics")]
-[Authorize(Roles = "Reception,Medic,Special")]
+[Authorize(Roles = RoleGroups.ReceptionMedicSpecial)]
 public sealed class SpecialtyMedicsController(IAppointmentService appointmentService) : ControllerBase
 {
     /// <summary>

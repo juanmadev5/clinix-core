@@ -20,7 +20,7 @@ namespace ClinixCore.Api.Controllers;
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route("api/v{version:apiVersion}/users")]
-[Authorize(Roles = "SysAdmin,Admin,Medic")]
+[Authorize(Roles = RoleGroups.UserAccountManagement)]
 public sealed class UsersController(
     IValidator<CreateUserRequest> createUserRequestValidator,
     IUserCreationService userCreationService,

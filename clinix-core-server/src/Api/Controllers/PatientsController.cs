@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Asp.Versioning;
 using ClinixCore.Application.Pagination;
 using ClinixCore.Application.Patients;
+using ClinixCore.Domain;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,7 @@ namespace ClinixCore.Api.Controllers;
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route("api/v{version:apiVersion}/patients")]
-[Authorize(Roles = "Reception,Medic,Special")]
+[Authorize(Roles = RoleGroups.ReceptionMedicSpecial)]
 public sealed class PatientsController(
     IValidator<CreatePatientRequest> createPatientRequestValidator,
     IPatientService patientService) : ControllerBase

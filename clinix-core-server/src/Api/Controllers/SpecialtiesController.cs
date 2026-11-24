@@ -23,7 +23,7 @@ namespace ClinixCore.Api.Controllers;
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
 [Route("api/v{version:apiVersion}/specialties")]
-[Authorize(Roles = "Admin,Medic,Reception")]
+[Authorize(Roles = RoleGroups.SpecialtyVisibility)]
 public sealed class SpecialtiesController(
     IValidator<CreateSpecialtyRequest> createSpecialtyRequestValidator,
     ISpecialtyService specialtyService) : ControllerBase
@@ -33,7 +33,7 @@ public sealed class SpecialtiesController(
     /// on the current institution mode; see <see cref="ISpecialtyService"/>.
     /// </summary>
     [HttpPost]
-    [Authorize(Roles = "Admin,Medic")]
+    [Authorize(Roles = RoleGroups.InstitutionConfiguration)]
     // Deliberately reuses the same 10-requests/minute-per-IP budget built for unauthenticated
     // credential guessing (login/account creation), not a reflexive copy-paste: creating a
     // specialty is authenticated and low-abuse-risk, and defining specialties is a one-time setup
