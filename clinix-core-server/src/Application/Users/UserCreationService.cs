@@ -5,9 +5,9 @@ namespace ClinixCore.Application.Users;
 
 /// <summary>
 /// Enforces the user-creation hierarchy: sys_admin creates exactly one initial admin/medic
-/// account ever, admin creates medic/reception/display, and medic creates special only while no
-/// admin account exists anywhere (institution mode is derived from that existence check, never a
-/// separate settings table). The permission check always runs before the duplicate-email check,
+/// account ever, admin creates admin/medic/reception/display, and medic creates special only
+/// while no admin account exists anywhere (institution mode is derived from that existence check,
+/// never a separate settings table). The permission check always runs before the duplicate-email check,
 /// so a rejection never reveals whether the requested email is already registered, which would
 /// otherwise let an unauthorized caller enumerate registered emails.
 /// </summary>
@@ -32,40 +32,43 @@ public sealed class UserCreationService(
 
         var newUser = new User(
             Guid.NewGuid(),
+            request.FirstName.Trim(),
+            request.LastName.Trim(),
             normalizedEmail,
             passwordHasher.Hash(request.Password),
             request.Role,
-            actingUserId);
+            actingUserId,
+            isActive: true);
 
         await userRepository.AddAsync(newUser, cancellationToken);
 
-        return new CreateUserResponse(newUser.Id, newUser.Email, newUser.Role);
+        return new CreateUserResponse(newUser.Id, newUser.FirstName, newUser.LastName, newUser.Email, newUser.Role);
     }
 
+    /// <summary>
+    /// Layers this use case's own extra gates on top of the base <see cref="UserRoleHierarchy"/>
+    /// pair check: sys_admin may only create the initial admin/medic account once, ever, anywhere;
+    /// medic may only create special while no admin account exists anywhere (independent mode).
+    /// Neither gate applies once the hierarchy check itself already rejects the pair, so neither
+    /// repository check runs for a combination that was never allowed in the first place.
+    /// </summary>
     private async Task EnsureCreationIsAllowedAsync(Role actingUserRole, Role requestedRole, CancellationToken cancellationToken)
     {
+        if (!UserRoleHierarchy.CanActOnRole(actingUserRole, requestedRole))
+        {
+            throw new UserCreationNotAllowedException();
+        }
+
         var isAllowed = actingUserRole switch
         {
-            Role.SysAdmin => await CanSysAdminCreateAsync(requestedRole, cancellationToken),
-            Role.Admin => requestedRole is Role.Medic or Role.Reception or Role.Display,
-            Role.Medic => requestedRole == Role.Special && !await userRepository.ExistsByRoleAsync(Role.Admin, cancellationToken),
-            _ => false
+            Role.SysAdmin => !await userRepository.ExistsAnyExceptRoleAsync(Role.SysAdmin, cancellationToken),
+            Role.Medic => !await userRepository.ExistsByRoleAsync(Role.Admin, cancellationToken),
+            _ => true
         };
 
         if (!isAllowed)
         {
             throw new UserCreationNotAllowedException();
         }
-    }
-
-    private async Task<bool> CanSysAdminCreateAsync(Role requestedRole, CancellationToken cancellationToken)
-    {
-        if (requestedRole is not (Role.Admin or Role.Medic))
-        {
-            return false;
-        }
-
-        var initialAccountAlreadyCreated = await userRepository.ExistsAnyExceptRoleAsync(Role.SysAdmin, cancellationToken);
-        return !initialAccountAlreadyCreated;
     }
 }

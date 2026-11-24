@@ -44,8 +44,8 @@ public sealed class UserRepositoryTests : IAsyncLifetime
         // Given - both already passed UserCreationService's pre-check in their own request,
         // so the unique-email constraint is the only thing left to stop the second one.
         const string racedEmail = "racer@example.com";
-        var firstUser = new User(Guid.NewGuid(), racedEmail, "hash-one", Role.Medic, createdBy: null);
-        var secondUser = new User(Guid.NewGuid(), racedEmail, "hash-two", Role.Medic, createdBy: null);
+        var firstUser = new User(Guid.NewGuid(), "First", "Racer", racedEmail, "hash-one", Role.Medic, createdBy: null);
+        var secondUser = new User(Guid.NewGuid(), "Second", "Racer", racedEmail, "hash-two", Role.Medic, createdBy: null);
 
         await CreateRepository().AddAsync(firstUser, CancellationToken.None);
 
@@ -56,12 +56,34 @@ public sealed class UserRepositoryTests : IAsyncLifetime
         await Assert.ThrowsAsync<EmailAlreadyRegisteredException>(act);
     }
 
-    private UserRepository CreateRepository()
+    [Fact]
+    public async Task Given_AnExistingUser_When_DeactivatedThroughTheSameUnitOfWork_Then_TheChangeIsPersisted()
+    {
+        // Given
+        var user = new User(Guid.NewGuid(), "Mary", "Medic", "deactivate-me@example.com", "hash", Role.Medic, createdBy: null);
+        await CreateRepository().AddAsync(user, CancellationToken.None);
+
+        // When - FindByIdAsync and UpdateAsync share the same DbContext instance, the same unit of
+        // work an actual request would use.
+        await using var dbContext = CreateDbContext();
+        var repository = new UserRepository(dbContext);
+        var trackedUser = await repository.FindByIdAsync(user.Id, CancellationToken.None);
+        trackedUser!.Deactivate();
+        await repository.UpdateAsync(trackedUser, CancellationToken.None);
+
+        // Then
+        var storedUser = await CreateRepository().FindByIdAsync(user.Id, CancellationToken.None);
+        Assert.False(storedUser!.IsActive);
+    }
+
+    private ClinixCoreDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<ClinixCoreDbContext>()
             .UseNpgsql(ConnectionString)
             .Options;
 
-        return new UserRepository(new ClinixCoreDbContext(options));
+        return new ClinixCoreDbContext(options);
     }
+
+    private UserRepository CreateRepository() => new(CreateDbContext());
 }

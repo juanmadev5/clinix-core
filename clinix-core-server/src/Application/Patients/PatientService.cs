@@ -11,13 +11,22 @@ public sealed class PatientService(IPatientRepository patientRepository) : IPati
         CancellationToken cancellationToken)
     {
         var trimmedFullName = request.FullName.Trim();
+        var trimmedDocumentId = request.DocumentId.Trim();
         var normalizedPhone = NormalizePhone(request.Phone);
+
+        var normalizedDocumentId = PatientDocumentIdNormalizer.Normalize(trimmedDocumentId);
+        var alreadyRegistered = await patientRepository.ExistsByNormalizedDocumentIdAsync(normalizedDocumentId, cancellationToken);
+        if (alreadyRegistered)
+        {
+            throw new PatientDocumentIdAlreadyRegisteredException();
+        }
 
         // request.DateOfBirth is guaranteed non-null here - CreatePatientRequestValidator already
         // rejected a null value before the controller ever calls this method.
         var newPatient = new Patient(
             Guid.NewGuid(),
             trimmedFullName,
+            trimmedDocumentId,
             request.DateOfBirth!.Value,
             normalizedPhone,
             actingUserId,
@@ -44,5 +53,5 @@ public sealed class PatientService(IPatientRepository patientRepository) : IPati
     private static string? NormalizePhone(string? phone) => string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
 
     private static PatientResponse ToResponse(Patient patient) =>
-        new(patient.Id, patient.FullName, patient.DateOfBirth, patient.Phone);
+        new(patient.Id, patient.FullName, patient.DocumentId, patient.DateOfBirth, patient.Phone);
 }

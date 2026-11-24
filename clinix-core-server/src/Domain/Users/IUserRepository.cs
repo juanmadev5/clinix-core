@@ -14,6 +14,13 @@ public interface IUserRepository
     Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns every existing user among <paramref name="ids"/>, each as its full <see cref="User"/>.
+    /// Batches resolving several médico ids at once (e.g. médicos enabled for a specialty) into one
+    /// query instead of one per id.
+    /// </summary>
+    Task<IReadOnlyList<User>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Persists a new <see cref="User"/>. The caller already assigned its id - see <see cref="User"/>.
     /// Throws <see cref="EmailAlreadyRegisteredException"/> if the email turns out to already be
     /// registered, including the case where a concurrent request won the race after the caller's
@@ -33,4 +40,10 @@ public interface IUserRepository
     /// "has the initial admin/medic account already been created by someone".
     /// </summary>
     Task<bool> ExistsAnyExceptRoleAsync(Role excludedRole, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Persists changes to a previously-fetched (via <see cref="FindByIdAsync"/>, same unit of
+    /// work) <see cref="User"/> - backs account deactivation/reactivation.
+    /// </summary>
+    Task UpdateAsync(User user, CancellationToken cancellationToken);
 }

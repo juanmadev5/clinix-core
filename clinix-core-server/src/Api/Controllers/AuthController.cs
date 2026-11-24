@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Asp.Versioning;
+using ClinixCore.Api.Authorization;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Auth;
 using FluentValidation;
@@ -17,7 +19,9 @@ namespace ClinixCore.Api.Controllers;
 [Route("api/v{version:apiVersion}/auth")]
 public sealed class AuthController(
     IValidator<LoginRequest> loginRequestValidator,
-    IAuthenticationService authenticationService) : ControllerBase
+    IAuthenticationService authenticationService,
+    IValidator<ChangePasswordRequest> changePasswordRequestValidator,
+    IChangePasswordService changePasswordService) : ControllerBase
 {
     /// <summary>
     /// Authenticates a user with an email and password and issues a JWT access token.
@@ -36,5 +40,29 @@ public sealed class AuthController(
         await loginRequestValidator.ValidateAndThrowAsync(request, cancellationToken);
         var response = await authenticationService.LoginAsync(request, cancellationToken);
         return Ok(response);
+    }
+
+    /// <summary>
+    /// Self-service password change: validates the current password, then persists the new one
+    /// and clears any pending forced-change state. The one endpoint exempt from
+    /// <see cref="AccountStatusAuthorizationFilter"/>'s forced-password-change gate - it must stay
+    /// reachable precisely while that state is pending, since it's the only way out of it.
+    /// </summary>
+    [HttpPost("change-password")]
+    [ExemptFromPasswordChangeGate]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        await changePasswordRequestValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        await changePasswordService.ChangePasswordAsync(actingUserId, request, cancellationToken);
+
+        return NoContent();
     }
 }

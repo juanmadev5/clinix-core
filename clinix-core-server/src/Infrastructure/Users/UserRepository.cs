@@ -14,6 +14,9 @@ public sealed class UserRepository(ClinixCoreDbContext dbContext) : IUserReposit
     public async Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
         await dbContext.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<User>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+        await dbContext.Users.Where(user => ids.Contains(user.Id)).ToListAsync(cancellationToken);
+
     /// <summary>
     /// Persists a new <see cref="User"/>. Throws <see cref="EmailAlreadyRegisteredException"/> not
     /// only when a pre-check already found a conflicting email, but also when two concurrent
@@ -42,4 +45,13 @@ public sealed class UserRepository(ClinixCoreDbContext dbContext) : IUserReposit
 
     public async Task<bool> ExistsAnyExceptRoleAsync(Role excludedRole, CancellationToken cancellationToken) =>
         await dbContext.Users.AnyAsync(user => user.Role != excludedRole, cancellationToken);
+
+    /// <summary>
+    /// Persists changes to <paramref name="user"/>. The entity is expected to already be tracked
+    /// by this same <see cref="ClinixCoreDbContext"/> instance (fetched via
+    /// <see cref="FindByIdAsync"/> within the same request's unit of work), so its mutated
+    /// properties are picked up without an explicit attach.
+    /// </summary>
+    public async Task UpdateAsync(User user, CancellationToken cancellationToken) =>
+        await dbContext.SaveChangesAsync(cancellationToken);
 }

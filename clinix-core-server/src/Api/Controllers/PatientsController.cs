@@ -14,7 +14,7 @@ namespace ClinixCore.Api.Controllers;
 /// separate, later feature. Which roles may call this at all is a flat, institution-mode-
 /// independent list, fully enforced by the class-level <see cref="AuthorizeAttribute"/>: reception
 /// registers patients in the clinic case, and medic/special do it in the independent case, where no
-/// reception account can ever exist (per docs/PROJECT.md §2/§4). There is no finer-grained,
+/// reception account can ever exist. There is no finer-grained,
 /// resource-specific rule like MedicAccessGuard's, so no service-level permission exception is
 /// needed here.
 /// </summary>
@@ -34,6 +34,7 @@ public sealed class PatientsController(
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PatientResponse>> Create(
         [FromBody] CreatePatientRequest request,
         CancellationToken cancellationToken)

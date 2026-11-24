@@ -6,6 +6,7 @@ using ClinixCore.Domain;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace ClinixCore.Api.Controllers;
@@ -22,7 +23,9 @@ namespace ClinixCore.Api.Controllers;
 [Authorize(Roles = "SysAdmin,Admin,Medic")]
 public sealed class UsersController(
     IValidator<CreateUserRequest> createUserRequestValidator,
-    IUserCreationService userCreationService) : ControllerBase
+    IUserCreationService userCreationService,
+    IUserDeactivationService userDeactivationService,
+    IPasswordResetService passwordResetService) : ControllerBase
 {
     /// <summary>
     /// Creates a new user account. Which requested role is actually allowed depends on the acting
@@ -48,5 +51,94 @@ public sealed class UsersController(
         var response = await userCreationService.CreateUserAsync(request, actingUserId, actingUserRole, cancellationToken);
 
         return Created($"{Request.Path}/{response.UserId}", response);
+    }
+
+    /// <summary>
+    /// Deactivates an existing, not-yet-deactivated account - e.g. when the person leaves the
+    /// institution. Never deletes the row, so its history (who it created, who created it)
+    /// survives for audit purposes. Which acting role may deactivate which target role follows the
+    /// same hierarchy as account creation; see <see cref="IUserDeactivationService"/>.
+    /// Self-deactivation is never allowed. When the acting user is an Admin deactivating another
+    /// Admin, the body must carry a correct <c>current_password</c> for the acting account - see
+    /// <see cref="IUserDeactivationService"/>; the body is otherwise unused and may be omitted.
+    /// </summary>
+    [HttpPut("{userId:guid}/deactivate")]
+    [EnableRateLimiting(RateLimitPolicyNames.UserCreation)]
+    [ProducesResponseType(typeof(UserAccountStatusResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<UserAccountStatusResponse>> Deactivate(
+        Guid userId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UserAccountActionRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        var response = await userDeactivationService.DeactivateUserAsync(
+            userId, actingUserId, actingUserRole, request?.CurrentPassword, cancellationToken);
+
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Reverses a deactivation - e.g. to undo a mistake, since there's otherwise no recovery path
+    /// for a wrongly-deactivated account. Same permission rule and self-action restriction as
+    /// <see cref="Deactivate"/>; see <see cref="IUserDeactivationService"/>. Same admin-on-admin
+    /// step-up requirement as <see cref="Deactivate"/>.
+    /// </summary>
+    [HttpPut("{userId:guid}/reactivate")]
+    [EnableRateLimiting(RateLimitPolicyNames.UserCreation)]
+    [ProducesResponseType(typeof(UserAccountStatusResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<UserAccountStatusResponse>> Reactivate(
+        Guid userId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UserAccountActionRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        var response = await userDeactivationService.ReactivateUserAsync(
+            userId, actingUserId, actingUserRole, request?.CurrentPassword, cancellationToken);
+
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Resets an existing account's password to a fixed, documented value and flags it as
+    /// requiring a real change before it can do anything else. Doubles as "unlock": calling this again on
+    /// an account that's already pending a change simply re-runs the same reset, which is the
+    /// intended recovery path - there's no separate unlock endpoint and no conflict error for it.
+    /// Which acting role may reset which target role's password follows the same hierarchy as
+    /// account creation/deactivation; see <see cref="IPasswordResetService"/>. Self-reset is never
+    /// allowed. Same admin-on-admin step-up requirement as <see cref="Deactivate"/>.
+    /// </summary>
+    [HttpPut("{userId:guid}/reset-password")]
+    [EnableRateLimiting(RateLimitPolicyNames.UserCreation)]
+    [ProducesResponseType(typeof(PasswordResetResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<PasswordResetResponse>> ResetPassword(
+        Guid userId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UserAccountActionRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        var response = await passwordResetService.ResetPasswordAsync(
+            userId, actingUserId, actingUserRole, request?.CurrentPassword, cancellationToken);
+
+        return Ok(response);
     }
 }

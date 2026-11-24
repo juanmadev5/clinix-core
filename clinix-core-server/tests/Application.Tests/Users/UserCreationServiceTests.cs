@@ -17,11 +17,11 @@ public sealed class UserCreationServiceTests
     }
 
     private static CreateUserRequest ValidRequestFor(Role requestedRole) =>
-        new("new-user@example.com", "a-strong-password", requestedRole);
+        new("New", "User", "new-user@example.com", "a-strong-password", requestedRole);
 
     [Theory]
     [InlineData(Role.Admin, Role.SysAdmin, false)]
-    [InlineData(Role.Admin, Role.Admin, false)]
+    [InlineData(Role.Admin, Role.Admin, true)]
     [InlineData(Role.Admin, Role.Medic, true)]
     [InlineData(Role.Admin, Role.Special, false)]
     [InlineData(Role.Admin, Role.Reception, true)]
@@ -191,7 +191,7 @@ public sealed class UserCreationServiceTests
     {
         // Given
         var request = ValidRequestFor(Role.Medic);
-        var existingUser = new User(Guid.NewGuid(), request.Email, "existing-hash", Role.Medic, createdBy: null);
+        var existingUser = new User(Guid.NewGuid(), "Existing", "User", request.Email, "existing-hash", Role.Medic, createdBy: null);
         _userRepositoryMock
             .Setup(repository => repository.FindByEmailAsync(request.Email, It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingUser);
@@ -226,7 +226,7 @@ public sealed class UserCreationServiceTests
     public async Task Given_PermittedCreationWithMixedCaseEmail_When_CreateUserAsync_Then_PersistsLowercasedEmailWithCreatedByAndHashedPassword()
     {
         // Given
-        var request = new CreateUserRequest("New.User@Example.COM", "a-strong-password", Role.Medic);
+        var request = new CreateUserRequest("New", "User", "New.User@Example.COM", "a-strong-password", Role.Medic);
         var actingUserId = Guid.NewGuid();
         _userRepositoryMock
             .Setup(repository => repository.FindByEmailAsync("new.user@example.com", It.IsAny<CancellationToken>()))
@@ -251,5 +251,32 @@ public sealed class UserCreationServiceTests
         Assert.Equal(Role.Medic, persistedUser.Role);
         Assert.Equal(actingUserId, persistedUser.CreatedBy);
         Assert.Equal("new.user@example.com", response.Email);
+    }
+
+    [Fact]
+    public async Task Given_FirstNameAndLastNameWithSurroundingWhitespace_When_CreateUserAsync_Then_PersistsTrimmedValues()
+    {
+        // Given
+        var request = new CreateUserRequest("  New  ", "  User  ", "new-user@example.com", "a-strong-password", Role.Medic);
+        var actingUserId = Guid.NewGuid();
+        _userRepositoryMock
+            .Setup(repository => repository.FindByEmailAsync(request.Email, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((User?)null);
+
+        User? persistedUser = null;
+        _userRepositoryMock
+            .Setup(repository => repository.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
+            .Callback<User, CancellationToken>((user, _) => persistedUser = user)
+            .Returns(Task.CompletedTask);
+
+        // When
+        var response = await _sut.CreateUserAsync(request, actingUserId, Role.Admin, CancellationToken.None);
+
+        // Then
+        Assert.NotNull(persistedUser);
+        Assert.Equal("New", persistedUser!.FirstName);
+        Assert.Equal("User", persistedUser.LastName);
+        Assert.Equal("New", response.FirstName);
+        Assert.Equal("User", response.LastName);
     }
 }

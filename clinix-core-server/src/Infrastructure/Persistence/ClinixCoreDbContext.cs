@@ -1,3 +1,4 @@
+using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.Patients;
@@ -22,6 +23,8 @@ public sealed class ClinixCoreDbContext : DbContext
     public DbSet<MedicSpecialty> MedicSpecialties => Set<MedicSpecialty>();
 
     public DbSet<Patient> Patients => Set<Patient>();
+
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

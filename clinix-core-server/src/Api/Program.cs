@@ -2,15 +2,18 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Asp.Versioning;
+using ClinixCore.Api.Authorization;
 using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.RateLimiting;
+using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auth;
 using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Application.MedicSpecialties;
 using ClinixCore.Application.Patients;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
+using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure;
@@ -49,7 +52,7 @@ try
 
     builder.Services.AddSerilog();
 
-    builder.Services.AddControllers()
+    builder.Services.AddControllers(options => options.Filters.Add<AccountStatusAuthorizationFilter>())
         .AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
@@ -71,25 +74,46 @@ try
     builder.Services.AddExceptionHandler<InvalidCredentialsExceptionHandler>();
     builder.Services.AddExceptionHandler<EmailAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<UserCreationNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<UserNotFoundExceptionHandler>();
+    builder.Services.AddExceptionHandler<UserStatusChangeNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<UserAlreadyDeactivatedExceptionHandler>();
+    builder.Services.AddExceptionHandler<UserAlreadyActiveExceptionHandler>();
+    builder.Services.AddExceptionHandler<UserPasswordResetNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<AccountDeactivatedExceptionHandler>();
+    builder.Services.AddExceptionHandler<PasswordChangeRequiredExceptionHandler>();
     builder.Services.AddExceptionHandler<SpecialtyNameAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<SpecialtyCreationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<MedicNotFoundExceptionHandler>();
     builder.Services.AddExceptionHandler<MedicConfigurationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<ScheduleBlockOverlapExceptionHandler>();
     builder.Services.AddExceptionHandler<UnknownSpecialtyExceptionHandler>();
+    builder.Services.AddExceptionHandler<PatientNotFoundExceptionHandler>();
+    builder.Services.AddExceptionHandler<PatientDocumentIdAlreadyRegisteredExceptionHandler>();
+    builder.Services.AddExceptionHandler<MedicSpecialtyNotEnabledExceptionHandler>();
+    builder.Services.AddExceptionHandler<AppointmentNotFoundExceptionHandler>();
+    builder.Services.AddExceptionHandler<AppointmentSlotUnavailableExceptionHandler>();
+    builder.Services.AddExceptionHandler<InvalidAppointmentSlotExceptionHandler>();
+    builder.Services.AddExceptionHandler<AppointmentAlreadyCancelledExceptionHandler>();
+    builder.Services.AddExceptionHandler<AppointmentActionNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
 
     builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
     builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+    builder.Services.AddScoped<IChangePasswordService, ChangePasswordService>();
+    builder.Services.AddScoped<IRequestAccountStatusGuard, RequestAccountStatusGuard>();
     builder.Services.AddScoped<IUserCreationService, UserCreationService>();
+    builder.Services.AddScoped<IUserDeactivationService, UserDeactivationService>();
+    builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
     builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
     builder.Services.AddScoped<IInstitutionModeProvider, InstitutionModeProvider>();
     builder.Services.AddScoped<IMedicAccessGuard, MedicAccessGuard>();
     builder.Services.AddScoped<IMedicScheduleService, MedicScheduleService>();
     builder.Services.AddScoped<IMedicSpecialtyService, MedicSpecialtyService>();
     builder.Services.AddScoped<IPatientService, PatientService>();
+    builder.Services.AddScoped<IAppointmentAccessGuard, AppointmentAccessGuard>();
+    builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

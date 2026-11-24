@@ -14,15 +14,22 @@ public sealed class PatientServiceTests
         _sut = new PatientService(_patientRepositoryMock.Object);
     }
 
-    private static CreatePatientRequest ValidRequest(string fullName = "Ana García", string? phone = "+54 11 1234-5678") =>
-        new(fullName, DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)), phone);
+    private static CreatePatientRequest ValidRequest(
+        string fullName = "Ana García",
+        string documentId = "12345678",
+        string? phone = "+54 11 1234-5678") =>
+        new(fullName, documentId, DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)), phone);
 
     [Fact]
     public async Task Given_FullNameAndPhoneWithSurroundingWhitespace_When_RegisterPatientAsync_Then_PersistsTrimmedValues()
     {
         // Given
-        var request = ValidRequest("  Ana García  ", "  +54 11 1234-5678  ");
+        var request = ValidRequest("  Ana García  ", phone: "  +54 11 1234-5678  ");
         var actingUserId = Guid.NewGuid();
+
+        _patientRepositoryMock
+            .Setup(repository => repository.ExistsByNormalizedDocumentIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         Patient? persistedPatient = null;
         _patientRepositoryMock
@@ -43,11 +50,60 @@ public sealed class PatientServiceTests
     }
 
     [Fact]
+    public async Task Given_DocumentIdWithSurroundingWhitespace_When_RegisterPatientAsync_Then_PersistsTrimmedValueButChecksNormalizedForm()
+    {
+        // Given - "12345678" and "  12345678  " must collide, so the existence check always
+        // compares against the trimmed, lowercased form, even though the persisted DocumentId
+        // keeps the casing/whitespace-trimmed form it was entered with.
+        var request = ValidRequest(documentId: "  AB-12345  ");
+
+        _patientRepositoryMock
+            .Setup(repository => repository.ExistsByNormalizedDocumentIdAsync("ab-12345", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        Patient? persistedPatient = null;
+        _patientRepositoryMock
+            .Setup(repository => repository.AddAsync(It.IsAny<Patient>(), It.IsAny<CancellationToken>()))
+            .Callback<Patient, CancellationToken>((patient, _) => persistedPatient = patient)
+            .Returns(Task.CompletedTask);
+
+        // When
+        var response = await _sut.RegisterPatientAsync(request, Guid.NewGuid(), CancellationToken.None);
+
+        // Then
+        Assert.Equal("AB-12345", persistedPatient!.DocumentId);
+        Assert.Equal("AB-12345", response.DocumentId);
+    }
+
+    [Fact]
+    public async Task Given_DocumentIdAlreadyRegistered_When_RegisterPatientAsync_Then_ThrowsPatientDocumentIdAlreadyRegisteredException()
+    {
+        // Given
+        var request = ValidRequest();
+        _patientRepositoryMock
+            .Setup(repository => repository.ExistsByNormalizedDocumentIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // When
+        var act = () => _sut.RegisterPatientAsync(request, Guid.NewGuid(), CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<PatientDocumentIdAlreadyRegisteredException>(act);
+        _patientRepositoryMock.Verify(
+            repository => repository.AddAsync(It.IsAny<Patient>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task Given_PhoneIsBlank_When_RegisterPatientAsync_Then_PersistsNullPhone()
     {
         // Given - phone is optional; a caller sending only whitespace should be treated the same
         // as not sending one at all, rather than persisting a meaningless blank string.
         var request = ValidRequest(phone: "   ");
+
+        _patientRepositoryMock
+            .Setup(repository => repository.ExistsByNormalizedDocumentIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         Patient? persistedPatient = null;
         _patientRepositoryMock
@@ -69,8 +125,8 @@ public sealed class PatientServiceTests
         // Given
         var patients = new List<Patient>
         {
-            new(Guid.NewGuid(), "Ana García", DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)), null, Guid.NewGuid(), DateTimeOffset.UtcNow),
-            new(Guid.NewGuid(), "Luis Pérez", DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-40)), "123456789", Guid.NewGuid(), DateTimeOffset.UtcNow)
+            new(Guid.NewGuid(), "Ana García", "11111111", DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)), null, Guid.NewGuid(), DateTimeOffset.UtcNow),
+            new(Guid.NewGuid(), "Luis Pérez", "22222222", DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-40)), "123456789", Guid.NewGuid(), DateTimeOffset.UtcNow)
         };
         _patientRepositoryMock
             .Setup(repository => repository.ListAsync(2, 10, It.IsAny<CancellationToken>()))

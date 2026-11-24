@@ -6,6 +6,7 @@ namespace ClinixCore.Application.Patients;
 public sealed partial class CreatePatientRequestValidator : AbstractValidator<CreatePatientRequest>
 {
     public const int MaximumFullNameLength = 200;
+    public const int MaximumDocumentIdLength = 50;
 
     public CreatePatientRequestValidator()
     {
@@ -16,6 +17,14 @@ public sealed partial class CreatePatientRequestValidator : AbstractValidator<Cr
             .NotEmpty()
             .Must(fullName => fullName.Trim().Length <= MaximumFullNameLength)
             .WithMessage($"'Full Name' must be {MaximumFullNameLength} characters or fewer.");
+
+        // Same trim-then-length-check reasoning as FullName above - PatientService persists and
+        // compares request.DocumentId.Trim(). No country-specific format is validated: this project
+        // doesn't target one nationality's DNI/cédula/pasaporte format.
+        RuleFor(request => request.DocumentId)
+            .NotEmpty()
+            .Must(documentId => documentId.Trim().Length <= MaximumDocumentIdLength)
+            .WithMessage($"'Document Id' must be {MaximumDocumentIdLength} characters or fewer.");
 
         // Both NotNull and Must run regardless of whether the first already failed - FluentValidation's
         // default cascade mode keeps validating later rules in the same chain - so Must itself must

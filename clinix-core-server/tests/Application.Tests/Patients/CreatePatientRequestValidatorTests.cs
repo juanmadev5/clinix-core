@@ -8,9 +8,10 @@ public sealed class CreatePatientRequestValidatorTests
 
     private static CreatePatientRequest ValidRequest(
         string fullName = "Ana García",
+        string documentId = "12345678",
         DateOnly? dateOfBirth = null,
         string? phone = "+54 11 1234-5678") =>
-        new(fullName, dateOfBirth ?? DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)), phone);
+        new(fullName, documentId, dateOfBirth ?? DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-30)), phone);
 
     [Fact]
     public void Given_ValidRequest_When_Validate_Then_IsValid()
@@ -69,10 +70,53 @@ public sealed class CreatePatientRequestValidatorTests
     }
 
     [Fact]
+    public void Given_EmptyDocumentId_When_Validate_Then_IsInvalid()
+    {
+        // Given
+        var request = ValidRequest(documentId: string.Empty);
+
+        // When
+        var result = _sut.Validate(request);
+
+        // Then
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(CreatePatientRequest.DocumentId));
+    }
+
+    [Fact]
+    public void Given_DocumentIdLongerThanMaximumAfterTrimming_When_Validate_Then_IsInvalid()
+    {
+        // Given - padded with whitespace so only the trimmed length, not the raw length, decides.
+        var tooLongDocumentId = new string('1', CreatePatientRequestValidator.MaximumDocumentIdLength + 1);
+        var request = ValidRequest(documentId: $"  {tooLongDocumentId}  ");
+
+        // When
+        var result = _sut.Validate(request);
+
+        // Then
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, error => error.PropertyName == nameof(CreatePatientRequest.DocumentId));
+    }
+
+    [Fact]
+    public void Given_DocumentIdAtMaximumLengthOnlyBecauseOfSurroundingWhitespace_When_Validate_Then_IsValid()
+    {
+        // Given
+        var documentIdAtLimit = new string('1', CreatePatientRequestValidator.MaximumDocumentIdLength);
+        var request = ValidRequest(documentId: $"  {documentIdAtLimit}  ");
+
+        // When
+        var result = _sut.Validate(request);
+
+        // Then
+        Assert.True(result.IsValid);
+    }
+
+    [Fact]
     public void Given_NullDateOfBirth_When_Validate_Then_IsInvalid()
     {
         // Given
-        var request = new CreatePatientRequest("Ana García", null, Phone: null);
+        var request = new CreatePatientRequest("Ana García", "12345678", null, Phone: null);
 
         // When
         var result = _sut.Validate(request);

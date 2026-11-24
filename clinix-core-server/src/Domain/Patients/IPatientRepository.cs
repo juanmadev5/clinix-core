@@ -7,10 +7,18 @@ public interface IPatientRepository
 {
     /// <summary>
     /// Persists a new <see cref="Patient"/>. The caller already assigned its id - see
-    /// <see cref="Patient"/>. Unlike Users/Specialties, there is no uniqueness constraint here - two
-    /// patients can share the same full name - so there is nothing to reject at this boundary.
+    /// <see cref="Patient"/>. Two patients can share the same full name - there is no uniqueness
+    /// constraint on it - but throws <see cref="PatientDocumentIdAlreadyRegisteredException"/> if
+    /// the document id turns out to already be registered, including the case where a concurrent
+    /// request won the race after the caller's own pre-check already passed.
     /// </summary>
     Task AddAsync(Patient patient, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether a patient whose document id normalizes (see <see cref="PatientDocumentIdNormalizer"/>)
+    /// to <paramref name="normalizedDocumentId"/> already exists.
+    /// </summary>
+    Task<bool> ExistsByNormalizedDocumentIdAsync(string normalizedDocumentId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Finds a patient by id, or null if none exists. Nothing in this feature's own scope calls

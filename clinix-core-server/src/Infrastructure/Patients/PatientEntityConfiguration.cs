@@ -6,8 +6,9 @@ namespace ClinixCore.Infrastructure.Patients;
 
 /// <summary>
 /// EF Core mapping for <see cref="Patient"/>, matching the schema created by
-/// Infrastructure/db/migration/V005__create_patients_table.sql. This project's EF Core model only
-/// describes a schema DbUp already created - it never generates or alters one.
+/// Infrastructure/db/migration/V005__create_patients_table.sql and
+/// V008__add_document_id_to_patients.sql. This project's EF Core model only describes a schema
+/// DbUp already created - it never generates or alters one.
 /// </summary>
 public sealed class PatientEntityConfiguration : IEntityTypeConfiguration<Patient>
 {
@@ -22,6 +23,10 @@ public sealed class PatientEntityConfiguration : IEntityTypeConfiguration<Patien
 
         builder.Property(patient => patient.FullName)
             .HasColumnName("full_name")
+            .IsRequired();
+
+        builder.Property(patient => patient.DocumentId)
+            .HasColumnName("document_id")
             .IsRequired();
 
         builder.Property(patient => patient.DateOfBirth)
