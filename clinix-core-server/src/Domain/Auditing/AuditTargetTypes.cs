@@ -14,4 +14,5 @@ public static class AuditTargetTypes
     public const string PatientAccessGrant = "patient_access_grant";
     public const string Appointment = "appointment";
     public const string ConsultationNote = "consultation_note";
+    public const string Prescription = "prescription";
 }

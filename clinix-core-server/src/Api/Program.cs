@@ -13,12 +13,14 @@ using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Application.MedicSpecialties;
 using ClinixCore.Application.PatientAccess;
 using ClinixCore.Application.Patients;
+using ClinixCore.Application.Prescriptions;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.ConsultationNotes;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.PatientAccess;
+using ClinixCore.Domain.Prescriptions;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure;
 using ClinixCore.Infrastructure.Auth;
@@ -104,6 +106,7 @@ try
     builder.Services.AddExceptionHandler<PatientAccessGrantConcurrencyExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAccessDeniedExceptionHandler>();
     builder.Services.AddExceptionHandler<InvalidConsultationNoteAppointmentExceptionHandler>();
+    builder.Services.AddExceptionHandler<InvalidPrescriptionAppointmentExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -126,6 +129,7 @@ try
     builder.Services.AddScoped<IPatientAccessGuard, PatientAccessGuard>();
     builder.Services.AddScoped<IPatientAccessGrantService, PatientAccessGrantService>();
     builder.Services.AddScoped<IConsultationNoteService, ConsultationNoteService>();
+    builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

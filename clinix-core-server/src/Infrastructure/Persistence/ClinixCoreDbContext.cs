@@ -4,6 +4,7 @@ using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.Patients;
+using ClinixCore.Domain.Prescriptions;
 using ClinixCore.Domain.Specialties;
 using ClinixCore.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,8 @@ public sealed class ClinixCoreDbContext : DbContext
     public DbSet<PatientAccessGrant> PatientAccessGrants => Set<PatientAccessGrant>();
 
     public DbSet<ConsultationNote> ConsultationNotes => Set<ConsultationNote>();
+
+    public DbSet<Prescription> Prescriptions => Set<Prescription>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

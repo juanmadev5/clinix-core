@@ -31,4 +31,6 @@ public static class AuditActions
     public const string AppointmentRescheduled = "appointment.rescheduled";
 
     public const string ConsultationNoteCreated = "consultation_note.created";
+
+    public const string PrescriptionCreated = "prescription.created";
 }

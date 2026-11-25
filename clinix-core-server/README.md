@@ -196,6 +196,17 @@ The first real content slice of `docs/PROJECT.md` §3 (historia clínica): free-
 
 Every `consultation_note.created` audit event (`ActorId`/`ActorRole`/`TargetId` = the new note's own id/`TargetType`) deliberately never carries `content` — `AuditEvent`'s own fixed shape (`Guid`/`Role`/short string identifiers only) makes attaching free-text clinical data to it structurally impossible, not just a convention this call site happens to follow.
 
+### Prescriptions (historia clínica, recetas/prescripciones médicas)
+
+The next content slice of `docs/PROJECT.md` §3 (historia clínica): medication prescriptions recorded against a patient over time, across different consultations. Each `Prescription` record represents exactly one medication — a visit where several drugs are prescribed produces several records, never one record bundling them. Same access pattern as consultation notes: every read and write goes through the same `ClinixCore.Domain.PatientAccess.IPatientAccessGuard`, so `ClinixCore.Application.Prescriptions.PrescriptionService` doesn't distinguish read from write either.
+
+**Append-only**, for the same reason as consultation notes: no update/delete endpoint, none planned — a correction is a new prescription, not an edit of history.
+
+- `POST /api/v1/patients/{patient_id}/prescriptions` — body `{"medication": "...", "dosage": "...", "duration_description": "...", "appointment_id": "..."}` (`appointment_id` optional, same reasoning as consultation notes — a prescription isn't required to trace back to a pre-booked turno). `[Authorize(Roles = "Medic,Special")]` at the controller level, same coarse narrowing as consultation notes. `403` (`code: PATIENT_ACCESS_DENIED`) if the guard denies access for this exact patient, checked before resolving the patient. `404` (`code: PATIENT_NOT_FOUND`) if `patient_id` doesn't exist. `400` (`code: INVALID_PRESCRIPTION_APPOINTMENT`) if `appointment_id` is provided but doesn't resolve to an existing appointment, or resolves to one belonging to a different patient. `400` (`code: VALIDATION_FAILED`) for an empty/whitespace-only or over-200-character `medication`/`dosage`/`duration_description` — unlike a consultation note's free-text narrative, these are short structured-ish fields (a drug name, a dosage instruction, a duration phrase), so 200 characters is generous headroom without the note's 10,000-character allowance. Returns `201` with the created prescription.
+- `GET /api/v1/patients/{patient_id}/prescriptions` — paginated list of a patient's prescriptions, same access rule and roles as creation, most recently created first. Each item shaped `{"prescription_id": "...", "patient_id": "...", "appointment_id": "..." | null, "author_id": "...", "medication": "...", "dosage": "...", "duration_description": "...", "created_at": "..."}`. `403`/`404` as above.
+
+Every `prescription.created` audit event (`ActorId`/`ActorRole`/`TargetId` = the new prescription's own id/`TargetType`) deliberately never carries `medication`/`dosage`/`duration_description` — the same sensitivity class as a consultation note's `content`, even though each field is shorter and more structured.
+
 ## Configuration
 
 `src/Api/appsettings.json` is committed with placeholder values only. `src/Api/appsettings.Development.json` holds the real values for this machine's shared local dev infra and is gitignored — create it yourself on a fresh checkout using the shape and values below.
