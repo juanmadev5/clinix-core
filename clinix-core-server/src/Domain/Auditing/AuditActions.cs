@@ -36,4 +36,6 @@ public static class AuditActions
 
     public const string PatientMedicalBackgroundEntryAdded = "patient_medical_background.added";
     public const string PatientMedicalBackgroundEntryDeactivated = "patient_medical_background.deactivated";
+
+    public const string PatientAttachmentUploaded = "patient_attachment.uploaded";
 }

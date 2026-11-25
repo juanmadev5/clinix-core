@@ -16,4 +16,5 @@ public static class AuditTargetTypes
     public const string ConsultationNote = "consultation_note";
     public const string Prescription = "prescription";
     public const string PatientMedicalBackgroundEntry = "patient_medical_background_entry";
+    public const string PatientAttachment = "patient_attachment";
 }

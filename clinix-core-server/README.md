@@ -219,6 +219,20 @@ The last content slice of `docs/PROJECT.md` §3 (historia clínica) before adjun
 
 Every `patient_medical_background.added`/`patient_medical_background.deactivated` audit event (`ActorId`/`ActorRole`/`TargetId` = the entry's own id/`TargetType`) deliberately never carries `description` — the same sensitivity class as a consultation note's `content`/a prescription's `medication`/`dosage`/`duration_description`.
 
+### Patient attachments (historia clínica, adjuntos de estudios médicos)
+
+The last content slice of `docs/PROJECT.md` §3 (historia clínica): adjuntos de estudios médicos (análisis de laboratorio, imágenes, etc.). Unlike every other historia clínica feature so far, the actual file content never lives in Postgres - it's stored in AWS S3 (bucket `clinixcore-attachments-219733829325`, region `us-east-1`; see the root `CLAUDE.md`'s stack section), behind `ClinixCore.Domain.PatientAttachments.IAttachmentStorage`, implemented by `ClinixCore.Infrastructure.PatientAttachments.S3AttachmentStorage`. `ClinixCore.Application.PatientAttachments.PatientAttachmentService` only ever stores/reads this attachment's *metadata* (file name, content type, size, and the S3 object key) in Postgres; it uploads to storage only after `ClinixCore.Domain.PatientAccess.IPatientAccessGuard` and the patient's own existence are both confirmed. Same access pattern as every other clinical-data feature: every read and write goes through that same guard, so this service doesn't distinguish read from write either.
+
+**Append-only**, for the same reason as consultation notes/prescriptions: no update/delete endpoint, none planned.
+
+- `POST /api/v1/patients/{patient_id}/attachments` — `multipart/form-data`, a single form file field. `[Authorize(Roles = "Medic,Special")]` at the controller level, same coarse narrowing as the other clinical-data controllers. `403` (`code: PATIENT_ACCESS_DENIED`) if the guard denies access for this exact patient, checked before resolving the patient or touching storage. `404` (`code: PATIENT_NOT_FOUND`) if `patient_id` doesn't exist. `400` (`code: VALIDATION_FAILED`) if the file's content type isn't one of a closed allow-list (`image/jpeg`, `image/png`, `application/pdf` — the spec's own examples: lab results, imaging), or the file is empty or over **10 MB** (comfortably covers a scanned lab report or a phone photo of a study, well under Kestrel's default 30 MB request body limit, so no server-level limit needed raising for this feature). Returns `201` with the attachment's metadata — never the file's `storage_key`, which stays an internal detail. The uploaded file's name is never trusted as-is: `ClinixCore.Domain.PatientAttachments.PatientAttachmentFileNameSanitizer` strips any directory portion and replaces every character outside a small safe set with `_` before it's either stored as this attachment's own `file_name` or used to build its S3 object key (`patients/{patient_id}/{attachment_id}/{sanitized_file_name}`) — defeating path traversal and unsafe characters at the one place the name is ever sanitized, not re-sanitized again inside `S3AttachmentStorage` itself.
+- `GET /api/v1/patients/{patient_id}/attachments` — paginated list of a patient's attachments, same access rule and roles as upload, most recently created first. Each item shaped `{"attachment_id": "...", "patient_id": "...", "author_id": "...", "file_name": "...", "content_type": "...", "file_size_bytes": ..., "created_at": "..."}`. `403`/`404` as above.
+- `GET /api/v1/patients/{patient_id}/attachments/{attachment_id}/download-url` — same access rule and roles. Returns `200` with `{"download_url": "...", "expires_at": "..."}` — a time-limited AWS S3 presigned URL (standard pattern for secure, scalable file access; this API never streams the file itself), valid for **15 minutes** from when it's issued. Kept short since the URL itself, not a bearer token, is what authorizes the download for whoever holds it — the same short-presigned-URL practice AWS's own documentation recommends for sensitive content, trading convenience for a narrower exposure window if the URL ever leaks (browser history, a proxy log, a forwarded link). `404` (`code: PATIENT_ATTACHMENT_NOT_FOUND`) if `attachment_id` doesn't exist, or resolves to one belonging to a different patient than `patient_id` — both cases indistinguishable by response, the same non-enumeration precedent as every other feature's own cross-patient check.
+
+Every `patient_attachment.uploaded` audit event (`ActorId`/`ActorRole`/`TargetId` = the attachment's own id/`TargetType`) deliberately never carries `file_name`, `content_type`, or `file_size_bytes`. `content_type`/`file_size_bytes` are purely technical and would arguably be safe to log on their own, but `file_name` specifically is treated as sensitive-by-association — a client-chosen file name can embed clinically sensitive information (e.g. a patient's own name or a diagnosis typed into the name by whoever uploaded it) — so all three get the same treatment uniformly, rather than logging some fields of the same event and not others. `AuditEvent`'s own fixed shape (`Guid`/`Role`/short string identifiers only) already makes attaching any of them structurally impossible either way.
+
+AWS credentials are never configured by this project directly - `S3AttachmentStorage` relies entirely on the AWS SDK for .NET's own default credential provider chain (environment variables, shared credentials file, or an attached IAM role). Only the bucket name and region are this project's own configuration (see `AttachmentStorage:BucketName`/`AttachmentStorage:Region` below) - neither is a secret.
+
 ## Configuration
 
 `src/Api/appsettings.json` is committed with placeholder values only. `src/Api/appsettings.Development.json` holds the real values for this machine's shared local dev infra and is gitignored — create it yourself on a fresh checkout using the shape and values below.
@@ -232,6 +246,8 @@ Every `patient_medical_background.added`/`patient_medical_background.deactivated
 | `Jwt:Issuer` | `iss` claim value, validated on every request. | `clinix-core-server` |
 | `Jwt:Audience` | `aud` claim value, validated on every request. | `clinix-core-clients` |
 | `Jwt:ExpiryMinutes` | How long an issued access token stays valid. | `60` |
+| `AttachmentStorage:BucketName` | S3 bucket patient attachments are uploaded to. Not a secret. | `clinixcore-attachments-219733829325` |
+| `AttachmentStorage:Region` | AWS region the bucket lives in. Not a secret. | `us-east-1` |
 
 Example `appsettings.Development.json`:
 
@@ -249,6 +265,10 @@ Example `appsettings.Development.json`:
     "Issuer": "clinix-core-server",
     "Audience": "clinix-core-clients",
     "ExpiryMinutes": 60
+  },
+  "AttachmentStorage": {
+    "BucketName": "clinixcore-attachments-219733829325",
+    "Region": "us-east-1"
   }
 }
 ```

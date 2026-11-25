@@ -5,6 +5,7 @@ using ClinixCore.Domain.ConsultationNotes;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.PatientAccess;
+using ClinixCore.Domain.PatientAttachments;
 using ClinixCore.Domain.PatientMedicalBackground;
 using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Prescriptions;
@@ -17,6 +18,7 @@ using ClinixCore.Infrastructure.Auth;
 using ClinixCore.Infrastructure.MedicSchedules;
 using ClinixCore.Infrastructure.MedicSpecialties;
 using ClinixCore.Infrastructure.PatientAccess;
+using ClinixCore.Infrastructure.PatientAttachments;
 using ClinixCore.Infrastructure.PatientMedicalBackground;
 using ClinixCore.Infrastructure.Patients;
 using ClinixCore.Infrastructure.Persistence;
@@ -45,6 +47,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.Configure<MigrationOptions>(configuration.GetSection(MigrationOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.Configure<AttachmentStorageOptions>(configuration.GetSection(AttachmentStorageOptions.SectionName));
 
         services.AddDbContext<ClinixCoreDbContext>(options => options.UseNpgsql(postgresConnectionString));
 
@@ -68,9 +71,13 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IConsultationNoteRepository, ConsultationNoteRepository>();
         services.AddScoped<IPrescriptionRepository, PrescriptionRepository>();
         services.AddScoped<IPatientMedicalBackgroundRepository, PatientMedicalBackgroundRepository>();
+        services.AddScoped<IPatientAttachmentRepository, PatientAttachmentRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddSingleton<IAuditLogger, SerilogAuditLogger>();
+        // IAmazonS3 (built once inside S3AttachmentStorage) is expensive to construct and safe to
+        // reuse across requests - see S3AttachmentStorage's own remarks.
+        services.AddSingleton<IAttachmentStorage, S3AttachmentStorage>();
         services.AddSingleton(TimeProvider.System);
 
         return services;

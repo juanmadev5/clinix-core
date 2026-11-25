@@ -6,7 +6,9 @@ See [docs/PROJECT.md](docs/PROJECT.md) for the functional specification: roles, 
 
 **React + Tailwind CSS, ASP.NET Core, PostgreSQL, Redis, AWS S3 — nothing else.** No external identity provider, no other frontend/backend framework, no additional datastore beyond these, **no dependency with a commercial/paid license anywhere, ever** (FluentAssertions v8+ is a named trap in the .NET test stack — never add it). See [local-environment](docs/conventions/local-environment.md) for the shared local dev infra this project connects to.
 
-**S3 bucket**: `clinixcore-attachments-219733829325` (region `us-east-1`), project-owner-confirmed, for §3's adjuntos de estudios médicos (file attachments). Public access fully blocked, SSE-S3 (AES256) encryption, versioning enabled. Not yet consumed by any backend code — reserved for when the adjuntos feature is built.
+**S3 bucket**: `clinixcore-attachments-219733829325` (region `us-east-1`), project-owner-confirmed, for §3's adjuntos de estudios médicos (file attachments). Public access fully blocked, SSE-S3 (AES256) encryption, versioning enabled. Consumed by the `PatientAttachments` feature (built, committed, live S3 round-trip verified).
+
+**AWS credentials on this dev machine are a temporary STS session (no `~/.aws/credentials`, no standing env vars), expiring periodically** — the .NET AWS SDK's default credential chain can't resolve them on its own. Before `env-runner` starts the app for any S3-touching QA, export fresh ones into the same process: `aws configure export-credentials --format env-no-export` and set those three vars (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`/`AWS_SESSION_TOKEN`) in the shell that launches `dotnet run`. Not a code bug — a standing local-environment quirk until this machine gets a real IAM user/role for the app.
 
 Backend project: **`clinix-core-server`** (hyphenated, matching `clinix-core-web`'s naming).
 
@@ -62,6 +64,13 @@ Work in this repo is orchestrated across specialized agents defined in `.claude/
 The orchestrator never skips `code-reviewer`/`qa-tester` to save time on a real change, and never lets `git-committer` commit application code that hasn't actually cleared `code-reviewer`.
 
 **Agents are ephemeral — every dispatch is a brand-new spawn with a fully self-contained prompt, never a resume.** When a review needs fixes, write a new prompt with the exact finding for a *new* dispatch rather than resuming the agent that wrote the original code — resuming carries the whole prior transcript forward on every exchange, which compounds cost for no benefit. Check what else is running before dispatching anything — two agents touching overlapping files, or two build processes in the same working directory, concurrently can corrupt output or review a moving target; only parallelize genuinely independent, non-overlapping work.
+
+**Self-check before reporting a backend task done** (every `developer` dispatch, inherited automatically from this file — the orchestrator doesn't need to repeat these per prompt):
+- **DI registration**: `dotnet build`/`dotnet test` never catch a missing `services.AddScoped<TInterface, TImpl>()` — a feature with its own repository/service pair needs a real, live HTTP call (not just the test suite) to prove the DI graph actually resolves. This already caused one regression (`Prescriptions` shipped 500ing on every call).
+- **No magic role strings**: every `[Authorize(Roles = ...)]` uses a `RoleGroups` constant or `nameof(Role.X)`, never a raw comma-joined literal.
+- **No comment ever points at a project document** (`docs/...`, `CLAUDE.md`) — state the reasoning inline. This has recurred multiple times; when fixing one instance, `grep` the whole `src/`/`tests/` tree for the same pattern (`docs/PROJECT|docs/conventions|CLAUDE\.md`) before reporting done, don't assume it's isolated to the current diff.
+- **Mirroring an existing feature** (e.g. a new clinical-data slice shaped like `ConsultationNotes`): diff the new feature's DI registrations/wiring against the template's, line for line, not just its business logic.
+- **git-committer**: re-confirm the final commit message has no `Co-Authored-By`/`Claude-Session` trailer by reading it back *after* the commit is made, not just before — a generic session-level attribution reminder has slipped one in twice already despite this file's standing prohibition.
 
 ## Backend architecture decisions
 
