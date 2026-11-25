@@ -4,7 +4,9 @@ See [docs/PROJECT.md](docs/PROJECT.md) for the functional specification: roles, 
 
 ## Stack (fixed, closed)
 
-**React + Tailwind CSS, ASP.NET Core, PostgreSQL, Redis — nothing else.** No external identity provider, no other frontend/backend framework, no additional datastore, **no dependency with a commercial/paid license anywhere, ever** (FluentAssertions v8+ is a named trap in the .NET test stack — never add it). See [local-environment](docs/conventions/local-environment.md) for the shared local dev infra this project connects to.
+**React + Tailwind CSS, ASP.NET Core, PostgreSQL, Redis, AWS S3 — nothing else.** No external identity provider, no other frontend/backend framework, no additional datastore beyond these, **no dependency with a commercial/paid license anywhere, ever** (FluentAssertions v8+ is a named trap in the .NET test stack — never add it). See [local-environment](docs/conventions/local-environment.md) for the shared local dev infra this project connects to.
+
+**S3 bucket**: `clinixcore-attachments-219733829325` (region `us-east-1`), project-owner-confirmed, for §3's adjuntos de estudios médicos (file attachments). Public access fully blocked, SSE-S3 (AES256) encryption, versioning enabled. Not yet consumed by any backend code — reserved for when the adjuntos feature is built.
 
 Backend project: **`clinix-core-server`** (hyphenated, matching `clinix-core-web`'s naming).
 
