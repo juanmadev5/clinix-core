@@ -33,4 +33,7 @@ public static class AuditActions
     public const string ConsultationNoteCreated = "consultation_note.created";
 
     public const string PrescriptionCreated = "prescription.created";
+
+    public const string PatientMedicalBackgroundEntryAdded = "patient_medical_background.added";
+    public const string PatientMedicalBackgroundEntryDeactivated = "patient_medical_background.deactivated";
 }

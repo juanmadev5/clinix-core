@@ -1,0 +1,5 @@
+using ClinixCore.Domain.PatientMedicalBackground;
+
+namespace ClinixCore.Application.PatientMedicalBackground;
+
+public sealed record CreatePatientMedicalBackgroundEntryRequest(PatientMedicalBackgroundEntryType Type, string Description);
