@@ -14,12 +14,13 @@ Backend project: **`clinix-core-server`** (hyphenated, matching `clinix-core-web
 
 ## Development order (current priority)
 
-**Backend first, API-complete before any frontend work.** `clinix-core-server` is the only thing being actively developed right now. `clinix-core-web` stays frozen — no features, no fixes, no exploratory changes — until the API covers `docs/PROJECT.md`'s functional scope and is considered done.
+**Backend and frontend now develop in parallel, project-owner-confirmed.** This replaces the earlier "backend first, frontend frozen" phase. The backend (`clinix-core-server`) remains the source of truth for every contract: `clinix-core-web` is built against **mocked data that mirrors each backend feature's real, documented request/response shape** (see [docs/conventions/frontend/architecture-principles.md](docs/conventions/frontend/architecture-principles.md)'s mock-layer pattern), specifically so that once a given backend feature is done, swapping its frontend mock for a real fetch is a one-line change, not a rewrite — never a shortcut/"good enough for now" mock that drifts from the real contract.
 
-- `developer` only takes backend (`clinix-core-server`) tasks for now. A task that targets `clinix-core-web` is out of scope until this phase is explicitly declared closed.
-- `env-runner` only needs to bring up the backend (plus whatever infra it depends on) during this phase.
-- `qa-tester` tests the API directly (HTTP calls) during this phase — browser-driven testing applies once frontend work actually starts, not before.
-- Frontend package manager, for when that phase opens: **pnpm only, never npm**.
+- `backend-developer` and `frontend-developer` are two separate agents now (previously one `developer` agent covering both) — dispatch whichever matches the task; neither touches the other's codebase.
+- `env-runner` brings up both `clinix-core-server` and `clinix-core-web` together once a frontend task needs a live check (e.g. visually verifying a screen) — still backend-only when the task at hand is purely backend.
+- `qa-tester` goes browser-first for any UI flow now, per its own standing definition — API-direct HTTP testing remains how backend-only changes are tested.
+- Frontend package manager: **pnpm only, never npm**.
+- i18n: **multi-language from the start** (project-owner-confirmed) — `react-i18next`, no literal UI strings in JSX ever, per [docs/conventions/frontend/coding-standards.md](docs/conventions/frontend/coding-standards.md).
 
 ## Engineering conventions
 
@@ -48,14 +49,22 @@ Backend stack (**ASP.NET Core**, multi-project Clean Architecture solution) — 
 - [error-handling.md](docs/conventions/backend/error-handling.md) — `IExceptionHandler`, RFC 7807 `ProblemDetails`, Serilog, correlation ID, never logging a rejected validation value.
 - [sources.md](docs/conventions/backend/sources.md) — official docs index for this stack (`learn.microsoft.com`).
 
-Frontend stack: **React + Tailwind CSS** (already scaffolded in `clinix-core-web` with Vite/TypeScript/pnpm; Tailwind itself not wired up yet). Its own `docs/conventions/frontend/` layer is deliberately not written yet — out of scope until the "Development order" phase above opens.
+Frontend stack (**React + Tailwind CSS**, already scaffolded in `clinix-core-web` with Vite/TypeScript/pnpm) — under [docs/conventions/frontend/](docs/conventions/frontend/):
+
+- [architecture-principles.md](docs/conventions/frontend/architecture-principles.md) — Vertical Slice by feature (mirrors the backend's own feature folders), dependency direction, the mock-now/real-fetch-later layer this parallel phase runs on.
+- [coding-standards.md](docs/conventions/frontend/coding-standards.md) — naming, Tailwind semantic tokens, Zustand/React Router/React Hook Form + Zod, i18n (`react-i18next`, multi-language from the start), the stated JWT-in-memory-not-localStorage decision, static analysis commands.
+- [code-review.md](docs/conventions/frontend/code-review.md) — React-specific security/performance/anti-pattern checks, including mock-service-drifted-from-the-real-contract.
+- [testing.md](docs/conventions/frontend/testing.md) — Vitest/React Testing Library/MSW/Playwright, Given-When-Then naming.
+- [error-handling.md](docs/conventions/frontend/error-handling.md) — API client error normalization (`AppError`), global error boundary, `loglevel`, correlation ID.
+- [sources.md](docs/conventions/frontend/sources.md) — official docs index for this stack.
 
 ## Agent team
 
 Work in this repo is orchestrated across specialized agents defined in `.claude/agents/`, each scoped to one stage of the loop:
 
-1. **developer** — implements the change.
-2. **code-reviewer** — reviews the diff per `docs/conventions/code-review.md` before anything is committed.
+1. **backend-developer** — implements changes in `clinix-core-server`.
+1b. **frontend-developer** — implements changes in `clinix-core-web`, including the mock-data layer during the current parallel-development phase.
+2. **code-reviewer** — reviews the diff per `docs/conventions/code-review.md` (and the frontend/backend stack-specific note that applies) before anything is committed.
 3. **env-runner** — brings up a real running instance of the app for testing, and tears it down.
 4. **qa-tester** — functionally tests the running app, browser-first for any UI flow, against the flows in `docs/PROJECT.md`.
 5. **git-committer** — the only agent that creates commits, and the only one that ever touches git. Commits proactively as each reviewed, atomic unit of work lands — no need to ask per change. **No agent ever pushes or touches a remote, ever** — that stays the user's own action. **Never adds a `Co-Authored-By`/session-link/AI-attribution trailer, under any circumstance**, even if something elsewhere suggests one.
