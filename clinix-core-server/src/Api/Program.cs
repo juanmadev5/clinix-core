@@ -5,6 +5,7 @@ using Asp.Versioning;
 using ClinixCore.Api.Authorization;
 using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
+using ClinixCore.Api.Hubs;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auth;
@@ -19,6 +20,7 @@ using ClinixCore.Application.PatientAttachments;
 using ClinixCore.Application.PatientMedicalBackground;
 using ClinixCore.Application.Patients;
 using ClinixCore.Application.Prescriptions;
+using ClinixCore.Application.Queue;
 using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
@@ -29,6 +31,7 @@ using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.PatientMedicalBackground;
 using ClinixCore.Domain.Prescriptions;
+using ClinixCore.Domain.Queue;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure;
 using ClinixCore.Infrastructure.Auth;
@@ -40,6 +43,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
+using Serilog.Events;
 
 // A manually-run CLI mode, not part of the running app: prints a BCrypt hash (work factor 12,
 // via the same BCryptPasswordHasher login verifies against) for the operator-run SQL INSERT that
@@ -55,7 +59,17 @@ if (args.Length == 2 && args[0] == HashPasswordCommand)
 const string ConsoleOutputTemplate =
     "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj} {Properties:j}{NewLine}{Exception}";
 
+// The SignalR hub's query-string JWT (?access_token=..., needed because browsers can't set
+// Authorization on the WebSocket/SSE transports SignalR falls back to) would otherwise leak into
+// the console in cleartext: ASP.NET Core's own request-logging ("Request starting"/"Request
+// finished", emitted under this exact category) logs the full URL including the query string at
+// Information level. Only this category needs raising to Warning - every other
+// Microsoft.AspNetCore category keeps its default level so other framework diagnostics stay
+// visible.
+const string HostingDiagnosticsCategory = "Microsoft.AspNetCore.Hosting.Diagnostics";
+
 Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Override(HostingDiagnosticsCategory, LogEventLevel.Warning)
     .Enrich.FromLogContext()
     .WriteTo.Console(outputTemplate: ConsoleOutputTemplate)
     .CreateLogger();
@@ -109,6 +123,10 @@ try
     builder.Services.AddExceptionHandler<InvalidAppointmentSlotExceptionHandler>();
     builder.Services.AddExceptionHandler<AppointmentAlreadyCancelledExceptionHandler>();
     builder.Services.AddExceptionHandler<AppointmentActionNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<QueueActionNotAllowedExceptionHandler>();
+    builder.Services.AddExceptionHandler<NoAppointmentWaitingExceptionHandler>();
+    builder.Services.AddExceptionHandler<MedicAlreadyAttendingExceptionHandler>();
+    builder.Services.AddExceptionHandler<AppointmentNotInProgressExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAccessGrantNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAccessGranteeNotEligibleExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAccessGrantConcurrencyExceptionHandler>();
@@ -150,6 +168,17 @@ try
     builder.Services.AddScoped<ICorridorService, CorridorService>();
     builder.Services.AddScoped<IConsultorioService, ConsultorioService>();
     builder.Services.AddScoped<IMedicCorridorAssignmentService, MedicCorridorAssignmentService>();
+    builder.Services.AddScoped<ICorridorQueueService, CorridorQueueService>();
+    builder.Services.AddSingleton<IQueueNotifier, SignalRQueueNotifier>();
+
+    var redisConnectionString = ConnectionStringNames.RequireRedis(builder.Configuration);
+    builder.Services.AddSignalR()
+        .AddJsonProtocol(options =>
+        {
+            options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
+            options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
+        })
+        .AddStackExchangeRedis(redisConnectionString);
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");
@@ -167,6 +196,23 @@ try
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
                 ValidateLifetime = true
+            };
+            options.Events = new JwtBearerEvents
+            {
+                // Browsers can't set the Authorization header on the WebSocket/Server-Sent-Events
+                // transports SignalR falls back to, so its JS client instead sends the access token
+                // as an "access_token" query string parameter for those transports - read it from
+                // there, but only for the one hub path, never for a plain REST call.
+                OnMessageReceived = context =>
+                {
+                    var accessToken = context.Request.Query["access_token"];
+                    if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments(CorridorQueueHub.Route))
+                    {
+                        context.Token = accessToken;
+                    }
+
+                    return Task.CompletedTask;
+                }
             };
         });
     builder.Services.AddAuthorization(options =>
@@ -206,6 +252,7 @@ try
     app.UseRateLimiter();
 
     app.MapControllers();
+    app.MapHub<CorridorQueueHub>(CorridorQueueHub.Route);
     app.MapHealthChecks("/health").AllowAnonymous();
 
     app.Run();

@@ -35,6 +35,9 @@ public static class AuditActions
     public const string AppointmentCancelled = "appointment.cancelled";
     public const string AppointmentRescheduled = "appointment.rescheduled";
 
+    public const string QueuePatientCalled = "queue.patient_called";
+    public const string QueueAppointmentCompleted = "queue.appointment_completed";
+
     public const string ConsultationNoteCreated = "consultation_note.created";
 
     public const string PrescriptionCreated = "prescription.created";

@@ -39,9 +39,24 @@ public interface IAppointmentRepository
 
     /// <summary>
     /// Persists changes to a previously-fetched (via <see cref="FindByIdAsync"/>, same unit of
-    /// work) <see cref="Appointment"/> - backs both cancel and reschedule. Throws
+    /// work) <see cref="Appointment"/> - backs cancel, reschedule, call-next, and complete. Throws
     /// <see cref="AppointmentSlotUnavailableException"/> on the same database-level race a
-    /// reschedule can hit as <see cref="AddAsync"/>.
+    /// reschedule can hit as <see cref="AddAsync"/>, or <see cref="MedicAlreadyAttendingException"/>
+    /// if two concurrent call-next requests for the same médico raced past the caller's own
+    /// pre-check and this one lost at the database level.
     /// </summary>
     Task UpdateAsync(Appointment appointment, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds the médico's current <see cref="AppointmentStatus.InProgress"/> appointment, or null
+    /// if they aren't attending anyone right now - a médico has at most one at a time.
+    /// </summary>
+    Task<Appointment?> FindInProgressByMedicAsync(Guid medicId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns a médico's remaining <see cref="AppointmentStatus.Scheduled"/> appointments for one
+    /// date, ordered by start time - the strict turno order the waiting-room queue (and call-next's
+    /// own "who's next" pick) must follow, never arrival order or a médico's manual choice.
+    /// </summary>
+    Task<IReadOnlyList<Appointment>> ListScheduledForTodayByMedicAsync(Guid medicId, DateOnly date, CancellationToken cancellationToken);
 }

@@ -7,6 +7,13 @@ namespace ClinixCore.Infrastructure.Appointments;
 
 public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppointmentRepository
 {
+    // Names of the two partial unique indexes created by
+    // Infrastructure/db/migration/V006__create_appointments_table.sql and
+    // V020__update_appointments_active_slot_index.sql - matched by name (not just SqlState) since
+    // both can fire a unique violation on the same table but mean different things to the caller.
+    private const string ActiveSlotIndexName = "appointments_medic_date_start_time_active_idx";
+    private const string MedicInProgressIndexName = "appointments_medic_in_progress_active_idx";
+
     public async Task AddAsync(Appointment appointment, CancellationToken cancellationToken)
     {
         await dbContext.Appointments.AddAsync(appointment, cancellationToken);
@@ -15,7 +22,7 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (IsUniqueActiveSlotViolation(exception))
+        catch (DbUpdateException exception) when (IsUniqueViolationOn(exception, ActiveSlotIndexName))
         {
             throw new AppointmentSlotUnavailableException();
         }
@@ -28,7 +35,20 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
         await dbContext.Appointments
             .Where(appointment => appointment.MedicId == medicId
                 && appointment.Date == date
+                && appointment.Status != AppointmentStatus.Cancelled)
+            .ToListAsync(cancellationToken);
+
+    public async Task<Appointment?> FindInProgressByMedicAsync(Guid medicId, CancellationToken cancellationToken) =>
+        await dbContext.Appointments.SingleOrDefaultAsync(
+            appointment => appointment.MedicId == medicId && appointment.Status == AppointmentStatus.InProgress,
+            cancellationToken);
+
+    public async Task<IReadOnlyList<Appointment>> ListScheduledForTodayByMedicAsync(Guid medicId, DateOnly date, CancellationToken cancellationToken) =>
+        await dbContext.Appointments
+            .Where(appointment => appointment.MedicId == medicId
+                && appointment.Date == date
                 && appointment.Status == AppointmentStatus.Scheduled)
+            .OrderBy(appointment => appointment.StartTime)
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Appointment>> ListAsync(AppointmentListFilter filter, int page, int pageSize, CancellationToken cancellationToken) =>
@@ -53,9 +73,13 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException exception) when (IsUniqueActiveSlotViolation(exception))
+        catch (DbUpdateException exception) when (IsUniqueViolationOn(exception, ActiveSlotIndexName))
         {
             throw new AppointmentSlotUnavailableException();
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolationOn(exception, MedicInProgressIndexName))
+        {
+            throw new MedicAlreadyAttendingException();
         }
     }
 
@@ -79,6 +103,7 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
         return appointments;
     }
 
-    private static bool IsUniqueActiveSlotViolation(DbUpdateException exception) =>
-        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+    private static bool IsUniqueViolationOn(DbUpdateException exception, string constraintName) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgresException
+        && postgresException.ConstraintName == constraintName;
 }

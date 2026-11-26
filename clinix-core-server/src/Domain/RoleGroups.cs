@@ -43,4 +43,15 @@ public static class RoleGroups
     /// the per-patient, mode-aware decision itself lives in the guard, not the attribute.
     /// </summary>
     public const string MedicSpecial = nameof(Role.Medic) + "," + nameof(Role.Special);
+
+    /// <summary>
+    /// Display, médico, special, and reception - who may read a corridor's live waiting-room
+    /// queue. The data itself (patient name, consultorio, médico) is exactly what a corridor's
+    /// physical screen already shows a waiting room full of patients, so it isn't restricted by
+    /// historia-clínica-style patient-identity rules - it's operational routing data, not clinical
+    /// data. SysAdmin/Admin are still excluded, consistent with this project's standing rule that
+    /// neither ever accesses patient-identifying information.
+    /// </summary>
+    public const string QueueVisibility =
+        nameof(Role.Display) + "," + nameof(Role.Medic) + "," + nameof(Role.Special) + "," + nameof(Role.Reception);
 }

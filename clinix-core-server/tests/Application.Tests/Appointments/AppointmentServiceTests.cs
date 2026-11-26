@@ -2,10 +2,12 @@ using ClinixCore.Application.Appointments;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.MedicCorridorAssignments;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.Patients;
+using ClinixCore.Domain.Queue;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -18,8 +20,11 @@ public sealed class AppointmentServiceTests
     private readonly Mock<IMedicScheduleRepository> _medicScheduleRepositoryMock = new();
     private readonly Mock<IMedicSpecialtyRepository> _medicSpecialtyRepositoryMock = new();
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
+    private readonly Mock<IMedicCorridorAssignmentRepository> _medicCorridorAssignmentRepositoryMock = new();
     private readonly Mock<IAppointmentAccessGuard> _appointmentAccessGuardMock = new();
+    private readonly Mock<IQueueNotifier> _queueNotifierMock = new();
     private readonly Mock<IAuditLogger> _auditLoggerMock = new();
+    private readonly FakeTimeProvider _timeProvider = new();
     private readonly AppointmentService _sut;
 
     public AppointmentServiceTests()
@@ -30,8 +35,17 @@ public sealed class AppointmentServiceTests
             _medicScheduleRepositoryMock.Object,
             _medicSpecialtyRepositoryMock.Object,
             _userRepositoryMock.Object,
+            _medicCorridorAssignmentRepositoryMock.Object,
             _appointmentAccessGuardMock.Object,
-            _auditLoggerMock.Object);
+            _queueNotifierMock.Object,
+            _auditLoggerMock.Object,
+            _timeProvider);
+
+        // No médico is assigned to a corridor by default, so queue-event publishing is a no-op
+        // unless a test explicitly sets one up - keeps the bulk of this suite unconcerned with it.
+        _medicCorridorAssignmentRepositoryMock
+            .Setup(repository => repository.FindByMedicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((MedicCorridorAssignment?)null);
     }
 
     // A Monday far enough in the future that "must not be in the past" never trips in this suite.
@@ -46,6 +60,18 @@ public sealed class AppointmentServiceTests
         }
 
         return candidate;
+    }
+
+    /// <summary>
+    /// A minimal, deterministic <see cref="TimeProvider"/> stand-in - this suite only ever needs
+    /// <see cref="GetUtcNow"/>, never the timer-related members a full mocking framework would
+    /// otherwise force overriding too.
+    /// </summary>
+    private sealed class FakeTimeProvider : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = DateTimeOffset.UtcNow;
+
+        public override DateTimeOffset GetUtcNow() => UtcNow;
     }
 
     private static Patient ExistingPatient(Guid id) => new(id, "Jane Doe", "DOC-001", new DateOnly(1990, 1, 1), phone: null, Guid.NewGuid(), DateTimeOffset.UtcNow);
@@ -472,6 +498,239 @@ public sealed class AppointmentServiceTests
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_ActingMedicIdDoesNotMatchTargetMedicId_When_CallNextPatientAsync_Then_ThrowsQueueActionNotAllowedException()
+    {
+        // Given
+        var targetMedicId = Guid.NewGuid();
+        var actingMedicId = Guid.NewGuid();
+
+        // When
+        var act = () => _sut.CallNextPatientAsync(targetMedicId, actingMedicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<QueueActionNotAllowedException>(act);
+        _appointmentRepositoryMock.Verify(repository => repository.FindInProgressByMedicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_MedicAlreadyHasAnInProgressAppointment_When_CallNextPatientAsync_Then_ThrowsMedicAlreadyAttendingException()
+    {
+        // Given
+        var medicId = Guid.NewGuid();
+        var inProgressAppointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.InProgress, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.FindInProgressByMedicAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inProgressAppointment);
+
+        // When
+        var act = () => _sut.CallNextPatientAsync(medicId, medicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<MedicAlreadyAttendingException>(act);
+        _appointmentRepositoryMock.Verify(
+            repository => repository.ListScheduledForTodayByMedicAsync(It.IsAny<Guid>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_NoScheduledAppointmentWaitsForToday_When_CallNextPatientAsync_Then_ThrowsNoAppointmentWaitingException()
+    {
+        // Given
+        var medicId = Guid.NewGuid();
+        _appointmentRepositoryMock
+            .Setup(repository => repository.FindInProgressByMedicAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Appointment?)null);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListScheduledForTodayByMedicAsync(medicId, It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // When
+        var act = () => _sut.CallNextPatientAsync(medicId, medicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<NoAppointmentWaitingException>(act);
+    }
+
+    [Fact]
+    public async Task Given_SeveralWaitingAppointmentsAreReturnedInTurnoOrder_When_CallNextPatientAsync_Then_StartsTheEarliestOneOnly()
+    {
+        // Given - ListScheduledForTodayByMedicAsync's own contract is to already return appointments
+        // ordered by start time (proven against a real database in AppointmentRepositoryTests);
+        // this asserts the service picks exactly the first one it's given, never a later one.
+        var medicId = Guid.NewGuid();
+        var earliestAppointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var laterAppointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("10:00"), TimeOnly.Parse("10:30"), AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.FindInProgressByMedicAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Appointment?)null);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListScheduledForTodayByMedicAsync(medicId, It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([earliestAppointment, laterAppointment]);
+        _appointmentRepositoryMock.Setup(repository => repository.UpdateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        // When
+        var response = await _sut.CallNextPatientAsync(medicId, medicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        Assert.Equal(earliestAppointment.Id, response.AppointmentId);
+        Assert.Equal(AppointmentStatus.InProgress, earliestAppointment.Status);
+        Assert.Equal(AppointmentStatus.Scheduled, laterAppointment.Status);
+        _appointmentRepositoryMock.Verify(repository => repository.UpdateAsync(earliestAppointment, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_ValidCall_When_CallNextPatientAsync_Then_AuditsTheCallWithoutLoggingNamesAndPublishesNamesToTheAssignedCorridor()
+    {
+        // Given
+        var medicId = Guid.NewGuid();
+        var patientId = Guid.NewGuid();
+        var corridorId = Guid.NewGuid();
+        var waitingAppointment = new Appointment(
+            Guid.NewGuid(), patientId, medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.FindInProgressByMedicAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Appointment?)null);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListScheduledForTodayByMedicAsync(medicId, It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([waitingAppointment]);
+        _appointmentRepositoryMock.Setup(repository => repository.UpdateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+        _medicCorridorAssignmentRepositoryMock
+            .Setup(repository => repository.FindByMedicAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MedicCorridorAssignment(Guid.NewGuid(), medicId, corridorId, Guid.NewGuid(), DateTimeOffset.UtcNow));
+        _userRepositoryMock
+            .Setup(repository => repository.FindByIdAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new User(medicId, "Mark", "Medic", "mark@example.com", "hash", Role.Medic, createdBy: null, consultorioNumber: 7));
+        _patientRepositoryMock
+            .Setup(repository => repository.FindByIdAsync(patientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ExistingPatient(patientId));
+
+        // When
+        await _sut.CallNextPatientAsync(medicId, medicId, Role.Medic, CancellationToken.None);
+
+        // Then - the audit event never carries a name, only ids, per this project's standing rule.
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.QueuePatientCalled
+                && auditEvent.ActorId == medicId
+                && auditEvent.ActorRole == Role.Medic
+                && auditEvent.TargetId == waitingAppointment.Id
+                && auditEvent.TargetType == AuditTargetTypes.Appointment)),
+            Times.Once);
+        _queueNotifierMock.Verify(
+            notifier => notifier.PublishAsync(
+                corridorId,
+                It.Is<QueueNotification>(notification =>
+                    notification.EventType == QueueEventType.PatientCalled
+                    && notification.AppointmentId == waitingAppointment.Id
+                    && notification.MedicId == medicId
+                    && notification.MedicFullName == "Mark Medic"
+                    && notification.PatientId == patientId
+                    && notification.ConsultorioNumber == 7),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_MedicIsNotAssignedToACorridor_When_CallNextPatientAsync_Then_SucceedsWithoutPublishingAnyNotification()
+    {
+        // Given - FindByMedicAsync already defaults to null in the constructor, so no screen is
+        // watching this médico; the call must still succeed.
+        var medicId = Guid.NewGuid();
+        var waitingAppointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.FindInProgressByMedicAsync(medicId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Appointment?)null);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListScheduledForTodayByMedicAsync(medicId, It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([waitingAppointment]);
+        _appointmentRepositoryMock.Setup(repository => repository.UpdateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        // When
+        var response = await _sut.CallNextPatientAsync(medicId, medicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        Assert.Equal(AppointmentStatus.InProgress, response.Status);
+        _queueNotifierMock.Verify(
+            notifier => notifier.PublishAsync(It.IsAny<Guid>(), It.IsAny<QueueNotification>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_AppointmentDoesNotExist_When_CompleteAppointmentAsync_Then_ThrowsAppointmentNotFoundException()
+    {
+        // Given
+        var appointmentId = Guid.NewGuid();
+        _appointmentRepositoryMock.Setup(repository => repository.FindByIdAsync(appointmentId, It.IsAny<CancellationToken>())).ReturnsAsync((Appointment?)null);
+
+        // When
+        var act = () => _sut.CompleteAppointmentAsync(appointmentId, Guid.NewGuid(), Role.Medic, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<AppointmentNotFoundException>(act);
+    }
+
+    [Fact]
+    public async Task Given_ActingMedicIsNotTheAppointmentsMedic_When_CompleteAppointmentAsync_Then_ThrowsQueueActionNotAllowedException()
+    {
+        // Given
+        var appointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.InProgress, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock.Setup(repository => repository.FindByIdAsync(appointment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(appointment);
+
+        // When - the acting médico (a random id) is not appointment.MedicId.
+        var act = () => _sut.CompleteAppointmentAsync(appointment.Id, Guid.NewGuid(), Role.Medic, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<QueueActionNotAllowedException>(act);
+        _appointmentRepositoryMock.Verify(repository => repository.UpdateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_AppointmentIsNotInProgress_When_CompleteAppointmentAsync_Then_ThrowsAppointmentNotInProgressException()
+    {
+        // Given
+        var medicId = Guid.NewGuid();
+        var appointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock.Setup(repository => repository.FindByIdAsync(appointment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(appointment);
+
+        // When
+        var act = () => _sut.CompleteAppointmentAsync(appointment.Id, medicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<AppointmentNotInProgressException>(act);
+        _appointmentRepositoryMock.Verify(repository => repository.UpdateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_AppointmentIsInProgress_When_CompleteAppointmentAsync_Then_CompletesItAndAudits()
+    {
+        // Given
+        var medicId = Guid.NewGuid();
+        var appointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), medicId, Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"), AppointmentStatus.InProgress, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock.Setup(repository => repository.FindByIdAsync(appointment.Id, It.IsAny<CancellationToken>())).ReturnsAsync(appointment);
+        _appointmentRepositoryMock.Setup(repository => repository.UpdateAsync(appointment, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+
+        // When
+        var response = await _sut.CompleteAppointmentAsync(appointment.Id, medicId, Role.Medic, CancellationToken.None);
+
+        // Then
+        Assert.Equal(AppointmentStatus.Completed, response.Status);
+        _appointmentRepositoryMock.Verify(repository => repository.UpdateAsync(appointment, It.IsAny<CancellationToken>()), Times.Once);
+        _auditLoggerMock.Verify(
+            logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
+                auditEvent.Action == AuditActions.QueueAppointmentCompleted
+                && auditEvent.ActorId == medicId
+                && auditEvent.ActorRole == Role.Medic
+                && auditEvent.TargetId == appointment.Id
+                && auditEvent.TargetType == AuditTargetTypes.Appointment)),
             Times.Once);
     }
 }

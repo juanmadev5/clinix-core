@@ -16,9 +16,10 @@ namespace ClinixCore.Infrastructure.Tests.Appointments;
 
 /// <summary>
 /// Exercises <see cref="AppointmentRepository"/> against a real, ephemeral Postgres container -
-/// in particular the partial unique index that only applies to active (status = 'Scheduled')
-/// appointments, which only reproduces against the actual schema, not against any in-memory
-/// substitute.
+/// in particular the two partial unique indexes (one covering every non-cancelled status for a
+/// médico/date/start-time slot, one capping a médico to a single in-progress appointment) and the
+/// strict start-time ordering the queue's call-next pick relies on, none of which reproduce against
+/// any in-memory substitute.
 /// </summary>
 public sealed class AppointmentRepositoryTests : IAsyncLifetime
 {
@@ -98,6 +99,87 @@ public sealed class AppointmentRepositoryTests : IAsyncLifetime
         // Then
         Assert.Single(activeAppointments);
         Assert.Equal(activeAppointment.Id, activeAppointments[0].Id);
+    }
+
+    [Fact]
+    public async Task Given_AnInProgressAppointment_When_ListActiveByMedicAndDateAsync_Then_ItIsStillReturnedAsActive()
+    {
+        // Given - once a slot has been called in (or completed), it must keep blocking a new
+        // booking at the exact same médico/date/start-time, same as a merely Scheduled one does.
+        var (medic, specialty, patient) = await CreatePrerequisitesAsync();
+        var date = NextMonday();
+        var inProgressAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:00", "09:30", AppointmentStatus.InProgress);
+        await CreateAppointmentRepository().AddAsync(inProgressAppointment, CancellationToken.None);
+
+        // When
+        var activeAppointments = await CreateAppointmentRepository().ListActiveByMedicAndDateAsync(medic.Id, date, CancellationToken.None);
+
+        // Then
+        Assert.Single(activeAppointments);
+        Assert.Equal(inProgressAppointment.Id, activeAppointments[0].Id);
+    }
+
+    [Fact]
+    public async Task Given_AnInProgressAppointmentAlreadyOccupiesASlot_When_AddAsyncRacesForTheExactSameSlot_Then_ThrowsAppointmentSlotUnavailableException()
+    {
+        // Given - the active-slot index covers every non-cancelled status, not just Scheduled.
+        var (medic, specialty, patient) = await CreatePrerequisitesAsync();
+        var date = NextMonday();
+        var existingAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:00", "09:30", AppointmentStatus.InProgress);
+        await CreateAppointmentRepository().AddAsync(existingAppointment, CancellationToken.None);
+
+        var racingAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:00", "09:30");
+
+        // When
+        var act = () => CreateAppointmentRepository().AddAsync(racingAppointment, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<AppointmentSlotUnavailableException>(act);
+    }
+
+    [Fact]
+    public async Task Given_AMedicAlreadyHasAnInProgressAppointment_When_AnotherAppointmentIsUpdatedToInProgressForTheSameMedic_Then_ThrowsMedicAlreadyAttendingException()
+    {
+        // Given - defense-in-depth against two concurrent call-next requests for the same médico
+        // racing past the application-level check.
+        var (medic, specialty, patient) = await CreatePrerequisitesAsync();
+        var date = NextMonday();
+        var firstAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:00", "09:30", AppointmentStatus.InProgress);
+        var secondAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "10:00", "10:30");
+        await CreateAppointmentRepository().AddAsync(firstAppointment, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(secondAppointment, CancellationToken.None);
+
+        await using var dbContext = CreateDbContext();
+        var repository = new AppointmentRepository(dbContext);
+        var trackedSecondAppointment = await repository.FindByIdAsync(secondAppointment.Id, CancellationToken.None);
+        trackedSecondAppointment!.StartConsultation();
+
+        // When
+        var act = () => repository.UpdateAsync(trackedSecondAppointment, CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<MedicAlreadyAttendingException>(act);
+    }
+
+    [Fact]
+    public async Task Given_ScheduledAppointmentsInsertedOutOfOrder_When_ListScheduledForTodayByMedicAsync_Then_ReturnsThemOrderedByStartTime()
+    {
+        // Given - the waiting-room queue's call-next pick must follow strict turno order, never
+        // insertion order.
+        var (medic, specialty, patient) = await CreatePrerequisitesAsync();
+        var date = NextMonday();
+        var lateAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "11:00", "11:30");
+        var earlyAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:00", "09:30");
+        var midAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "10:00", "10:30");
+        await CreateAppointmentRepository().AddAsync(lateAppointment, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(earlyAppointment, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(midAppointment, CancellationToken.None);
+
+        // When
+        var waitingAppointments = await CreateAppointmentRepository().ListScheduledForTodayByMedicAsync(medic.Id, date, CancellationToken.None);
+
+        // Then
+        Assert.Equal([earlyAppointment.Id, midAppointment.Id, lateAppointment.Id], waitingAppointments.Select(appointment => appointment.Id));
     }
 
     [Fact]

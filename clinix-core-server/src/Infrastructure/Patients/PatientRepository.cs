@@ -37,6 +37,9 @@ public sealed class PatientRepository(ClinixCoreDbContext dbContext) : IPatientR
     public async Task<Patient?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
         await dbContext.Patients.SingleOrDefaultAsync(patient => patient.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Patient>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+        await dbContext.Patients.Where(patient => ids.Contains(patient.Id)).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Patient>> ListAsync(int page, int pageSize, CancellationToken cancellationToken) =>
         await dbContext.Patients
             .OrderByDescending(patient => patient.CreatedAt)

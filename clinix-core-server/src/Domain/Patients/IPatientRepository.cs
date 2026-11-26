@@ -28,6 +28,13 @@ public interface IPatientRepository
     Task<Patient?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns every existing patient among <paramref name="ids"/>, each as its full
+    /// <see cref="Patient"/>. Batches resolving several patients' names at once (e.g. a corridor's
+    /// whole waiting-room queue) into one query instead of one per id.
+    /// </summary>
+    Task<IReadOnlyList<Patient>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns one page of patients, most recently registered first.
     /// </summary>
     Task<IReadOnlyList<Patient>> ListAsync(int page, int pageSize, CancellationToken cancellationToken);

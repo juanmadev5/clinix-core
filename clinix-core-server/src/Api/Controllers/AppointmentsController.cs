@@ -10,13 +10,15 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClinixCore.Api.Controllers;
 
 /// <summary>
-/// Turnos: booking, listing, cancelling, and rescheduling appointments. The class-level
-/// <see cref="AuthorizeAttribute"/> is the coarse authentication-level narrowing (who can ever call
-/// an action here); the fine-grained, institution-mode-derived rule for create/cancel/reschedule
-/// lives in <see cref="IAppointmentService"/> via
+/// Turnos: booking, listing, cancelling, rescheduling, and completing appointments. The
+/// class-level <see cref="AuthorizeAttribute"/> is the coarse authentication-level narrowing (who
+/// can ever call an action here); the fine-grained, institution-mode-derived rule for
+/// create/cancel/reschedule lives in <see cref="IAppointmentService"/> via
 /// <see cref="ClinixCore.Domain.Appointments.IAppointmentAccessGuard"/>. Listing's own role-scoped
 /// visibility (reception sees any médico's, medic/special only their own) is enforced inside
-/// <see cref="IAppointmentService"/> too, not here.
+/// <see cref="IAppointmentService"/> too, not here. <see cref="Complete"/> narrows further still,
+/// to médico-only and self-only - see its own remarks; calling the next patient in lives on the
+/// médico's own queue resource instead, see ClinixCore.Api.Controllers.MedicQueueController.
 /// </summary>
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
@@ -119,6 +121,27 @@ public sealed class AppointmentsController(
         var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
 
         var response = await appointmentService.RescheduleAppointmentAsync(id, request, actingUserId, actingUserRole, cancellationToken);
+
+        return Ok(response);
+    }
+
+    /// <summary>
+    /// Marks an in-progress appointment as completed - médico-only, and only the médico on the
+    /// appointment may do so; see <see cref="IAppointmentService"/>.
+    /// </summary>
+    [HttpPost("{id:guid}/complete")]
+    [Authorize(Roles = nameof(Role.Medic))]
+    [ProducesResponseType(typeof(AppointmentResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AppointmentResponse>> Complete(Guid id, CancellationToken cancellationToken)
+    {
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        var response = await appointmentService.CompleteAppointmentAsync(id, actingUserId, actingUserRole, cancellationToken);
 
         return Ok(response);
     }

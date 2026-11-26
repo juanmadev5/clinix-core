@@ -69,4 +69,18 @@ public sealed class Appointment
         StartTime = startTime;
         EndTime = endTime;
     }
+
+    /// <summary>
+    /// Marks this appointment as the one the médico is now attending. The "already has an
+    /// in-progress appointment" and "nothing left to call" business rules are enforced by the
+    /// caller (AppointmentService) before this is ever invoked, not by this method itself.
+    /// </summary>
+    public void StartConsultation() => Status = AppointmentStatus.InProgress;
+
+    /// <summary>
+    /// Marks this appointment's consultation finished. The "must currently be in progress"
+    /// business rule is enforced by the caller (AppointmentService) before this is ever invoked,
+    /// not by this method itself.
+    /// </summary>
+    public void CompleteConsultation() => Status = AppointmentStatus.Completed;
 }

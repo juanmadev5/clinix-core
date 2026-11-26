@@ -24,4 +24,19 @@ public interface IMedicCorridorAssignmentRepository
     /// list's total-count/total-pages.
     /// </summary>
     Task<int> CountByCorridorAsync(Guid corridorId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds the médico's current corridor assignment, or null if they aren't assigned to one -
+    /// used to resolve which corridor's screen(s) to notify when that médico calls a patient in or
+    /// completes a consultation.
+    /// </summary>
+    Task<MedicCorridorAssignment?> FindByMedicAsync(Guid medicId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns every médico currently assigned to a given corridor, unpaginated - unlike
+    /// <see cref="ListByCorridorAsync"/>'s own paginated REST listing, the live waiting-room queue
+    /// view always needs the complete, real set a physical corridor's handful of consultorios is
+    /// naturally bounded to, never a partial page of it.
+    /// </summary>
+    Task<IReadOnlyList<MedicCorridorAssignment>> ListAllByCorridorAsync(Guid corridorId, CancellationToken cancellationToken);
 }

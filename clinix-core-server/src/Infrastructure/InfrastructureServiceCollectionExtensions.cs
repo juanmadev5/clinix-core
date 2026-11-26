@@ -46,8 +46,7 @@ public static class InfrastructureServiceCollectionExtensions
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var postgresConnectionString = ConnectionStringNames.RequirePostgres(configuration);
-        var redisConnectionString = configuration.GetConnectionString(ConnectionStringNames.Redis)
-            ?? throw new InvalidOperationException($"Missing connection string '{ConnectionStringNames.Redis}'.");
+        var redisConnectionString = ConnectionStringNames.RequireRedis(configuration);
 
         services.Configure<MigrationOptions>(configuration.GetSection(MigrationOptions.SectionName));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));

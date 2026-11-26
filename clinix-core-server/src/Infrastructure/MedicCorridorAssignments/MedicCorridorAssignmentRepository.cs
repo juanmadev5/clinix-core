@@ -31,4 +31,13 @@ public sealed class MedicCorridorAssignmentRepository(ClinixCoreDbContext dbCont
 
     public async Task<int> CountByCorridorAsync(Guid corridorId, CancellationToken cancellationToken) =>
         await dbContext.MedicCorridorAssignments.CountAsync(assignment => assignment.CorridorId == corridorId, cancellationToken);
+
+    public async Task<MedicCorridorAssignment?> FindByMedicAsync(Guid medicId, CancellationToken cancellationToken) =>
+        await dbContext.MedicCorridorAssignments.SingleOrDefaultAsync(assignment => assignment.MedicId == medicId, cancellationToken);
+
+    public async Task<IReadOnlyList<MedicCorridorAssignment>> ListAllByCorridorAsync(Guid corridorId, CancellationToken cancellationToken) =>
+        await dbContext.MedicCorridorAssignments
+            .Where(assignment => assignment.CorridorId == corridorId)
+            .OrderByDescending(assignment => assignment.AssignedAt)
+            .ToListAsync(cancellationToken);
 }

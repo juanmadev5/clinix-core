@@ -2,10 +2,12 @@ using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.MedicCorridorAssignments;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.Patients;
+using ClinixCore.Domain.Queue;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Appointments;
@@ -16,8 +18,11 @@ public sealed class AppointmentService(
     IMedicScheduleRepository medicScheduleRepository,
     IMedicSpecialtyRepository medicSpecialtyRepository,
     IUserRepository userRepository,
+    IMedicCorridorAssignmentRepository medicCorridorAssignmentRepository,
     IAppointmentAccessGuard appointmentAccessGuard,
-    IAuditLogger auditLogger) : IAppointmentService
+    IQueueNotifier queueNotifier,
+    IAuditLogger auditLogger,
+    TimeProvider timeProvider) : IAppointmentService
 {
     public async Task<AppointmentResponse> CreateAppointmentAsync(
         CreateAppointmentRequest request,
@@ -148,6 +153,90 @@ public sealed class AppointmentService(
         auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentRescheduled, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
 
         return ToResponse(appointment);
+    }
+
+    public async Task<AppointmentResponse> CallNextPatientAsync(Guid medicId, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
+    {
+        if (actingUserId != medicId)
+        {
+            throw new QueueActionNotAllowedException();
+        }
+
+        var alreadyInProgress = await appointmentRepository.FindInProgressByMedicAsync(medicId, cancellationToken);
+        if (alreadyInProgress is not null)
+        {
+            throw new MedicAlreadyAttendingException();
+        }
+
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var waitingAppointments = await appointmentRepository.ListScheduledForTodayByMedicAsync(medicId, today, cancellationToken);
+        var nextAppointment = waitingAppointments.FirstOrDefault()
+            ?? throw new NoAppointmentWaitingException();
+
+        nextAppointment.StartConsultation();
+        await appointmentRepository.UpdateAsync(nextAppointment, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.QueuePatientCalled, actingUserId, actingUserRole, nextAppointment.Id, AuditTargetTypes.Appointment));
+        await PublishQueueEventAsync(nextAppointment, QueueEventType.PatientCalled, cancellationToken);
+
+        return ToResponse(nextAppointment);
+    }
+
+    public async Task<AppointmentResponse> CompleteAppointmentAsync(Guid appointmentId, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
+    {
+        var appointment = await appointmentRepository.FindByIdAsync(appointmentId, cancellationToken)
+            ?? throw new AppointmentNotFoundException();
+
+        if (appointment.MedicId != actingUserId)
+        {
+            throw new QueueActionNotAllowedException();
+        }
+
+        if (appointment.Status != AppointmentStatus.InProgress)
+        {
+            throw new AppointmentNotInProgressException();
+        }
+
+        appointment.CompleteConsultation();
+        await appointmentRepository.UpdateAsync(appointment, cancellationToken);
+
+        auditLogger.LogAction(new AuditEvent(AuditActions.QueueAppointmentCompleted, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
+        await PublishQueueEventAsync(appointment, QueueEventType.AppointmentCompleted, cancellationToken);
+
+        return ToResponse(appointment);
+    }
+
+    /// <summary>
+    /// Resolves the médico's current corridor assignment, médico name, and patient name, then
+    /// publishes the real-time announcement - everything the eventual frontend needs for its own
+    /// text-to-speech, nothing else. Silently does nothing if the médico isn't currently assigned
+    /// to a corridor (no screen is watching them) or has no consultorio number (nothing to
+    /// announce) - neither is an error, just nothing to broadcast.
+    /// </summary>
+    private async Task PublishQueueEventAsync(Appointment appointment, QueueEventType eventType, CancellationToken cancellationToken)
+    {
+        var assignment = await medicCorridorAssignmentRepository.FindByMedicAsync(appointment.MedicId, cancellationToken);
+        if (assignment is null)
+        {
+            return;
+        }
+
+        var medic = await userRepository.FindByIdAsync(appointment.MedicId, cancellationToken);
+        if (medic?.ConsultorioNumber is not { } consultorioNumber)
+        {
+            return;
+        }
+
+        var patient = await patientRepository.FindByIdAsync(appointment.PatientId, cancellationToken);
+        if (patient is null)
+        {
+            return;
+        }
+
+        var notification = new QueueNotification(
+            eventType, appointment.Id, medic.Id, $"{medic.FirstName} {medic.LastName}", patient.Id, patient.FullName, consultorioNumber);
+
+        await queueNotifier.PublishAsync(assignment.CorridorId, notification, cancellationToken);
     }
 
     public async Task<PagedResponse<MedicSummaryResponse>> ListMedicsBySpecialtyAsync(Guid specialtyId, int page, int pageSize, CancellationToken cancellationToken)
