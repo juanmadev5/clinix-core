@@ -9,8 +9,9 @@ namespace ClinixCore.Infrastructure.Users;
 /// EF Core mapping for <see cref="User"/>, matching the schema created by
 /// Infrastructure/db/migration/V001__create_users_table.sql,
 /// Infrastructure/db/migration/V007__add_name_to_users.sql,
-/// Infrastructure/db/migration/V009__add_is_active_to_users.sql, and
-/// Infrastructure/db/migration/V010__add_password_reset_fields_to_users.sql. "created_at" is a
+/// Infrastructure/db/migration/V009__add_is_active_to_users.sql,
+/// Infrastructure/db/migration/V010__add_password_reset_fields_to_users.sql, and
+/// Infrastructure/db/migration/V016__add_consultorio_number_to_users.sql. "created_at" is a
 /// DB-managed audit column (default now()) that isn't part of the domain model yet, so it's
 /// intentionally left unmapped here.
 /// </summary>
@@ -62,5 +63,8 @@ public sealed class UserEntityConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(user => user.PasswordResetAt)
             .HasColumnName("password_reset_at");
+
+        builder.Property(user => user.ConsultorioNumber)
+            .HasColumnName("consultorio_number");
     }
 }

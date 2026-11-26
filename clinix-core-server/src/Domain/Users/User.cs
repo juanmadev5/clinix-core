@@ -19,7 +19,8 @@ public sealed class User
         Guid? createdBy,
         bool isActive = true,
         bool mustChangePassword = false,
-        DateTimeOffset? passwordResetAt = null)
+        DateTimeOffset? passwordResetAt = null,
+        int? consultorioNumber = null)
     {
         Id = id;
         FirstName = firstName;
@@ -31,6 +32,7 @@ public sealed class User
         IsActive = isActive;
         MustChangePassword = mustChangePassword;
         PasswordResetAt = passwordResetAt;
+        ConsultorioNumber = consultorioNumber;
     }
 
     public Guid Id { get; }
@@ -66,6 +68,15 @@ public sealed class User
     /// fixed password is usable for - see AuthenticationService.
     /// </summary>
     public DateTimeOffset? PasswordResetAt { get; private set; }
+
+    /// <summary>
+    /// The médico's own room number, assigned by admin (or self-assigned in independent mode)
+    /// independently of the display-managed pasillo/consultorio catalog - a plain integer tag, not
+    /// a reference into that catalog. Null until assigned, and clearable back to null. A médico is
+    /// only eligible for a display pasillo assignment once this is non-null - see
+    /// ClinixCore.Domain.MedicCorridorAssignments.IMedicCorridorAssignmentRepository.
+    /// </summary>
+    public int? ConsultorioNumber { get; private set; }
 
     /// <summary>
     /// Deactivates this account - e.g. when the person leaves the institution. Never deletes the
@@ -110,4 +121,11 @@ public sealed class User
         MustChangePassword = false;
         PasswordResetAt = null;
     }
+
+    /// <summary>
+    /// Sets or clears this médico's own room number. The caller
+    /// (MedicConsultorioNumberService) enforces the permission rules before this is ever invoked,
+    /// not this method itself.
+    /// </summary>
+    public void AssignConsultorioNumber(int? consultorioNumber) => ConsultorioNumber = consultorioNumber;
 }

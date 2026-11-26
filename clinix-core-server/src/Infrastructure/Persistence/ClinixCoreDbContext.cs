@@ -1,5 +1,7 @@
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.ConsultationNotes;
+using ClinixCore.Domain.Corridors;
+using ClinixCore.Domain.MedicCorridorAssignments;
 using ClinixCore.Domain.MedicSchedules;
 using ClinixCore.Domain.MedicSpecialties;
 using ClinixCore.Domain.PatientAccess;
@@ -40,6 +42,12 @@ public sealed class ClinixCoreDbContext : DbContext
     public DbSet<PatientMedicalBackgroundEntry> PatientMedicalBackgroundEntries => Set<PatientMedicalBackgroundEntry>();
 
     public DbSet<PatientAttachment> PatientAttachments => Set<PatientAttachment>();
+
+    public DbSet<Corridor> Corridors => Set<Corridor>();
+
+    public DbSet<Consultorio> Consultorios => Set<Consultorio>();
+
+    public DbSet<MedicCorridorAssignment> MedicCorridorAssignments => Set<MedicCorridorAssignment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -20,6 +20,11 @@ public static class AuditActions
 
     public const string MedicScheduleReplaced = "medic_schedule.replaced";
     public const string MedicSpecialtyReplaced = "medic_specialty.replaced";
+    public const string MedicConsultorioNumberAssigned = "medic.consultorio_number_assigned";
+
+    public const string CorridorCreated = "corridor.created";
+    public const string ConsultorioCreated = "consultorio.created";
+    public const string MedicCorridorAssignmentCreated = "medic_corridor_assignment.created";
 
     public const string PatientCreated = "patient.created";
 

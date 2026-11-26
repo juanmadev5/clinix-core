@@ -9,6 +9,9 @@ using ClinixCore.Api.RateLimiting;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auth;
 using ClinixCore.Application.ConsultationNotes;
+using ClinixCore.Application.Corridors;
+using ClinixCore.Application.MedicCorridorAssignments;
+using ClinixCore.Application.Medics;
 using ClinixCore.Application.MedicSchedules;
 using ClinixCore.Application.MedicSpecialties;
 using ClinixCore.Application.PatientAccess;
@@ -20,6 +23,8 @@ using ClinixCore.Application.Specialties;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.ConsultationNotes;
+using ClinixCore.Domain.Corridors;
+using ClinixCore.Domain.MedicCorridorAssignments;
 using ClinixCore.Domain.Medics;
 using ClinixCore.Domain.PatientAccess;
 using ClinixCore.Domain.PatientMedicalBackground;
@@ -113,6 +118,9 @@ try
     builder.Services.AddExceptionHandler<PatientMedicalBackgroundEntryNotFoundExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientMedicalBackgroundEntryAlreadyDeactivatedExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAttachmentNotFoundExceptionHandler>();
+    builder.Services.AddExceptionHandler<CorridorNotFoundExceptionHandler>();
+    builder.Services.AddExceptionHandler<ConsultorioNumberAlreadyRegisteredExceptionHandler>();
+    builder.Services.AddExceptionHandler<MedicNotEligibleForCorridorAssignmentExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
     builder.Services.AddInfrastructure(builder.Configuration);
@@ -138,6 +146,10 @@ try
     builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
     builder.Services.AddScoped<IPatientMedicalBackgroundService, PatientMedicalBackgroundService>();
     builder.Services.AddScoped<IPatientAttachmentService, PatientAttachmentService>();
+    builder.Services.AddScoped<IMedicConsultorioNumberService, MedicConsultorioNumberService>();
+    builder.Services.AddScoped<ICorridorService, CorridorService>();
+    builder.Services.AddScoped<IConsultorioService, ConsultorioService>();
+    builder.Services.AddScoped<IMedicCorridorAssignmentService, MedicCorridorAssignmentService>();
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
         ?? throw new InvalidOperationException($"Missing '{JwtOptions.SectionName}' configuration section.");

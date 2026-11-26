@@ -4,9 +4,9 @@ using ClinixCore.Domain;
 namespace ClinixCore.Application.PatientAttachments;
 
 /// <summary>
-/// Adjuntos de estudios médicos (análisis de laboratorio, imágenes, etc.) - the last slice of
-/// `docs/PROJECT.md` §3 (historia clínica). Every action - upload, list, fetch a download URL -
-/// goes through the same <see cref="ClinixCore.Domain.PatientAccess.IPatientAccessGuard"/> check as
+/// Adjuntos de estudios médicos (análisis de laboratorio, imágenes, etc.) - a historia clínica
+/// resource. Every action - upload, list, fetch a download URL - goes through the same
+/// <see cref="ClinixCore.Domain.PatientAccess.IPatientAccessGuard"/> check as
 /// every other clinical-data feature; the access rule doesn't distinguish read from write, so
 /// neither does this service.
 /// </summary>

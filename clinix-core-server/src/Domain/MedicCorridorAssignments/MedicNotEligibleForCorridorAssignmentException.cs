@@ -1,0 +1,11 @@
+namespace ClinixCore.Domain.MedicCorridorAssignments;
+
+/// <summary>
+/// Thrown when a médico-corridor-assignment request's médico doesn't have a consultorio number
+/// assigned by admin yet (<see cref="Users.User.ConsultorioNumber"/> is null) - "médico sin
+/// consultorio asignado no es elegible" for a pasillo assignment. Checked only after confirming the
+/// médico id actually resolves to an existing médico account - see
+/// <see cref="IMedicCorridorAssignmentRepository"/>.
+/// </summary>
+public sealed class MedicNotEligibleForCorridorAssignmentException()
+    : Exception("The médico must have a consultorio number assigned before being eligible for a corridor assignment.");

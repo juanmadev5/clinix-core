@@ -10,9 +10,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClinixCore.Api.Controllers;
 
 /// <summary>
-/// Adjuntos de estudios médicos (análisis de laboratorio, imágenes, etc.) - the last slice of
-/// `docs/PROJECT.md` §3 (historia clínica). Append-only, the same precedent consultation notes/
-/// prescriptions already settled - there is no update/delete action. The class-level
+/// Adjuntos de estudios médicos (análisis de laboratorio, imágenes, etc.) - a historia clínica
+/// resource. Append-only, the same precedent consultation notes/prescriptions already settled -
+/// there is no update/delete action. The class-level
 /// <see cref="AuthorizeAttribute"/> only narrows to the roles
 /// <see cref="ClinixCore.Domain.PatientAccess.IPatientAccessGuard"/> could ever grant access to
 /// (médico/special); the real, per-patient, mode-aware access decision lives entirely inside
