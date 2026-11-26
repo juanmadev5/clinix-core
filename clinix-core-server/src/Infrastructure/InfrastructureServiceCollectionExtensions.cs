@@ -12,6 +12,7 @@ using ClinixCore.Domain.PatientMedicalBackground;
 using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Prescriptions;
 using ClinixCore.Domain.Specialties;
+using ClinixCore.Domain.TechnicalErrors;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure.Appointments;
 using ClinixCore.Infrastructure.Auditing;
@@ -29,6 +30,7 @@ using ClinixCore.Infrastructure.Persistence;
 using ClinixCore.Infrastructure.Persistence.Migrations;
 using ClinixCore.Infrastructure.Prescriptions;
 using ClinixCore.Infrastructure.Specialties;
+using ClinixCore.Infrastructure.TechnicalErrors;
 using ClinixCore.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -78,9 +80,15 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ICorridorRepository, CorridorRepository>();
         services.AddScoped<IConsultorioRepository, ConsultorioRepository>();
         services.AddScoped<IMedicCorridorAssignmentRepository, MedicCorridorAssignmentRepository>();
+        services.AddScoped<IAuditEventRepository, AuditEventRepository>();
+        services.AddScoped<ITechnicalErrorRepository, TechnicalErrorRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
-        services.AddSingleton<IAuditLogger, SerilogAuditLogger>();
+        // PersistingAuditLogger fans out to both the console sink (SerilogAuditLogger, registered
+        // here as itself so the composite can depend on the concrete type) and a best-effort
+        // Postgres write - see PersistingAuditLogger's own remarks.
+        services.AddSingleton<SerilogAuditLogger>();
+        services.AddSingleton<IAuditLogger, PersistingAuditLogger>();
         // IAmazonS3 (built once inside S3AttachmentStorage) is expensive to construct and safe to
         // reuse across requests - see S3AttachmentStorage's own remarks.
         services.AddSingleton<IAttachmentStorage, S3AttachmentStorage>();

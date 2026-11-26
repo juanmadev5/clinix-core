@@ -1,0 +1,113 @@
+using ClinixCore.Application.Auditing;
+using ClinixCore.Domain;
+using ClinixCore.Domain.Auditing;
+using Moq;
+
+namespace ClinixCore.Application.Tests.Auditing;
+
+public sealed class AuditEventServiceTests
+{
+    private readonly Mock<IAuditEventRepository> _auditEventRepositoryMock = new();
+    private readonly AuditEventService _sut;
+
+    public AuditEventServiceTests()
+    {
+        _sut = new AuditEventService(_auditEventRepositoryMock.Object);
+    }
+
+    [Fact]
+    public async Task Given_ActionPrefixActorIdAndDateRange_When_ListAuditEventsAsync_Then_BuildsAMatchingFilter()
+    {
+        // Given
+        var actorId = Guid.NewGuid();
+        var from = DateTimeOffset.UtcNow.AddDays(-7);
+        var to = DateTimeOffset.UtcNow;
+
+        _auditEventRepositoryMock
+            .Setup(repository => repository.ListAsync(
+                It.Is<AuditEventListFilter>(filter =>
+                    filter.ActionPrefix == "auth."
+                    && filter.ActorId == actorId
+                    && filter.From == from
+                    && filter.To == to),
+                1, 20, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _auditEventRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        // When
+        await _sut.ListAuditEventsAsync("auth.", actorId, from, to, 1, 20, CancellationToken.None);
+
+        // Then
+        _auditEventRepositoryMock.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Given_PersistedAuditEvents_When_ListAuditEventsAsync_Then_MapsEveryFieldToResponse()
+    {
+        // Given
+        var storedAuditEvent = new StoredAuditEvent(
+            Guid.NewGuid(), DateTimeOffset.UtcNow, AuditActions.LoginSucceeded, Guid.NewGuid(), Role.Admin, Guid.NewGuid(), AuditTargetTypes.User);
+
+        _auditEventRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([storedAuditEvent]);
+        _auditEventRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+
+        // When
+        var response = await _sut.ListAuditEventsAsync(null, null, null, null, 1, 20, CancellationToken.None);
+
+        // Then
+        var item = Assert.Single(response.Items);
+        Assert.Equal(storedAuditEvent.Id, item.Id);
+        Assert.Equal(storedAuditEvent.Action, item.Action);
+        Assert.Equal(storedAuditEvent.ActorId, item.ActorId);
+        Assert.Equal(storedAuditEvent.ActorRole, item.ActorRole);
+        Assert.Equal(storedAuditEvent.TargetId, item.TargetId);
+        Assert.Equal(storedAuditEvent.TargetType, item.TargetType);
+        Assert.Equal(storedAuditEvent.OccurredAt, item.OccurredAt);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(-5, 1)]
+    public async Task Given_PageBelowOne_When_ListAuditEventsAsync_Then_ClampsToPageOne(int requestedPage, int expectedPage)
+    {
+        // Given
+        _auditEventRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AuditEventListFilter>(), expectedPage, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _auditEventRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        // When
+        var response = await _sut.ListAuditEventsAsync(null, null, null, null, requestedPage, 20, CancellationToken.None);
+
+        // Then
+        Assert.Equal(expectedPage, response.Page);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1000, 100)]
+    public async Task Given_PageSizeOutsideAllowedRange_When_ListAuditEventsAsync_Then_ClampsToAllowedRange(int requestedPageSize, int expectedPageSize)
+    {
+        // Given
+        _auditEventRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<int>(), expectedPageSize, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _auditEventRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        // When
+        var response = await _sut.ListAuditEventsAsync(null, null, null, null, 1, requestedPageSize, CancellationToken.None);
+
+        // Then
+        Assert.Equal(expectedPageSize, response.PageSize);
+    }
+}

@@ -1,4 +1,5 @@
 using ClinixCore.Domain.Appointments;
+using ClinixCore.Domain.Auditing;
 using ClinixCore.Domain.ConsultationNotes;
 using ClinixCore.Domain.Corridors;
 using ClinixCore.Domain.MedicCorridorAssignments;
@@ -10,6 +11,7 @@ using ClinixCore.Domain.PatientMedicalBackground;
 using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Prescriptions;
 using ClinixCore.Domain.Specialties;
+using ClinixCore.Domain.TechnicalErrors;
 using ClinixCore.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,6 +50,10 @@ public sealed class ClinixCoreDbContext : DbContext
     public DbSet<Consultorio> Consultorios => Set<Consultorio>();
 
     public DbSet<MedicCorridorAssignment> MedicCorridorAssignments => Set<MedicCorridorAssignment>();
+
+    public DbSet<StoredAuditEvent> AuditEvents => Set<StoredAuditEvent>();
+
+    public DbSet<TechnicalError> TechnicalErrors => Set<TechnicalError>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
