@@ -43,7 +43,7 @@ Per `docs/PROJECT.md` §2 and the root `CLAUDE.md`, the first `sys_admin` accoun
    dotnet run --project src/Api/ClinixCore.Api.csproj -- hash-password "the-chosen-password"
    ```
 
-2. Run the following SQL directly against Postgres, in the `clinixcore` schema (column list matches `src/Infrastructure/db/migration/V001__create_users_table.sql` plus `src/Infrastructure/db/migration/V007__add_name_to_users.sql` exactly). **The email must already be lowercase** — this manual insert bypasses the app's own write path, which is where lowercasing normally happens:
+2. Run the following SQL directly against Postgres, in the `clinixcore` schema (column list matches `src/Infrastructure/db/migration/V001__create_users_table.sql` plus `src/Infrastructure/db/migration/V007__add_name_to_users.sql` exactly). **The email must already be lowercase** — this manual insert bypasses the app's own write path, which is where lowercasing normally happens. **`role` must be the `Role` enum's PascalCase member name (`SysAdmin`), exactly as written below — never the API's snake_case wire value (`sys_admin`).** EF Core stores/reads this column by enum name, not by the API's JSON naming policy; inserting the wrong casing doesn't fail the `INSERT` itself, it silently corrupts the row and only surfaces later as an opaque `500` the first time anything reads it back:
 
    ```sql
    INSERT INTO clinixcore.users (id, first_name, last_name, email, password_hash, role, created_by)
