@@ -7,6 +7,7 @@ using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.Hubs;
 using ClinixCore.Api.RateLimiting;
+using ClinixCore.Api.SystemMetrics;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auditing;
 using ClinixCore.Application.Auth;
@@ -23,6 +24,7 @@ using ClinixCore.Application.Patients;
 using ClinixCore.Application.Prescriptions;
 using ClinixCore.Application.Queue;
 using ClinixCore.Application.Specialties;
+using ClinixCore.Application.SystemMetrics;
 using ClinixCore.Application.TechnicalErrors;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
@@ -173,6 +175,7 @@ try
     builder.Services.AddScoped<ICorridorQueueService, CorridorQueueService>();
     builder.Services.AddScoped<IAuditEventService, AuditEventService>();
     builder.Services.AddScoped<ITechnicalErrorService, TechnicalErrorService>();
+    builder.Services.AddScoped<ISystemMetricsService, SystemMetricsService>();
     builder.Services.AddSingleton<IQueueNotifier, SignalRQueueNotifier>();
 
     var redisConnectionString = ConnectionStringNames.RequireRedis(builder.Configuration);
@@ -236,6 +239,7 @@ try
     app.Services.ApplyPendingMigrations(app.Configuration);
 
     app.UseCorrelationId();
+    app.UseRequestMetrics();
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
 
