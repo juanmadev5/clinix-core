@@ -80,7 +80,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IPatientMedicalBackgroundRepository, PatientMedicalBackgroundRepository>();
         services.AddScoped<IPatientAttachmentRepository, PatientAttachmentRepository>();
         services.AddScoped<ICorridorRepository, CorridorRepository>();
-        services.AddScoped<IConsultorioRepository, ConsultorioRepository>();
+        services.AddScoped<IConsultingRoomRepository, ConsultingRoomRepository>();
         services.AddScoped<IMedicCorridorAssignmentRepository, MedicCorridorAssignmentRepository>();
         services.AddScoped<IAuditEventRepository, AuditEventRepository>();
         services.AddScoped<ITechnicalErrorRepository, TechnicalErrorRepository>();

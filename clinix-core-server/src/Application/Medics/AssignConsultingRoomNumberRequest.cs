@@ -1,3 +1,3 @@
 namespace ClinixCore.Application.Medics;
 
-public sealed record AssignConsultorioNumberRequest(int? ConsultorioNumber);
+public sealed record AssignConsultingRoomNumberRequest(int? ConsultingRoomNumber);

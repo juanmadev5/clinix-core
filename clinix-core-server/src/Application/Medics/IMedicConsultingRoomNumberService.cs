@@ -3,16 +3,16 @@ using ClinixCore.Domain;
 namespace ClinixCore.Application.Medics;
 
 /// <summary>
-/// Assigns or clears a médico's own consultorio number - a plain integer, decoupled from the
-/// display-managed pasillo/consultorio catalog. Permission follows the exact same
+/// Assigns or clears a médico's own consulting room number - a plain integer, decoupled from the
+/// display-managed pasillo/consulting-room catalog. Permission follows the exact same
 /// view/configure split every other médico-scoped configuration resource uses; see
-/// <see cref="MedicConsultorioNumberService"/>.
+/// <see cref="MedicConsultingRoomNumberService"/>.
 /// </summary>
-public interface IMedicConsultorioNumberService
+public interface IMedicConsultingRoomNumberService
 {
-    Task<MedicConsultorioNumberResponse> AssignConsultorioNumberAsync(
+    Task<MedicConsultingRoomNumberResponse> AssignConsultingRoomNumberAsync(
         Guid medicId,
-        AssignConsultorioNumberRequest request,
+        AssignConsultingRoomNumberRequest request,
         Guid actingUserId,
         Role actingUserRole,
         CancellationToken cancellationToken);

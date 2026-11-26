@@ -2,12 +2,12 @@ using FluentValidation;
 
 namespace ClinixCore.Application.Medics;
 
-public sealed class AssignConsultorioNumberRequestValidator : AbstractValidator<AssignConsultorioNumberRequest>
+public sealed class AssignConsultingRoomNumberRequestValidator : AbstractValidator<AssignConsultingRoomNumberRequest>
 {
-    public AssignConsultorioNumberRequestValidator()
+    public AssignConsultingRoomNumberRequestValidator()
     {
-        RuleFor(request => request.ConsultorioNumber)
+        RuleFor(request => request.ConsultingRoomNumber)
             .GreaterThan(0)
-            .When(request => request.ConsultorioNumber.HasValue);
+            .When(request => request.ConsultingRoomNumber.HasValue);
     }
 }

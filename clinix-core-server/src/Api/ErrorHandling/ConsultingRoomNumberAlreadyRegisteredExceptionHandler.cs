@@ -5,16 +5,16 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClinixCore.Api.ErrorHandling;
 
 /// <summary>
-/// Maps a consultorio-number-already-registered conflict to a 409 ProblemDetails response.
+/// Maps a consulting-room-number-already-registered conflict to a 409 ProblemDetails response.
 /// Registered before <see cref="GlobalExceptionHandler"/> so it gets first refusal.
 /// </summary>
-public sealed class ConsultorioNumberAlreadyRegisteredExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
+public sealed class ConsultingRoomNumberAlreadyRegisteredExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
 {
-    internal const string ConsultorioNumberAlreadyRegisteredCode = "CONSULTORIO_NUMBER_ALREADY_REGISTERED";
+    internal const string ConsultingRoomNumberAlreadyRegisteredCode = "CONSULTING_ROOM_NUMBER_ALREADY_REGISTERED";
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not ConsultorioNumberAlreadyRegisteredException)
+        if (exception is not ConsultingRoomNumberAlreadyRegisteredException)
         {
             return false;
         }
@@ -29,7 +29,7 @@ public sealed class ConsultorioNumberAlreadyRegisteredExceptionHandler(IProblemD
             {
                 Status = StatusCodes.Status409Conflict,
                 Title = exception.Message,
-                Extensions = { ["code"] = ConsultorioNumberAlreadyRegisteredCode }
+                Extensions = { ["code"] = ConsultingRoomNumberAlreadyRegisteredCode }
             }
         });
     }

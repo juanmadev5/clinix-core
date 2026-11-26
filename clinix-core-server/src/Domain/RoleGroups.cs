@@ -46,7 +46,7 @@ public static class RoleGroups
 
     /// <summary>
     /// Display, médico, special, and reception - who may read a corridor's live waiting-room
-    /// queue. The data itself (patient name, consultorio, médico) is exactly what a corridor's
+    /// queue. The data itself (patient name, consulting room, médico) is exactly what a corridor's
     /// physical screen already shows a waiting room full of patients, so it isn't restricted by
     /// historia-clínica-style patient-identity rules - it's operational routing data, not clinical
     /// data. SysAdmin/Admin are still excluded, consistent with this project's standing rule that

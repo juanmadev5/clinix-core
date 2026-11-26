@@ -2,9 +2,9 @@ using FluentValidation;
 
 namespace ClinixCore.Application.Corridors;
 
-public sealed class CreateConsultorioRequestValidator : AbstractValidator<CreateConsultorioRequest>
+public sealed class CreateConsultingRoomRequestValidator : AbstractValidator<CreateConsultingRoomRequest>
 {
-    public CreateConsultorioRequestValidator()
+    public CreateConsultingRoomRequestValidator()
     {
         RuleFor(request => request.Number).GreaterThan(0);
     }

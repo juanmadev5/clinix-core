@@ -20,7 +20,7 @@ public sealed class User
         bool isActive = true,
         bool mustChangePassword = false,
         DateTimeOffset? passwordResetAt = null,
-        int? consultorioNumber = null)
+        int? consultingRoomNumber = null)
     {
         Id = id;
         FirstName = firstName;
@@ -32,7 +32,7 @@ public sealed class User
         IsActive = isActive;
         MustChangePassword = mustChangePassword;
         PasswordResetAt = passwordResetAt;
-        ConsultorioNumber = consultorioNumber;
+        ConsultingRoomNumber = consultingRoomNumber;
     }
 
     public Guid Id { get; }
@@ -71,12 +71,12 @@ public sealed class User
 
     /// <summary>
     /// The médico's own room number, assigned by admin (or self-assigned in independent mode)
-    /// independently of the display-managed pasillo/consultorio catalog - a plain integer tag, not
-    /// a reference into that catalog. Null until assigned, and clearable back to null. A médico is
-    /// only eligible for a display pasillo assignment once this is non-null - see
+    /// independently of the display-managed pasillo/consulting-room catalog - a plain integer tag,
+    /// not a reference into that catalog. Null until assigned, and clearable back to null. A
+    /// médico is only eligible for a display pasillo assignment once this is non-null - see
     /// ClinixCore.Domain.MedicCorridorAssignments.IMedicCorridorAssignmentRepository.
     /// </summary>
-    public int? ConsultorioNumber { get; private set; }
+    public int? ConsultingRoomNumber { get; private set; }
 
     /// <summary>
     /// Deactivates this account - e.g. when the person leaves the institution. Never deletes the
@@ -124,8 +124,8 @@ public sealed class User
 
     /// <summary>
     /// Sets or clears this médico's own room number. The caller
-    /// (MedicConsultorioNumberService) enforces the permission rules before this is ever invoked,
-    /// not this method itself.
+    /// (MedicConsultingRoomNumberService) enforces the permission rules before this is ever
+    /// invoked, not this method itself.
     /// </summary>
-    public void AssignConsultorioNumber(int? consultorioNumber) => ConsultorioNumber = consultorioNumber;
+    public void AssignConsultingRoomNumber(int? consultingRoomNumber) => ConsultingRoomNumber = consultingRoomNumber;
 }

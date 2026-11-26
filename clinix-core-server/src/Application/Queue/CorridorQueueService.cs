@@ -74,6 +74,6 @@ public sealed class CorridorQueueService(
             .Select(appointment => new WaitingPatientResponse(appointment.Id, appointment.PatientId, patientNamesById[appointment.PatientId], appointment.StartTime))
             .ToList();
 
-        return new MedicQueueResponse(medic.Id, medic.FirstName, medic.LastName, medic.ConsultorioNumber, currentPatient, waitingQueue);
+        return new MedicQueueResponse(medic.Id, medic.FirstName, medic.LastName, medic.ConsultingRoomNumber, currentPatient, waitingQueue);
     }
 }

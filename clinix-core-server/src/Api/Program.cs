@@ -141,7 +141,7 @@ try
     builder.Services.AddExceptionHandler<PatientMedicalBackgroundEntryAlreadyDeactivatedExceptionHandler>();
     builder.Services.AddExceptionHandler<PatientAttachmentNotFoundExceptionHandler>();
     builder.Services.AddExceptionHandler<CorridorNotFoundExceptionHandler>();
-    builder.Services.AddExceptionHandler<ConsultorioNumberAlreadyRegisteredExceptionHandler>();
+    builder.Services.AddExceptionHandler<ConsultingRoomNumberAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<MedicNotEligibleForCorridorAssignmentExceptionHandler>();
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -168,9 +168,9 @@ try
     builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
     builder.Services.AddScoped<IPatientMedicalBackgroundService, PatientMedicalBackgroundService>();
     builder.Services.AddScoped<IPatientAttachmentService, PatientAttachmentService>();
-    builder.Services.AddScoped<IMedicConsultorioNumberService, MedicConsultorioNumberService>();
+    builder.Services.AddScoped<IMedicConsultingRoomNumberService, MedicConsultingRoomNumberService>();
     builder.Services.AddScoped<ICorridorService, CorridorService>();
-    builder.Services.AddScoped<IConsultorioService, ConsultorioService>();
+    builder.Services.AddScoped<IConsultingRoomService, ConsultingRoomService>();
     builder.Services.AddScoped<IMedicCorridorAssignmentService, MedicCorridorAssignmentService>();
     builder.Services.AddScoped<ICorridorQueueService, CorridorQueueService>();
     builder.Services.AddScoped<IAuditEventService, AuditEventService>();

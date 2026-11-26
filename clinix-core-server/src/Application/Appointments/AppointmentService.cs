@@ -210,7 +210,7 @@ public sealed class AppointmentService(
     /// Resolves the médico's current corridor assignment, médico name, and patient name, then
     /// publishes the real-time announcement - everything the eventual frontend needs for its own
     /// text-to-speech, nothing else. Silently does nothing if the médico isn't currently assigned
-    /// to a corridor (no screen is watching them) or has no consultorio number (nothing to
+    /// to a corridor (no screen is watching them) or has no consulting room number (nothing to
     /// announce) - neither is an error, just nothing to broadcast.
     /// </summary>
     private async Task PublishQueueEventAsync(Appointment appointment, QueueEventType eventType, CancellationToken cancellationToken)
@@ -222,7 +222,7 @@ public sealed class AppointmentService(
         }
 
         var medic = await userRepository.FindByIdAsync(appointment.MedicId, cancellationToken);
-        if (medic?.ConsultorioNumber is not { } consultorioNumber)
+        if (medic?.ConsultingRoomNumber is not { } consultingRoomNumber)
         {
             return;
         }
@@ -234,7 +234,7 @@ public sealed class AppointmentService(
         }
 
         var notification = new QueueNotification(
-            eventType, appointment.Id, medic.Id, $"{medic.FirstName} {medic.LastName}", patient.Id, patient.FullName, consultorioNumber);
+            eventType, appointment.Id, medic.Id, $"{medic.FirstName} {medic.LastName}", patient.Id, patient.FullName, consultingRoomNumber);
 
         await queueNotifier.PublishAsync(assignment.CorridorId, notification, cancellationToken);
     }

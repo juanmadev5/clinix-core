@@ -4,14 +4,14 @@ using ClinixCore.Domain;
 namespace ClinixCore.Application.Corridors;
 
 /// <summary>
-/// Consultorio ("room") creation and listing within a given corridor - `display`-only, enforced
-/// at the controller level. See <see cref="ConsultorioService"/>.
+/// Consulting room ("consultorio") creation and listing within a given corridor - `display`-only,
+/// enforced at the controller level. See <see cref="ConsultingRoomService"/>.
 /// </summary>
-public interface IConsultorioService
+public interface IConsultingRoomService
 {
-    Task<ConsultorioResponse> CreateConsultorioAsync(
-        Guid corridorId, CreateConsultorioRequest request, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken);
+    Task<ConsultingRoomResponse> CreateConsultingRoomAsync(
+        Guid corridorId, CreateConsultingRoomRequest request, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken);
 
-    Task<PagedResponse<ConsultorioResponse>> ListConsultoriosAsync(
+    Task<PagedResponse<ConsultingRoomResponse>> ListConsultingRoomsAsync(
         Guid corridorId, int page, int pageSize, CancellationToken cancellationToken);
 }

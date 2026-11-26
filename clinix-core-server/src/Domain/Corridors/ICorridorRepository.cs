@@ -9,7 +9,8 @@ public interface ICorridorRepository
 
     /// <summary>
     /// Finds a corridor by id, or null if none exists. Backs resolving a corridor-scoped path
-    /// parameter (consultorio creation/listing, médico-corridor assignment) to an actual record.
+    /// parameter (consulting-room creation/listing, médico-corridor assignment) to an actual
+    /// record.
     /// </summary>
     Task<Corridor?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 

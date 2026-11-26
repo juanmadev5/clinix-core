@@ -11,11 +11,11 @@ using Testcontainers.PostgreSql;
 namespace ClinixCore.Infrastructure.Tests.Corridors;
 
 /// <summary>
-/// Exercises <see cref="ConsultorioRepository"/> against a real, ephemeral Postgres container -
+/// Exercises <see cref="ConsultingRoomRepository"/> against a real, ephemeral Postgres container -
 /// the concurrent-duplicate-number race it guards against only reproduces against the actual
 /// institution-wide unique index, not against any in-memory substitute.
 /// </summary>
-public sealed class ConsultorioRepositoryTests : IAsyncLifetime
+public sealed class ConsultingRoomRepositoryTests : IAsyncLifetime
 {
     // Matches the postgres:16-alpine image this project's real shared dev Postgres runs on - the
     // parameterless PostgreSqlBuilder() ctor is obsolete.
@@ -40,11 +40,11 @@ public sealed class ConsultorioRepositoryTests : IAsyncLifetime
     public async Task DisposeAsync() => await _postgresContainer.DisposeAsync();
 
     [Fact]
-    public async Task Given_TwoConsultoriosInDifferentCorridorsRaceToRegisterTheSameNumber_When_TheSecondAddAsyncSaves_Then_ThrowsConsultorioNumberAlreadyRegisteredExceptionInsteadOfDbUpdateException()
+    public async Task Given_TwoConsultingRoomsInDifferentCorridorsRaceToRegisterTheSameNumber_When_TheSecondAddAsyncSaves_Then_ThrowsConsultingRoomNumberAlreadyRegisteredExceptionInsteadOfDbUpdateException()
     {
-        // Given - both already passed ConsultorioService's own pre-check in their own request, so
-        // the institution-wide unique index on "number" is the only thing left to stop the second
-        // one, even though the two consultorios belong to different corridors.
+        // Given - both already passed ConsultingRoomService's own pre-check in their own request,
+        // so the institution-wide unique index on "number" is the only thing left to stop the
+        // second one, even though the two consulting rooms belong to different corridors.
         var creatingUser = new User(Guid.NewGuid(), "Dan", "Display", "display@example.com", "hash", Role.Display, createdBy: null);
         await CreateUserRepository().AddAsync(creatingUser, CancellationToken.None);
 
@@ -53,19 +53,19 @@ public sealed class ConsultorioRepositoryTests : IAsyncLifetime
         await CreateCorridorRepository().AddAsync(firstCorridor, CancellationToken.None);
         await CreateCorridorRepository().AddAsync(secondCorridor, CancellationToken.None);
 
-        var firstConsultorio = new Consultorio(Guid.NewGuid(), firstCorridor.Id, 5, creatingUser.Id, DateTimeOffset.UtcNow);
-        var secondConsultorio = new Consultorio(Guid.NewGuid(), secondCorridor.Id, 5, creatingUser.Id, DateTimeOffset.UtcNow);
+        var firstConsultingRoom = new ConsultingRoom(Guid.NewGuid(), firstCorridor.Id, 5, creatingUser.Id, DateTimeOffset.UtcNow);
+        var secondConsultingRoom = new ConsultingRoom(Guid.NewGuid(), secondCorridor.Id, 5, creatingUser.Id, DateTimeOffset.UtcNow);
 
-        await CreateConsultorioRepository().AddAsync(firstConsultorio, CancellationToken.None);
+        await CreateConsultingRoomRepository().AddAsync(firstConsultingRoom, CancellationToken.None);
 
         // When
-        var act = () => CreateConsultorioRepository().AddAsync(secondConsultorio, CancellationToken.None);
+        var act = () => CreateConsultingRoomRepository().AddAsync(secondConsultingRoom, CancellationToken.None);
 
         // Then
-        await Assert.ThrowsAsync<ConsultorioNumberAlreadyRegisteredException>(act);
+        await Assert.ThrowsAsync<ConsultingRoomNumberAlreadyRegisteredException>(act);
     }
 
-    private ConsultorioRepository CreateConsultorioRepository() => new(CreateDbContext());
+    private ConsultingRoomRepository CreateConsultingRoomRepository() => new(CreateDbContext());
 
     private CorridorRepository CreateCorridorRepository() => new(CreateDbContext());
 

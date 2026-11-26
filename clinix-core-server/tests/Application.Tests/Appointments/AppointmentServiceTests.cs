@@ -605,7 +605,7 @@ public sealed class AppointmentServiceTests
             .ReturnsAsync(new MedicCorridorAssignment(Guid.NewGuid(), medicId, corridorId, Guid.NewGuid(), DateTimeOffset.UtcNow));
         _userRepositoryMock
             .Setup(repository => repository.FindByIdAsync(medicId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new User(medicId, "Mark", "Medic", "mark@example.com", "hash", Role.Medic, createdBy: null, consultorioNumber: 7));
+            .ReturnsAsync(new User(medicId, "Mark", "Medic", "mark@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 7));
         _patientRepositoryMock
             .Setup(repository => repository.FindByIdAsync(patientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ExistingPatient(patientId));
@@ -631,7 +631,7 @@ public sealed class AppointmentServiceTests
                     && notification.MedicId == medicId
                     && notification.MedicFullName == "Mark Medic"
                     && notification.PatientId == patientId
-                    && notification.ConsultorioNumber == 7),
+                    && notification.ConsultingRoomNumber == 7),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

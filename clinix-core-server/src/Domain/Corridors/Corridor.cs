@@ -3,7 +3,7 @@ namespace ClinixCore.Domain.Corridors;
 /// <summary>
 /// A physical corridor ("pasillo") of the institution's waiting-room signage, registered by
 /// `display`. Holds no real-time queue state itself - just the catalog entry a
-/// <see cref="Consultorio"/> and, separately, a médico assignment reference by id.
+/// <see cref="ConsultingRoom"/> and, separately, a médico assignment reference by id.
 /// </summary>
 public sealed class Corridor
 {

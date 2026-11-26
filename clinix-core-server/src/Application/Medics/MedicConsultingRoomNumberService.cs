@@ -5,14 +5,14 @@ using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Medics;
 
-public sealed class MedicConsultorioNumberService(
+public sealed class MedicConsultingRoomNumberService(
     IUserRepository userRepository,
     IMedicAccessGuard medicAccessGuard,
-    IAuditLogger auditLogger) : IMedicConsultorioNumberService
+    IAuditLogger auditLogger) : IMedicConsultingRoomNumberService
 {
-    public async Task<MedicConsultorioNumberResponse> AssignConsultorioNumberAsync(
+    public async Task<MedicConsultingRoomNumberResponse> AssignConsultingRoomNumberAsync(
         Guid medicId,
-        AssignConsultorioNumberRequest request,
+        AssignConsultingRoomNumberRequest request,
         Guid actingUserId,
         Role actingUserRole,
         CancellationToken cancellationToken)
@@ -25,12 +25,12 @@ public sealed class MedicConsultorioNumberService(
         var medic = await userRepository.FindByIdAsync(medicId, cancellationToken)
             ?? throw new MedicNotFoundException();
 
-        medic.AssignConsultorioNumber(request.ConsultorioNumber);
+        medic.AssignConsultingRoomNumber(request.ConsultingRoomNumber);
         await userRepository.UpdateAsync(medic, cancellationToken);
 
         auditLogger.LogAction(new AuditEvent(
-            AuditActions.MedicConsultorioNumberAssigned, actingUserId, actingUserRole, medic.Id, AuditTargetTypes.Medic));
+            AuditActions.MedicConsultingRoomNumberAssigned, actingUserId, actingUserRole, medic.Id, AuditTargetTypes.Medic));
 
-        return new MedicConsultorioNumberResponse(medic.Id, medic.ConsultorioNumber);
+        return new MedicConsultingRoomNumberResponse(medic.Id, medic.ConsultingRoomNumber);
     }
 }

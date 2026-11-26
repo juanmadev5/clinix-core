@@ -19,7 +19,7 @@ namespace ClinixCore.Api.Controllers;
 public sealed class CorridorQueueController(ICorridorQueueService corridorQueueService) : ControllerBase
 {
     /// <summary>
-    /// Returns the corridor's current state: every assigned médico's consultorio number, who
+    /// Returns the corridor's current state: every assigned médico's consulting room number, who
     /// they're currently attending (if anyone), and their remaining waiting queue in turno order.
     /// </summary>
     [HttpGet]

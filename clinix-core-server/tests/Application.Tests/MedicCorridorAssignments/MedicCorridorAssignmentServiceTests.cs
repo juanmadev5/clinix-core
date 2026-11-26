@@ -65,16 +65,16 @@ public sealed class MedicCorridorAssignmentServiceTests
     }
 
     [Fact]
-    public async Task Given_MedicHasNoConsultorioNumberAssigned_When_AssignMedicAsync_Then_ThrowsMedicNotEligibleForCorridorAssignmentException()
+    public async Task Given_MedicHasNoConsultingRoomNumberAssigned_When_AssignMedicAsync_Then_ThrowsMedicNotEligibleForCorridorAssignmentException()
     {
         // Given
         var corridor = Corridor();
         _corridorRepositoryMock.Setup(repository => repository.FindByIdAsync(corridor.Id, It.IsAny<CancellationToken>())).ReturnsAsync(corridor);
-        var medicWithoutConsultorioNumber = new User(Guid.NewGuid(), "Mia", "Medic", "medic@example.com", "hash", Role.Medic, createdBy: null);
+        var medicWithoutConsultingRoomNumber = new User(Guid.NewGuid(), "Mia", "Medic", "medic@example.com", "hash", Role.Medic, createdBy: null);
         _userRepositoryMock
-            .Setup(repository => repository.FindByIdAsync(medicWithoutConsultorioNumber.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(medicWithoutConsultorioNumber);
-        var request = new CreateMedicCorridorAssignmentRequest(medicWithoutConsultorioNumber.Id);
+            .Setup(repository => repository.FindByIdAsync(medicWithoutConsultingRoomNumber.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(medicWithoutConsultingRoomNumber);
+        var request = new CreateMedicCorridorAssignmentRequest(medicWithoutConsultingRoomNumber.Id);
 
         // When
         var act = () => _sut.AssignMedicAsync(corridor.Id, request, Guid.NewGuid(), Role.Display, CancellationToken.None);
@@ -92,7 +92,7 @@ public sealed class MedicCorridorAssignmentServiceTests
         var corridor = Corridor();
         _corridorRepositoryMock.Setup(repository => repository.FindByIdAsync(corridor.Id, It.IsAny<CancellationToken>())).ReturnsAsync(corridor);
         var eligibleMedic = new User(
-            Guid.NewGuid(), "Mia", "Medic", "medic@example.com", "hash", Role.Medic, createdBy: null, consultorioNumber: 7);
+            Guid.NewGuid(), "Mia", "Medic", "medic@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 7);
         _userRepositoryMock
             .Setup(repository => repository.FindByIdAsync(eligibleMedic.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(eligibleMedic);

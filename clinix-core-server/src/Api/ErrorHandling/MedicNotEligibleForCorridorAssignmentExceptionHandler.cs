@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClinixCore.Api.ErrorHandling;
 
 /// <summary>
-/// Maps a médico-corridor-assignment request whose médico has no consultorio number assigned yet
-/// to a 400 ProblemDetails response. Registered before <see cref="GlobalExceptionHandler"/> so it
-/// gets first refusal.
+/// Maps a médico-corridor-assignment request whose médico has no consulting room number assigned
+/// yet to a 400 ProblemDetails response. Registered before <see cref="GlobalExceptionHandler"/>
+/// so it gets first refusal.
 /// </summary>
 public sealed class MedicNotEligibleForCorridorAssignmentExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
 {

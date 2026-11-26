@@ -5,43 +5,43 @@ using ClinixCore.Domain.Corridors;
 
 namespace ClinixCore.Application.Corridors;
 
-public sealed class ConsultorioService(
-    IConsultorioRepository consultorioRepository,
+public sealed class ConsultingRoomService(
+    IConsultingRoomRepository consultingRoomRepository,
     ICorridorRepository corridorRepository,
-    IAuditLogger auditLogger) : IConsultorioService
+    IAuditLogger auditLogger) : IConsultingRoomService
 {
-    public async Task<ConsultorioResponse> CreateConsultorioAsync(
-        Guid corridorId, CreateConsultorioRequest request, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
+    public async Task<ConsultingRoomResponse> CreateConsultingRoomAsync(
+        Guid corridorId, CreateConsultingRoomRequest request, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
     {
         await EnsureCorridorExistsAsync(corridorId, cancellationToken);
 
-        var alreadyRegistered = await consultorioRepository.ExistsByNumberAsync(request.Number, cancellationToken);
+        var alreadyRegistered = await consultingRoomRepository.ExistsByNumberAsync(request.Number, cancellationToken);
         if (alreadyRegistered)
         {
-            throw new ConsultorioNumberAlreadyRegisteredException();
+            throw new ConsultingRoomNumberAlreadyRegisteredException();
         }
 
-        var newConsultorio = new Consultorio(Guid.NewGuid(), corridorId, request.Number, actingUserId, DateTimeOffset.UtcNow);
-        await consultorioRepository.AddAsync(newConsultorio, cancellationToken);
+        var newConsultingRoom = new ConsultingRoom(Guid.NewGuid(), corridorId, request.Number, actingUserId, DateTimeOffset.UtcNow);
+        await consultingRoomRepository.AddAsync(newConsultingRoom, cancellationToken);
 
         auditLogger.LogAction(new AuditEvent(
-            AuditActions.ConsultorioCreated, actingUserId, actingUserRole, newConsultorio.Id, AuditTargetTypes.Consultorio));
+            AuditActions.ConsultingRoomCreated, actingUserId, actingUserRole, newConsultingRoom.Id, AuditTargetTypes.ConsultingRoom));
 
-        return ToResponse(newConsultorio);
+        return ToResponse(newConsultingRoom);
     }
 
-    public async Task<PagedResponse<ConsultorioResponse>> ListConsultoriosAsync(
+    public async Task<PagedResponse<ConsultingRoomResponse>> ListConsultingRoomsAsync(
         Guid corridorId, int page, int pageSize, CancellationToken cancellationToken)
     {
         var safePage = Math.Max(page, 1);
         var safePageSize = Math.Clamp(pageSize, 1, PaginationDefaults.MaxPageSize);
 
-        var consultorios = await consultorioRepository.ListByCorridorAsync(corridorId, safePage, safePageSize, cancellationToken);
-        var totalCount = await consultorioRepository.CountByCorridorAsync(corridorId, cancellationToken);
+        var consultingRooms = await consultingRoomRepository.ListByCorridorAsync(corridorId, safePage, safePageSize, cancellationToken);
+        var totalCount = await consultingRoomRepository.CountByCorridorAsync(corridorId, cancellationToken);
 
-        var items = consultorios.Select(ToResponse).ToList();
+        var items = consultingRooms.Select(ToResponse).ToList();
 
-        return new PagedResponse<ConsultorioResponse>(items, safePage, safePageSize, totalCount);
+        return new PagedResponse<ConsultingRoomResponse>(items, safePage, safePageSize, totalCount);
     }
 
     private async Task EnsureCorridorExistsAsync(Guid corridorId, CancellationToken cancellationToken)
@@ -53,6 +53,6 @@ public sealed class ConsultorioService(
         }
     }
 
-    private static ConsultorioResponse ToResponse(Consultorio consultorio) =>
-        new(consultorio.Id, consultorio.CorridorId, consultorio.Number);
+    private static ConsultingRoomResponse ToResponse(ConsultingRoom consultingRoom) =>
+        new(consultingRoom.Id, consultingRoom.CorridorId, consultingRoom.Number);
 }

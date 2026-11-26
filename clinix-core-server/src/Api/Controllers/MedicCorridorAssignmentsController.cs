@@ -10,8 +10,8 @@ namespace ClinixCore.Api.Controllers;
 
 /// <summary>
 /// Médico↔pasillo assignment - `display` is the only role that may ever perform this assignment.
-/// A médico is only eligible once admin has assigned them a non-null consultorio number (see
-/// <see cref="ClinixCore.Application.Medics.IMedicConsultorioNumberService"/>); see
+/// A médico is only eligible once admin has assigned them a non-null consulting room number (see
+/// <see cref="ClinixCore.Application.Medics.IMedicConsultingRoomNumberService"/>); see
 /// <see cref="IMedicCorridorAssignmentService"/> for the exact eligibility check.
 /// </summary>
 [ApiController]

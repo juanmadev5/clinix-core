@@ -29,7 +29,7 @@ public sealed class MedicCorridorAssignmentService(
             throw new MedicNotFoundException();
         }
 
-        if (medic.ConsultorioNumber is null)
+        if (medic.ConsultingRoomNumber is null)
         {
             throw new MedicNotEligibleForCorridorAssignmentException();
         }

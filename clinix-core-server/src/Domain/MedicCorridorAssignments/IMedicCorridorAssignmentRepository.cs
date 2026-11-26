@@ -35,8 +35,8 @@ public interface IMedicCorridorAssignmentRepository
     /// <summary>
     /// Returns every médico currently assigned to a given corridor, unpaginated - unlike
     /// <see cref="ListByCorridorAsync"/>'s own paginated REST listing, the live waiting-room queue
-    /// view always needs the complete, real set a physical corridor's handful of consultorios is
-    /// naturally bounded to, never a partial page of it.
+    /// view always needs the complete, real set a physical corridor's handful of consulting rooms
+    /// is naturally bounded to, never a partial page of it.
     /// </summary>
     Task<IReadOnlyList<MedicCorridorAssignment>> ListAllByCorridorAsync(Guid corridorId, CancellationToken cancellationToken);
 }

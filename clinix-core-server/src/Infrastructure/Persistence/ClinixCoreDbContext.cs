@@ -47,7 +47,7 @@ public sealed class ClinixCoreDbContext : DbContext
 
     public DbSet<Corridor> Corridors => Set<Corridor>();
 
-    public DbSet<Consultorio> Consultorios => Set<Consultorio>();
+    public DbSet<ConsultingRoom> ConsultingRooms => Set<ConsultingRoom>();
 
     public DbSet<MedicCorridorAssignment> MedicCorridorAssignments => Set<MedicCorridorAssignment>();
 

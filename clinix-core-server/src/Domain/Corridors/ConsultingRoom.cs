@@ -1,15 +1,15 @@
 namespace ClinixCore.Domain.Corridors;
 
 /// <summary>
-/// A physical consultation room ("consultorio") belonging to a <see cref="Corridor"/>, registered
+/// A physical consulting room ("consultorio") belonging to a <see cref="Corridor"/>, registered
 /// by `display`. <see cref="Number"/> is unique across the whole institution, not just within its
 /// own corridor - two corridors can never contain a room with the same physical number. Unrelated
-/// to a médico's own <see cref="Users.User.ConsultorioNumber"/>, which admin assigns independently
-/// of this catalog.
+/// to a médico's own <see cref="Users.User.ConsultingRoomNumber"/>, which admin assigns
+/// independently of this catalog.
 /// </summary>
-public sealed class Consultorio
+public sealed class ConsultingRoom
 {
-    public Consultorio(Guid id, Guid corridorId, int number, Guid createdBy, DateTimeOffset createdAt)
+    public ConsultingRoom(Guid id, Guid corridorId, int number, Guid createdBy, DateTimeOffset createdAt)
     {
         Id = id;
         CorridorId = corridorId;

@@ -1,3 +1,3 @@
 namespace ClinixCore.Application.Corridors;
 
-public sealed record CreateConsultorioRequest(int Number);
+public sealed record CreateConsultingRoomRequest(int Number);
