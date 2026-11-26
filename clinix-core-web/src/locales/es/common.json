@@ -1,0 +1,41 @@
+{
+  "app": {
+    "name": "ClinixCore"
+  },
+  "auth": {
+    "login": {
+      "title": "Iniciar sesión",
+      "subtitle": "Ingresá con tu cuenta para continuar.",
+      "emailLabel": "Correo electrónico",
+      "passwordLabel": "Contraseña",
+      "submit": "Iniciar sesión",
+      "submitting": "Iniciando sesión...",
+      "errors": {
+        "emailRequired": "El correo electrónico es obligatorio.",
+        "emailInvalid": "Ingresá un correo electrónico válido.",
+        "passwordRequired": "La contraseña es obligatoria.",
+        "passwordTooLong": "La contraseña no puede superar los 72 caracteres.",
+        "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    },
+    "logout": "Cerrar sesión"
+  },
+  "home": {
+    "placeholderTitle": "Bienvenido/a a ClinixCore",
+    "placeholderMessage": "Esta es el área autenticada de la aplicación."
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "message": "La página que buscás no existe o fue movida.",
+    "backHome": "Volver al inicio"
+  },
+  "errors": {
+    "notAuthorized": "No tenés permiso para acceder a esta sección.",
+    "boundary": {
+      "title": "Algo salió mal",
+      "message": "Ocurrió un error inesperado. Intentá recargar la página."
+    }
+  }
+}

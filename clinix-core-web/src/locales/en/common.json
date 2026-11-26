@@ -1,0 +1,41 @@
+{
+  "app": {
+    "name": "ClinixCore"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "subtitle": "Sign in with your account to continue.",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "submit": "Log in",
+      "submitting": "Logging in...",
+      "errors": {
+        "emailRequired": "Email is required.",
+        "emailInvalid": "Enter a valid email address.",
+        "passwordRequired": "Password is required.",
+        "passwordTooLong": "Password must be at most 72 characters long.",
+        "invalidCredentials": "Incorrect email or password.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "logout": "Log out"
+  },
+  "home": {
+    "placeholderTitle": "Welcome to ClinixCore",
+    "placeholderMessage": "This is the authenticated area of the application."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "The page you're looking for doesn't exist or was moved.",
+    "backHome": "Back to home"
+  },
+  "errors": {
+    "notAuthorized": "You don't have permission to access this section.",
+    "boundary": {
+      "title": "Something went wrong",
+      "message": "An unexpected error occurred. Try reloading the page."
+    }
+  }
+}

@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+:root {
+  /*
+   * Semantic color tokens - the single source of truth for this app's palette, kept as plain
+   * CSS custom properties so a future theme (dark mode, white-label) only ever has to override
+   * these, never the Tailwind registration below or any utility class in markup.
+   *
+   * Calm, trustworthy palette for a healthcare app: a desaturated teal for primary actions, a
+   * slate blue for secondary ones, a soft violet accent for non-critical highlights, and
+   * standard green/amber/red for success/warning/danger status.
+   */
+  --clinix-color-primary: #0f6e76;
+  --clinix-color-secondary: #3e5c76;
+  --clinix-color-accent: #7c6fef;
+  --clinix-color-success: #1f9d55;
+  --clinix-color-warning: #d97706;
+  --clinix-color-danger: #dc2626;
+  --clinix-color-background: #f5f8f8;
+  --clinix-color-surface: #ffffff;
+  --clinix-color-text: #1f2933;
+  --clinix-color-text-muted: #6b7280;
+  --clinix-color-border: #e2e8f0;
+}
+
+@theme {
+  --color-primary: var(--clinix-color-primary);
+  --color-secondary: var(--clinix-color-secondary);
+  --color-accent: var(--clinix-color-accent);
+  --color-success: var(--clinix-color-success);
+  --color-warning: var(--clinix-color-warning);
+  --color-danger: var(--clinix-color-danger);
+  --color-background: var(--clinix-color-background);
+  --color-surface: var(--clinix-color-surface);
+  --color-text: var(--clinix-color-text);
+  --color-text-muted: var(--clinix-color-text-muted);
+  --color-border: var(--clinix-color-border);
+}
+
+body {
+  @apply bg-background text-text antialiased;
+}
+
+#root {
+  min-height: 100svh;
+}
