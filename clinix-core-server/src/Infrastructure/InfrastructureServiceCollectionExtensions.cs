@@ -34,6 +34,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StackExchange.Redis;
 
 namespace ClinixCore.Infrastructure;
 
@@ -59,6 +60,11 @@ public static class InfrastructureServiceCollectionExtensions
             options.Configuration = redisConnectionString;
             options.InstanceName = RedisInstanceName;
         });
+
+        // A second, direct connection to the same Redis instance alongside AddStackExchangeRedisCache
+        // above - IDistributedCache's own key/value API has no atomic "check-and-increment" operation,
+        // which the Redis-backed rate limiter (Api/RateLimiting) needs via a Lua script.
+        services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnectionString));
 
         services.AddHealthChecks()
             .AddNpgSql(postgresConnectionString)

@@ -19,6 +19,10 @@
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="10.0.15" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.15" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Already pulled in transitively by Microsoft.Extensions.Caching.StackExchangeRedis above -
+         pinned explicitly here because IConnectionMultiplexer is now also used directly (the
+         rate limiter's Redis-backed counter, see the Api project's RateLimiting folder). -->
+    <PackageReference Include="StackExchange.Redis" Version="2.7.27" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
   </ItemGroup>
 
