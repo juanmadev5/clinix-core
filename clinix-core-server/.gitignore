@@ -2,6 +2,9 @@
 [Bb]in/
 [Oo]bj/
 
+# Serilog rolling file sink output (local disk logs, never committed)
+logs/
+
 # User-specific files
 *.user
 *.suo

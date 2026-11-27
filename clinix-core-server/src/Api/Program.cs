@@ -6,8 +6,8 @@ using ClinixCore.Api.Authorization;
 using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.Hubs;
+using ClinixCore.Api.Observability;
 using ClinixCore.Api.RateLimiting;
-using ClinixCore.Api.SystemMetrics;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auditing;
 using ClinixCore.Application.Auth;
@@ -24,8 +24,6 @@ using ClinixCore.Application.Patients;
 using ClinixCore.Application.Prescriptions;
 using ClinixCore.Application.Queue;
 using ClinixCore.Application.Specialties;
-using ClinixCore.Application.SystemMetrics;
-using ClinixCore.Application.TechnicalErrors;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.ConsultationNotes;
@@ -48,6 +46,7 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
+using Serilog.Sinks.Grafana.Loki;
 
 // A manually-run CLI mode, not part of the running app: prints a BCrypt hash (work factor 12,
 // via the same BCryptPasswordHasher login verifies against) for the operator-run SQL INSERT that
@@ -72,17 +71,41 @@ const string ConsoleOutputTemplate =
 // visible.
 const string HostingDiagnosticsCategory = "Microsoft.AspNetCore.Hosting.Diagnostics";
 
+// Retained alongside Loki (the queryable, aggregated sink) specifically so logs still exist on
+// disk if the Grafana stack is ever down or not yet deployed in an environment - 14 days is enough
+// to debug a recent incident without the log directory growing unbounded.
+const string LogsDirectoryName = "logs";
+const int LogFileRetainedDayCount = 14;
+const string LokiApplicationLabel = "clinix-core-server";
+
+// A bootstrap logger, replaced below by the fully-configured one once configuration/DI are
+// available - see Serilog.AspNetCore's two-stage initialization. Still useful standalone: it's
+// what reports a fatal startup exception thrown before that replacement ever runs.
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override(HostingDiagnosticsCategory, LogEventLevel.Warning)
     .Enrich.FromLogContext()
     .WriteTo.Console(outputTemplate: ConsoleOutputTemplate)
-    .CreateLogger();
+    .CreateBootstrapLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Services.AddSerilog();
+    var observabilityOptions = builder.Configuration.GetSection(ObservabilityOptions.SectionName).Get<ObservabilityOptions>()
+        ?? throw new InvalidOperationException($"Missing '{ObservabilityOptions.SectionName}' configuration section.");
+
+    builder.Services.AddSerilog((_, loggerConfiguration) => loggerConfiguration
+        .MinimumLevel.Override(HostingDiagnosticsCategory, LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(outputTemplate: ConsoleOutputTemplate)
+        .WriteTo.File(
+            Path.Combine(LogsDirectoryName, "clinixcore-.log"),
+            outputTemplate: ConsoleOutputTemplate,
+            rollingInterval: RollingInterval.Day,
+            retainedFileCountLimit: LogFileRetainedDayCount)
+        .WriteTo.GrafanaLoki(
+            observabilityOptions.LokiUrl,
+            labels: [new LokiLabel { Key = "app", Value = LokiApplicationLabel }]));
 
     builder.Services.AddControllers(options => options.Filters.Add<AccountStatusAuthorizationFilter>())
         .AddJsonOptions(options =>
@@ -174,9 +197,8 @@ try
     builder.Services.AddScoped<IMedicCorridorAssignmentService, MedicCorridorAssignmentService>();
     builder.Services.AddScoped<ICorridorQueueService, CorridorQueueService>();
     builder.Services.AddScoped<IAuditEventService, AuditEventService>();
-    builder.Services.AddScoped<ITechnicalErrorService, TechnicalErrorService>();
-    builder.Services.AddScoped<ISystemMetricsService, SystemMetricsService>();
     builder.Services.AddSingleton<IQueueNotifier, SignalRQueueNotifier>();
+    builder.Services.AddObservabilityMetrics(LokiApplicationLabel);
 
     var redisConnectionString = ConnectionStringNames.RequireRedis(builder.Configuration);
     builder.Services.AddSignalR()
@@ -239,7 +261,6 @@ try
     app.Services.ApplyPendingMigrations(app.Configuration);
 
     app.UseCorrelationId();
-    app.UseRequestMetrics();
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
 
@@ -261,7 +282,12 @@ try
 
     app.MapControllers();
     app.MapHub<CorridorQueueHub>(CorridorQueueHub.Route);
-    app.MapHealthChecks("/health").AllowAnonymous();
+    app.MapHealthChecks("/health").AllowAnonymous().DisableHttpMetrics();
+    // Scraped directly by Prometheus, not a browser/authenticated client - no [Authorize]/token on
+    // this endpoint is the documented, standard posture for a Prometheus scrape target.
+    // DisableHttpMetrics() keeps the scrape's own request out of the HTTP-duration metric it serves,
+    // since otherwise every scrape would show up as a data point about itself.
+    app.MapPrometheusScrapingEndpoint().AllowAnonymous().DisableHttpMetrics();
 
     app.Run();
 }

@@ -1,0 +1,36 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: clinixcore-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    # Docker Desktop's host.docker.internal (used by prometheus.yml's scrape target) only resolves
+    # automatically on Docker Desktop (Windows/Mac); this extra_hosts entry is what makes it resolve
+    # on Linux too, where it's otherwise a Docker-Desktop-only convenience.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  loki:
+    image: grafana/loki:3.6.22
+    container_name: clinixcore-loki
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml:ro
+    command: -config.file=/etc/loki/local-config.yaml
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    container_name: clinixcore-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+      - loki

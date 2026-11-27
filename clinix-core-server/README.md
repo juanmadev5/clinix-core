@@ -16,6 +16,7 @@ dotnet run --project src/Api/ClinixCore.Api.csproj
 - OpenAPI document: `GET /openapi/v1.json` (Development only).
 - Interactive API reference (Scalar): `GET /scalar/v1` (Development only).
 - Liveness/readiness: `GET /health` — reports Postgres and Redis connectivity. Public, unauthenticated, no infrastructure detail.
+- Prometheus metrics: `GET /metrics` — see "Observability and logs" below.
 
 ## Commands
 
@@ -273,18 +274,19 @@ AWS credentials are never configured by this project directly - `S3AttachmentSto
 
 ### Observability and logs (`sys_admin` panel, `docs/PROJECT.md` §6)
 
-The last functional slice of §6: `sys_admin`'s dedicated observability panel, built on top of the `ClinixCore.Domain.Auditing.IAuditLogger` every business service already calls (login, user lifecycle, specialty/schedule/patient changes, appointment lifecycle, queue events, etc.) and on every unhandled exception `ClinixCore.Api.ErrorHandling.GlobalExceptionHandler` catches. Neither endpoint below ever exposes clinical patient data - `AuditEvent`'s own fixed shape (`Guid`/`Role`/short string identifiers only) makes that structurally impossible, and a technical error only ever carries an exception type/message/request path, never a request body.
+§6's business-action audit trail is a persisted Postgres feature, built on top of the `ClinixCore.Domain.Auditing.IAuditLogger` every business service already calls (login, user lifecycle, specialty/schedule/patient changes, appointment lifecycle, queue events, etc.). System metrics and application/error logs, by contrast, move through the Grafana/Prometheus/Loki stack described below, project-owner-confirmed - neither is persisted in this project's own Postgres schema anymore.
 
-- **Persisted audit trail**: `ClinixCore.Infrastructure.Auditing.PersistingAuditLogger` is now the `IAuditLogger` registered for DI - it fans out to both the existing console sink (`SerilogAuditLogger`, unchanged) and a Postgres write into the new `audit_events` table (`ClinixCore.Domain.Auditing.StoredAuditEvent`/`IAuditEventRepository`). Every one of this project's existing `LogAction` call sites keeps working unchanged. The Postgres write is best-effort and detached from the caller: `LogAction` stays synchronous and never blocks on it, and a write failure there is only ever logged as a warning, never thrown - the business action it's recording has already succeeded by the time this runs.
-- **Technical errors**: `GlobalExceptionHandler` now also persists a `technical_errors` row (`ClinixCore.Domain.TechnicalErrors.TechnicalError`/`ITechnicalErrorRepository`) for every exception it catches - exception type, message, request method/path, and the request's own `X-Correlation-Id`. The message is passed through `ClinixCore.Domain.TechnicalErrors.TechnicalErrorMessageSanitizer` first, which redacts connection-string-style credential key/value pairs (`Password=...`, `Pwd=...`, `Secret=...`, `Access-Key=...`, etc.) and `Bearer ...` tokens, in case a rare infra-level exception's own message happens to embed one - it is not a general-purpose secret scrubber. Kept as its own table rather than reusing `audit_events`, since the data shape is genuinely different (a technical failure, not a business action). Fire-and-forget, same as the audit write above: `TryHandleAsync` never awaits the Postgres write, so a slow or unreachable database never delays the caller's actual RFC 7807 `ProblemDetails` response, and a failure to persist this diagnostics row is only ever logged as a warning, never thrown.
+- **Persisted audit trail**: `ClinixCore.Infrastructure.Auditing.PersistingAuditLogger` is the `IAuditLogger` registered for DI - it fans out to both the console/file/Loki sinks below (`SerilogAuditLogger`) and a Postgres write into the `audit_events` table (`ClinixCore.Domain.Auditing.StoredAuditEvent`/`IAuditEventRepository`). The Postgres write is best-effort and detached from the caller: `LogAction` stays synchronous and never blocks on it, and a write failure there is only ever logged as a warning, never thrown - the business action it's recording has already succeeded by the time this runs. Never exposes clinical patient data - `AuditEvent`'s own fixed shape (`Guid`/`Role`/short string identifiers only) makes that structurally impossible.
 - `GET /api/v1/sys-admin/audit-events` — `[Authorize(Roles = "SysAdmin")]` only. Paginated, most recently occurred first. Filterable by `action` (prefix match - e.g. `action=auth.` returns every auth-related event, not just an exact one), `actor_id`, and a `from`/`to` date range (both `DateTimeOffset`). Each item shaped `{"id": "...", "action": "...", "actor_id": "..." | null, "actor_role": "..." | null, "target_id": "..." | null, "target_type": "..." | null, "occurred_at": "..."}`.
-- `GET /api/v1/sys-admin/technical-errors` — same `SysAdmin`-only gate. Paginated, most recently occurred first, filterable by a `from`/`to` date range. Each item shaped `{"id": "...", "exception_type": "...", "message": "...", "request_path": "...", "request_method": "...", "correlation_id": "..." | null, "occurred_at": "..."}`.
 
-A further, project-owner-confirmed addition on top of §6's literal wording: system load/performance metrics (CPU, memory, request throughput/latency), distinct from the persisted audit trail/technical errors above - a **live snapshot**, computed fresh on every call, nothing persisted (no table, no history). Built entirely from .NET's own `System.Diagnostics.Process`/`GC` APIs - no new dependency, no APM tool.
+**System metrics (Prometheus)**: `ClinixCore.Api.Observability.ObservabilityServiceCollectionExtensions.AddObservabilityMetrics` wires up the OpenTelemetry .NET SDK's metrics pipeline - ASP.NET Core's own built-in HTTP request metrics (`OpenTelemetry.Instrumentation.AspNetCore`), process CPU/memory/thread metrics (`OpenTelemetry.Instrumentation.Process`), and .NET runtime GC/thread-pool metrics (`OpenTelemetry.Instrumentation.Runtime`) - exported via `OpenTelemetry.Exporter.Prometheus.AspNetCore`.
 
-- **CPU sampling**: `ClinixCore.Application.SystemMetrics.SystemMetricsService` takes two `Process.TotalProcessorTime` readings 200ms apart and feeds the delta, together with the elapsed wall-clock time and `Environment.ProcessorCount`, to `ClinixCore.Domain.SystemMetrics.CpuUsageCalculator` - a pure function (processor time summed across every core ÷ (wall time × core count), clamped to 0-100) that stays unit-testable without touching the OS.
-- **HTTP request activity**: `ClinixCore.Api.SystemMetrics.RequestMetricsMiddleware` times every request end to end (regardless of outcome) and records it against `ClinixCore.Infrastructure.SystemMetrics.InMemoryRequestMetricsRecorder` - a singleton holding a running total since process start plus a `ConcurrentQueue` of recent samples, trimmed to the last 60 seconds on every write and every read. The trim-and-average logic itself is the same kind of pure, unit-tested function as the CPU calculation (`ClinixCore.Domain.SystemMetrics.RequestMetricsWindowCalculator`).
-- `GET /api/v1/sys-admin/system-metrics` — same `SysAdmin`-only gate. Returns `{"process": {"cpu_usage_percentage": ..., "working_set_memory_mb": ..., "gc_heap_size_mb": ..., "thread_count": ..., "uptime_seconds": ...}, "http_activity": {"total_request_count": ..., "recent_window_seconds": 60, "recent_request_count": ..., "recent_average_latency_ms": ...}}`.
+- `GET /metrics` — Prometheus scrape target, mapped via `MapPrometheusScrapingEndpoint()`. Deliberately `AllowAnonymous()`: it's scraped directly by Prometheus, not a browser/authenticated client, which is the documented, standard posture for this endpoint. `DisableHttpMetrics()` is applied to both this endpoint and `/health`, so neither shows up as a data point in the very HTTP-request-duration metric this endpoint reports.
+- Superseded entirely: the former `GET /api/v1/sys-admin/system-metrics` live snapshot (`System.Diagnostics.Process`/`GC`-based) and the former `GET /api/v1/sys-admin/technical-errors` persisted exception log have both been removed - replaced by the Prometheus/Loki stack described here.
+
+**Application and error logs (Loki)**: Serilog now writes to three sinks - console (unchanged), a local rolling file (`Serilog.Sinks.File`, daily-rolling, 14 days retained, under the gitignored `logs/` directory), and Grafana Loki (`Serilog.Sinks.Grafana.Loki`, endpoint configured via `Observability:LokiUrl` below). `GlobalExceptionHandler` logs every unhandled exception via `ILogger` (reaching all three sinks) instead of persisting a separate `technical_errors` row - an unhandled exception is a log event now, not a database record. Two-stage Serilog initialization (`CreateBootstrapLogger()` then `AddSerilog((services, lc) => ...)`) is used so the final logger can read `Observability:LokiUrl` from configuration; the existing correlation-ID enrichment and the `Microsoft.AspNetCore.Hosting.Diagnostics` JWT-leak log-level override both still apply to all three sinks.
+
+The actual Grafana/Prometheus/Loki stack itself lives in a separate compose file at `../observability/` (infrastructure this project depends on but doesn't own, same category as the shared Postgres/Redis stack) - see that directory's own `README.md` to bring it up.
 
 ## Configuration
 
@@ -301,6 +303,7 @@ A further, project-owner-confirmed addition on top of §6's literal wording: sys
 | `Jwt:ExpiryMinutes` | How long an issued access token stays valid. | `60` |
 | `AttachmentStorage:BucketName` | S3 bucket patient attachments are uploaded to. Not a secret. | `clinixcore-attachments-219733829325` |
 | `AttachmentStorage:Region` | AWS region the bucket lives in. Not a secret. | `us-east-1` |
+| `Observability:LokiUrl` | Base URI of the Grafana Loki instance Serilog pushes logs to (see `../observability/`). Not a secret. | `http://localhost:3100` |
 
 Example `appsettings.Development.json`:
 
@@ -322,6 +325,9 @@ Example `appsettings.Development.json`:
   "AttachmentStorage": {
     "BucketName": "clinixcore-attachments-219733829325",
     "Region": "us-east-1"
+  },
+  "Observability": {
+    "LokiUrl": "http://localhost:3100"
   }
 }
 ```

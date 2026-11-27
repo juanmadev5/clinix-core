@@ -12,8 +12,6 @@ using ClinixCore.Domain.PatientMedicalBackground;
 using ClinixCore.Domain.Patients;
 using ClinixCore.Domain.Prescriptions;
 using ClinixCore.Domain.Specialties;
-using ClinixCore.Domain.SystemMetrics;
-using ClinixCore.Domain.TechnicalErrors;
 using ClinixCore.Domain.Users;
 using ClinixCore.Infrastructure.Appointments;
 using ClinixCore.Infrastructure.Auditing;
@@ -31,8 +29,6 @@ using ClinixCore.Infrastructure.Persistence;
 using ClinixCore.Infrastructure.Persistence.Migrations;
 using ClinixCore.Infrastructure.Prescriptions;
 using ClinixCore.Infrastructure.Specialties;
-using ClinixCore.Infrastructure.SystemMetrics;
-using ClinixCore.Infrastructure.TechnicalErrors;
 using ClinixCore.Infrastructure.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -83,7 +79,6 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IConsultingRoomRepository, ConsultingRoomRepository>();
         services.AddScoped<IMedicCorridorAssignmentRepository, MedicCorridorAssignmentRepository>();
         services.AddScoped<IAuditEventRepository, AuditEventRepository>();
-        services.AddScoped<ITechnicalErrorRepository, TechnicalErrorRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         // PersistingAuditLogger fans out to both the console sink (SerilogAuditLogger, registered
@@ -94,7 +89,6 @@ public static class InfrastructureServiceCollectionExtensions
         // IAmazonS3 (built once inside S3AttachmentStorage) is expensive to construct and safe to
         // reuse across requests - see S3AttachmentStorage's own remarks.
         services.AddSingleton<IAttachmentStorage, S3AttachmentStorage>();
-        services.AddSingleton<IRequestMetricsRecorder, InMemoryRequestMetricsRecorder>();
         services.AddSingleton(TimeProvider.System);
 
         return services;
