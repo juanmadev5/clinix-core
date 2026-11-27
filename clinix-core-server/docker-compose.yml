@@ -1,0 +1,68 @@
+services:
+  backend-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinixcore-backend-1
+    hostname: backend-1
+    restart: unless-stopped
+    environment: &backend-environment
+      ASPNETCORE_ENVIRONMENT: Production
+      # The shared local Postgres/Redis stack this project connects to but doesn't own - same
+      # host.docker.internal mechanism already used by ../observability/prometheus/prometheus.yml
+      # to reach the backend from inside a compose network.
+      ConnectionStrings__Postgres: "Host=host.docker.internal;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore"
+      ConnectionStrings__Redis: "host.docker.internal:6379"
+      # Safe on every replica: DatabaseMigrator wraps the actual upgrade in a Postgres advisory
+      # lock, so only one of backend-1/backend-2 ever does real work on a concurrent startup.
+      Migrations__RunOnStartup: "true"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "clinix-core-server"
+      Jwt__Audience: "clinix-core-clients"
+      Jwt__ExpiryMinutes: "60"
+      AttachmentStorage__BucketName: "clinixcore-attachments-219733829325"
+      AttachmentStorage__Region: "us-east-1"
+      Observability__LokiUrl: "http://host.docker.internal:3100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - harness
+
+  backend-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinixcore-backend-2
+    hostname: backend-2
+    restart: unless-stopped
+    environment: *backend-environment
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - harness
+
+  nginx:
+    image: nginx:1.30.8-alpine
+    container_name: clinixcore-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend-1
+      - backend-2
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    networks:
+      - harness
+
+networks:
+  # A fixed, known subnet (rather than whatever Docker happens to assign by default) so
+  # src/Api/Program.cs's Forwarded Headers middleware can trust this exact range - nginx is the
+  # only container on it that ever talks to backend-1/backend-2, so trusting the range is
+  # trusting nginx specifically, not "any proxy that asks".
+  harness:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

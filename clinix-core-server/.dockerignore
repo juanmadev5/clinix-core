@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/.vs/
+**/logs/
+tests/
+nginx/certs/
+
+# Never baked into the image regardless of what the host happens to have checked out locally -
+# every config value the image needs comes from the environment (see docker-compose.yml), so the
+# image's own behavior never depends on whether this gitignored file exists on the build machine.
+appsettings.Development.json
+
+.git/
+.gitignore
+README.md

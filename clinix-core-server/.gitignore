@@ -16,3 +16,11 @@ appsettings.*.json
 
 # Rider/VS
 .vs/
+
+# mkcert-generated local HTTPS harness certificate/key (machine-local, regenerate with mkcert) -
+# only nginx/nginx.conf itself is tracked.
+nginx/certs/
+
+# Real local values for the docker-compose.yml harness (the JWT signing key) - never committed,
+# same reason appsettings.Development.json isn't. .env.example documents the expected shape.
+.env

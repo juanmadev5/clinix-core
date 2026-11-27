@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -42,6 +43,7 @@ using ClinixCore.Infrastructure.Users;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
@@ -77,6 +79,15 @@ const string HostingDiagnosticsCategory = "Microsoft.AspNetCore.Hosting.Diagnost
 const string LogsDirectoryName = "logs";
 const int LogFileRetainedDayCount = 14;
 const string LokiApplicationLabel = "clinix-core-server";
+
+// The custom bridge network clinix-core-server/docker-compose.yml's nginx container runs on - the
+// one place this app ever sits behind a real reverse proxy. Trusting only this exact network (and
+// not the Forwarded Headers middleware's own default of loopback) means a direct `dotnet run`
+// instance never honors a client-supplied X-Forwarded-For sent from the same machine - only a
+// request whose immediate peer is actually inside that compose network gets its forwarded headers
+// believed.
+const string TrustedProxyNetworkAddress = "172.28.0.0";
+const int TrustedProxyNetworkPrefixLength = 16;
 
 // A bootstrap logger, replaced below by the fully-configured one once configuration/DI are
 // available - see Serilog.AspNetCore's two-stage initialization. Still useful standalone: it's
@@ -256,9 +267,22 @@ try
 
     builder.Services.AddAuthRateLimiting();
 
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Parse(TrustedProxyNetworkAddress), TrustedProxyNetworkPrefixLength));
+    });
+
     var app = builder.Build();
 
     app.Services.ApplyPendingMigrations(app.Configuration);
+
+    // Must run before anything that reads HttpContext.Connection.RemoteIpAddress or
+    // Request.Scheme - the per-IP rate limiter and the HTTPS redirect/HSTS below both do, and both
+    // need to see the real client IP/scheme nginx forwarded rather than nginx's own.
+    app.UseForwardedHeaders();
 
     app.UseCorrelationId();
     app.UseSerilogRequestLogging();

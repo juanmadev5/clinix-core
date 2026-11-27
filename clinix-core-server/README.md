@@ -24,6 +24,40 @@ dotnet run --project src/Api/ClinixCore.Api.csproj
 - `dotnet format ClinixCore.sln --verify-no-changes` — style/`.editorconfig` check.
 - `dotnet test ClinixCore.sln` — runs every test project under `tests/`.
 
+## Local distributed/HTTPS test harness
+
+A second way to run this app, alongside (not instead of) the single-instance `dotnet run` workflow above, which stays the default for day-to-day development. This harness exists specifically to test two things the single-instance workflow can't: that a rate limit stays the *same* limit across more than one instance of this API behind a load balancer, and that the app behaves correctly behind a TLS-terminating reverse proxy (correct client IP, correct scheme, no redirect loop).
+
+**Topology**: `nginx` (TLS termination, round-robin load balancing) in front of two identical containers, `backend-1`/`backend-2`, both connecting to the same already-running shared Postgres/Redis (reached via `host.docker.internal`, the same mechanism `../observability/prometheus/prometheus.yml` already uses) — neither one is started or owned by this compose file, consistent with [docs/conventions/docker.md](../docs/conventions/docker.md). All three containers share a fixed-subnet (`172.28.0.0/16`) Docker network, which is also the exact range `Program.cs`'s Forwarded Headers middleware is configured to trust `X-Forwarded-For`/`X-Forwarded-Proto`/`X-Forwarded-Host` from — only a request whose immediate peer is nginx (inside that network) ever has its forwarded headers believed; a direct `dotnet run` instance on :5002 never does.
+
+**Bring it up**:
+
+1. Install [mkcert](https://github.com/FiloSottile/mkcert) (MIT-licensed) if not already present, then generate a certificate for `localhost` once:
+
+   ```bash
+   mkcert -install
+   mkdir -p nginx/certs
+   mkcert -cert-file nginx/certs/localhost.pem -key-file nginx/certs/localhost-key.pem localhost 127.0.0.1 ::1
+   ```
+
+   `nginx/certs/` is gitignored — these files are machine-local, regenerate them on any fresh checkout. Only `nginx/nginx.conf` itself is tracked.
+
+2. Copy `.env.example` to `.env` and fill in a real `JWT_SIGNING_KEY` (same requirement as `Jwt:SigningKey` below — at least 32 bytes, e.g. `openssl rand -base64 48`). `.env` is gitignored; `docker compose` reads it automatically.
+
+3. ```bash
+   docker compose up -d --build
+   ```
+
+**Exposes**: `https://localhost:8443` — nginx terminates TLS there and round-robins plain HTTP to `backend-1`/`backend-2` over the internal `172.28.0.0/16` network. A response's `X-Upstream-Addr` header shows which of the two actually answered a given request (useful for confirming the round-robin itself).
+
+Since the certificate is issued by mkcert's own local CA (not a public one), a client that doesn't already trust that CA in its system store needs it passed explicitly, e.g. `curl --cacert "$(mkcert -CAROOT)/rootCA.pem" https://localhost:8443/health`.
+
+Bring it down (containers only — the shared Postgres/Redis/observability stacks are untouched either way):
+
+```bash
+docker compose down
+```
+
 ## Authentication
 
 Self-issued JWT, no external identity provider — see [docs/conventions/backend/coding-standards.md](../docs/conventions/backend/coding-standards.md)'s Authentication & authorization section.
