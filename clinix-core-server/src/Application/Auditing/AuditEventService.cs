@@ -4,8 +4,9 @@ using ClinixCore.Domain.Auditing;
 namespace ClinixCore.Application.Auditing;
 
 /// <summary>
-/// Read-only query path for the sys_admin observability panel's persisted audit trail - distinct
-/// from <see cref="IAuditLogger"/>, which every business service calls to record an action.
+/// Read-only query path for the persisted audit trail backing the sys_admin observability panel
+/// (also open to admin) - distinct from <see cref="IAuditLogger"/>, which every business service
+/// calls to record an action.
 /// </summary>
 public sealed class AuditEventService(IAuditEventRepository auditEventRepository) : IAuditEventService
 {

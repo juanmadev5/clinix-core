@@ -54,4 +54,12 @@ public static class RoleGroups
     /// </summary>
     public const string QueueVisibility =
         nameof(Role.Display) + "," + nameof(Role.Medic) + "," + nameof(Role.Special) + "," + nameof(Role.Reception);
+
+    /// <summary>
+    /// SysAdmin and admin - who may view the persisted audit-events trail. Admin already has
+    /// visibility into every other admin account's actions by virtue of managing them, so this adds
+    /// no data admin couldn't otherwise infer; it never includes any role with historia-clínica
+    /// access, since the audit trail is operational/business-action data, not clinical data.
+    /// </summary>
+    public const string SysAdminAdmin = nameof(Role.SysAdmin) + "," + nameof(Role.Admin);
 }

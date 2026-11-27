@@ -9,14 +9,14 @@ namespace ClinixCore.Api.Controllers;
 
 /// <summary>
 /// Read-only query endpoint over the persisted audit trail (security/access events and
-/// business-action traceability) backing the sys_admin observability panel. sys_admin-only - it
-/// never accesses clinical patient data, and <see cref="Domain.Auditing.AuditEvent"/> has no field
-/// capable of carrying any.
+/// business-action traceability) backing the sys_admin observability panel, also open to admin -
+/// never any other role, and never clinical patient data, since
+/// <see cref="Domain.Auditing.AuditEvent"/> has no field capable of carrying any.
 /// </summary>
 [ApiController]
 [ApiVersion(ApiVersions.V1)]
-[Route("api/v{version:apiVersion}/sys-admin/audit-events")]
-[Authorize(Roles = nameof(Role.SysAdmin))]
+[Route("api/v{version:apiVersion}/audit-events")]
+[Authorize(Roles = RoleGroups.SysAdminAdmin)]
 public sealed class AuditEventsController(IAuditEventService auditEventService) : ControllerBase
 {
     /// <summary>
