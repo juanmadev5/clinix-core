@@ -47,13 +47,18 @@ public sealed class AuthController(
     /// and clears any pending forced-change state. The one endpoint exempt from
     /// <see cref="AccountStatusAuthorizationFilter"/>'s forced-password-change gate - it must stay
     /// reachable precisely while that state is pending, since it's the only way out of it.
+    /// Rate-limited like <see cref="Login"/> because it verifies a submitted password against a
+    /// stored hash the same way - without a limit, a stolen token of any role becomes an
+    /// unlimited password-guessing oracle against its own account.
     /// </summary>
     [HttpPost("change-password")]
     [ExemptFromPasswordChangeGate]
+    [EnableRateLimiting(RateLimitPolicyNames.Login)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> ChangePassword(
         [FromBody] ChangePasswordRequest request,
         CancellationToken cancellationToken)

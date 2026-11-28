@@ -27,4 +27,15 @@ COPY --from=build /app/publish .
 # left to whatever each replica's own environment sets, never hardcoded here.
 EXPOSE 8080
 
+# Program.cs's Serilog file sink writes rolling logs under ./logs (relative to WORKDIR) and
+# creates that directory itself on first write - it needs to already be owned by the non-root
+# user below, since that user has no write access to the rest of /app (owned by root from the
+# COPY above).
+RUN mkdir -p logs && chown $APP_UID:$APP_UID logs
+
+# mcr.microsoft.com/dotnet/aspnet already defines a non-root 'app' user/group at this UID (via
+# APP_UID) but doesn't switch to it itself, so the final image still defaults to root unless this
+# Dockerfile opts in explicitly.
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "ClinixCore.Api.dll"]
