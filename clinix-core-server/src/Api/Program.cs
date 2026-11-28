@@ -1,6 +1,4 @@
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Asp.Versioning;
 using ClinixCore.Api.Authorization;
 using ClinixCore.Api.Correlation;
@@ -9,6 +7,7 @@ using ClinixCore.Api.Hubs;
 using ClinixCore.Api.Observability;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Api.ReverseProxy;
+using ClinixCore.Api.Serialization;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auditing;
 using ClinixCore.Application.Auth;
@@ -109,15 +108,18 @@ try
             labels: [new LokiLabel { Key = "app", Value = LokiApplicationLabel }]));
 
     builder.Services.AddControllers(options => options.Filters.Add<AccountStatusAuthorizationFilter>())
-        .AddJsonOptions(options =>
-        {
-            options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
-        })
+        .AddJsonOptions(options => JsonWireFormatPolicy.Apply(options.JsonSerializerOptions))
         .ConfigureApiBehaviorOptions(options =>
         {
             options.InvalidModelStateResponseFactory = InvalidModelStateResponseFactory.Create;
         });
+
+    // Microsoft.AspNetCore.OpenApi's schema generator reads Microsoft.AspNetCore.Http.Json's own
+    // JsonOptions (via IOptions<JsonOptions>, confirmed by decompiling OpenApiSchemaService) - a
+    // completely separate options type from the Mvc.JsonOptions configured above via
+    // AddJsonOptions(), so it needs this same policy applied here too or the generated schema
+    // describes a different casing than what the controllers actually serialize.
+    builder.Services.ConfigureHttpJsonOptions(options => JsonWireFormatPolicy.Apply(options.SerializerOptions));
 
     // Microsoft.AspNetCore.OpenApi's generator only ever includes an action whose ApiExplorer
     // GroupName matches the document name it's building - a plain services.AddOpenApi() builds a
@@ -212,11 +214,7 @@ try
 
     var redisConnectionString = ConnectionStringNames.RequireRedis(builder.Configuration);
     builder.Services.AddSignalR()
-        .AddJsonProtocol(options =>
-        {
-            options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-            options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
-        })
+        .AddJsonProtocol(options => JsonWireFormatPolicy.Apply(options.PayloadSerializerOptions))
         .AddStackExchangeRedis(redisConnectionString);
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
