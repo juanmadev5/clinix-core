@@ -1,18 +1,18 @@
 services:
   backend-1:
     build:
-      context: .
+      context: ../clinix-core-server
       dockerfile: Dockerfile
     container_name: clinixcore-backend-1
     hostname: backend-1
     restart: unless-stopped
     environment: &backend-environment
       ASPNETCORE_ENVIRONMENT: Production
-      # The shared local Postgres/Redis stack this project connects to but doesn't own - same
-      # host.docker.internal mechanism already used by ../observability/prometheus/prometheus.yml
-      # to reach the backend from inside a compose network.
-      ConnectionStrings__Postgres: "Host=host.docker.internal;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore"
-      ConnectionStrings__Redis: "host.docker.internal:6379"
+      # Reached by service name on the root docker-compose.yml's own network (see the shared
+      # network declared below) - postgres/redis are that compose's services, not infra reached
+      # via host.docker.internal the way the separate observability stack still is.
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore"
+      ConnectionStrings__Redis: "redis:6379"
       # Safe on every replica: DatabaseMigrator wraps the actual upgrade in a Postgres advisory
       # lock, so only one of backend-1/backend-2 ever does real work on a concurrent startup.
       Migrations__RunOnStartup: "true"
@@ -23,14 +23,21 @@ services:
       AttachmentStorage__BucketName: "clinixcore-attachments-219733829325"
       AttachmentStorage__Region: "us-east-1"
       Observability__LokiUrl: "http://host.docker.internal:3100"
+      # This harness's own trusted-proxy network - nginx (below) is the only container on it that
+      # ever talks to backend-1/backend-2, so trusting this exact range is trusting nginx
+      # specifically, not "any proxy that asks". A different deployment sets this to whatever
+      # network its own reverse proxy/load balancer sits on instead, via its own configuration.
+      ForwardedHeaders__TrustedNetworks__0: "172.28.0.0/16"
+      ForwardedHeaders__ForwardLimit: "1"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
       - harness
+      - clinixcore-root
 
   backend-2:
     build:
-      context: .
+      context: ../clinix-core-server
       dockerfile: Dockerfile
     container_name: clinixcore-backend-2
     hostname: backend-2
@@ -40,6 +47,7 @@ services:
       - "host.docker.internal:host-gateway"
     networks:
       - harness
+      - clinixcore-root
 
   nginx:
     image: nginx:1.30.8-alpine
@@ -66,3 +74,10 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/16
+  # The repo root's own docker-compose.yml network (project name "clinixcore", so Compose's
+  # default network for it is "clinixcore_default") - lets backend-1/backend-2 reach that
+  # compose's postgres/redis services by name instead of host.docker.internal. The root compose
+  # must already be up (`docker compose up -d` from the repo root) before this harness is.
+  clinixcore-root:
+    external: true
+    name: clinixcore_default

@@ -5,13 +5,23 @@ ASP.NET Core backend for ClinixCore. Multi-project Clean Architecture solution (
 ## Prerequisites
 
 - .NET SDK 10.x.
-- The shared local dev infra (Postgres, Redis) already running — see [docs/conventions/local-environment.md](../docs/conventions/local-environment.md). This project does not start or own that infra.
+- Docker, to run this project's own Postgres/Redis (see "Running" below) — see [docs/conventions/local-environment.md](../docs/conventions/local-environment.md).
 
 ## Running
 
+The simplest way to run the whole stack — Postgres, Redis, and this backend — is `docker compose up -d` from the **repo root** (not from here), see the root [README.md](../README.md). That's the recommended path for anyone who just needs the app running (QA, frontend development against a live backend, onboarding a fresh checkout).
+
+For active backend development, it's faster to run this project directly with `dotnet run` and let .NET's own incremental build/hot reload do its thing, rather than rebuilding a Docker image on every change. That still needs Postgres/Redis up — bring up just those two services from the repo root first, then run this project directly:
+
 ```bash
+# from the repo root
+docker compose up -d postgres redis
+
+# from clinix-core-server/
 dotnet run --project src/Api/ClinixCore.Api.csproj
 ```
+
+This profile's `appsettings.Development.json` (see "Configuration" below) points at the same Postgres/Redis containers the root compose starts, just reached on their host-published ports instead of by in-network service name.
 
 - OpenAPI document: `GET /openapi/v1.json` (Development only).
 - Interactive API reference (Scalar): `GET /scalar/v1` (Development only).
@@ -26,37 +36,7 @@ dotnet run --project src/Api/ClinixCore.Api.csproj
 
 ## Local distributed/HTTPS test harness
 
-A second way to run this app, alongside (not instead of) the single-instance `dotnet run` workflow above, which stays the default for day-to-day development. This harness exists specifically to test two things the single-instance workflow can't: that a rate limit stays the *same* limit across more than one instance of this API behind a load balancer, and that the app behaves correctly behind a TLS-terminating reverse proxy (correct client IP, correct scheme, no redirect loop).
-
-**Topology**: `nginx` (TLS termination, round-robin load balancing) in front of two identical containers, `backend-1`/`backend-2`, both connecting to the same already-running shared Postgres/Redis (reached via `host.docker.internal`, the same mechanism `../observability/prometheus/prometheus.yml` already uses) — neither one is started or owned by this compose file, consistent with [docs/conventions/docker.md](../docs/conventions/docker.md). All three containers share a fixed-subnet (`172.28.0.0/16`) Docker network, which is also the exact range `Program.cs`'s Forwarded Headers middleware is configured to trust `X-Forwarded-For`/`X-Forwarded-Proto`/`X-Forwarded-Host` from — only a request whose immediate peer is nginx (inside that network) ever has its forwarded headers believed; a direct `dotnet run` instance on :5002 never does.
-
-**Bring it up**:
-
-1. Install [mkcert](https://github.com/FiloSottile/mkcert) (MIT-licensed) if not already present, then generate a certificate for `localhost` once:
-
-   ```bash
-   mkcert -install
-   mkdir -p nginx/certs
-   mkcert -cert-file nginx/certs/localhost.pem -key-file nginx/certs/localhost-key.pem localhost 127.0.0.1 ::1
-   ```
-
-   `nginx/certs/` is gitignored — these files are machine-local, regenerate them on any fresh checkout. Only `nginx/nginx.conf` itself is tracked.
-
-2. Copy `.env.example` to `.env` and fill in a real `JWT_SIGNING_KEY` (same requirement as `Jwt:SigningKey` below — at least 32 bytes, e.g. `openssl rand -base64 48`). `.env` is gitignored; `docker compose` reads it automatically.
-
-3. ```bash
-   docker compose up -d --build
-   ```
-
-**Exposes**: `https://localhost:8443` — nginx terminates TLS there and round-robins plain HTTP to `backend-1`/`backend-2` over the internal `172.28.0.0/16` network. A response's `X-Upstream-Addr` header shows which of the two actually answered a given request (useful for confirming the round-robin itself).
-
-Since the certificate is issued by mkcert's own local CA (not a public one), a client that doesn't already trust that CA in its system store needs it passed explicitly, e.g. `curl --cacert "$(mkcert -CAROOT)/rootCA.pem" https://localhost:8443/health`.
-
-Bring it down (containers only — the shared Postgres/Redis/observability stacks are untouched either way):
-
-```bash
-docker compose down
-```
+A second way to run this app, alongside (not instead of) the `dotnet run`/root-`docker compose` workflows above — `nginx` TLS termination in front of two replicas of this backend, to test things a single instance can't (a rate limit staying the *same* limit across more than one instance behind a load balancer, correct behavior behind a TLS-terminating reverse proxy). It's a testing tool, not a day-to-day dev environment, so it lives in its own top-level directory, sibling to this one: see [`distributed-harness/README.md`](../distributed-harness/README.md).
 
 ## Authentication
 
@@ -66,7 +46,7 @@ Self-issued JWT, no external identity provider — see [docs/conventions/backend
 - **An account with a pending password reset can still log in with the fixed temporary password, but only for 3 minutes after the reset** — see "Resetting a forgotten/locked password" below. Past that window, the temporary password is rejected with the exact same `401`/`INVALID_CREDENTIALS` response as any other wrong password, so a caller can never tell "the window expired" apart from "that password was simply wrong". The real password hash is always checked either way (so the account's previous real password, if somehow still known, correctly fails too) — only a correct-and-still-within-window temporary password succeeds.
 - A successful login always issues the same shape of token regardless of a pending password change — `must_change_password` is deliberately never a JWT claim, since a token can't be mutated once issued and this project has no revocation mechanism; see "Forced password change" below for how that's enforced instead.
 - Role-gated endpoints check `[Authorize(Roles = "...")]` against the token's role claim, which is the `Role` enum value by name (`SysAdmin`, `Admin`, `Medic`, `Special`, `Reception`, `Display`).
-- **Email lookup is case-insensitive.** Every email this app writes is lowercased before it's stored, and every lookup (login, duplicate-email check on creation) lowercases its input the same way before comparing — see `ClinixCore.Domain.Users.EmailNormalizer`. This is an app-level normalization, not a database-level `citext` column: it needs no schema change, no Postgres extension on the shared instance, and the existing plain `varchar` unique index already enforces uniqueness correctly as long as every writer normalizes first.
+- **Email lookup is case-insensitive.** Every email this app writes is lowercased before it's stored, and every lookup (login, duplicate-email check on creation) lowercases its input the same way before comparing — see `ClinixCore.Domain.Users.EmailNormalizer`. This is an app-level normalization, not a database-level `citext` column: it needs no schema change, no Postgres extension, and the existing plain `varchar` unique index already enforces uniqueness correctly as long as every writer normalizes first.
 
 ### Bootstrapping the first sys_admin
 
@@ -320,16 +300,16 @@ AWS credentials are never configured by this project directly - `S3AttachmentSto
 
 **Application and error logs (Loki)**: Serilog now writes to three sinks - console (unchanged), a local rolling file (`Serilog.Sinks.File`, daily-rolling, 14 days retained, under the gitignored `logs/` directory), and Grafana Loki (`Serilog.Sinks.Grafana.Loki`, endpoint configured via `Observability:LokiUrl` below). `GlobalExceptionHandler` logs every unhandled exception via `ILogger` (reaching all three sinks) instead of persisting a separate `technical_errors` row - an unhandled exception is a log event now, not a database record. Two-stage Serilog initialization (`CreateBootstrapLogger()` then `AddSerilog((services, lc) => ...)`) is used so the final logger can read `Observability:LokiUrl` from configuration; the existing correlation-ID enrichment and the `Microsoft.AspNetCore.Hosting.Diagnostics` JWT-leak log-level override both still apply to all three sinks.
 
-The actual Grafana/Prometheus/Loki stack itself lives in a separate compose file at `../observability/` (infrastructure this project depends on but doesn't own, same category as the shared Postgres/Redis stack) - see that directory's own `README.md` to bring it up.
+The actual Grafana/Prometheus/Loki stack itself lives in a separate compose file at `../observability/` (infrastructure this project depends on but doesn't own, unlike its own Postgres/Redis — see "Configuration" below) - see that directory's own `README.md` to bring it up.
 
 ## Configuration
 
-`src/Api/appsettings.json` is committed with placeholder values only. `src/Api/appsettings.Development.json` holds the real values for this machine's shared local dev infra and is gitignored — create it yourself on a fresh checkout using the shape and values below.
+`src/Api/appsettings.json` is committed with placeholder values only. `src/Api/appsettings.Development.json` holds the real values for this machine's local dev environment and is gitignored — create it yourself on a fresh checkout using the shape and values below. These values point at the same Postgres/Redis containers the root `docker-compose.yml` starts, reached on their host-published ports (see that file's own comments for why they're not Postgres/Redis's standard ports).
 
 | Key | Purpose | Local dev value |
 | --- | --- | --- |
-| `ConnectionStrings:Postgres` | Npgsql connection string. The `Search Path` segment points EF Core/DbUp at this project's own schema, `clinixcore`, inside the shared `postgres` database — see [docs/conventions/local-environment.md](../docs/conventions/local-environment.md). | `Host=localhost;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore` |
-| `ConnectionStrings:Redis` | `StackExchange.Redis` connection string for caching, the `/health` check, and the waiting-room queue's SignalR backplane (`Microsoft.AspNetCore.SignalR.StackExchangeRedis`) — one connection string, reused for all three, never a second Redis configuration. | `localhost:6379` |
+| `ConnectionStrings:Postgres` | Npgsql connection string. The `Search Path` segment points EF Core/DbUp at this project's own schema, `clinixcore`, inside this project's own `postgres` database — see [docs/conventions/local-environment.md](../docs/conventions/local-environment.md). | `Host=localhost;Port=5433;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore` |
+| `ConnectionStrings:Redis` | `StackExchange.Redis` connection string for caching, the `/health` check, and the waiting-room queue's SignalR backplane (`Microsoft.AspNetCore.SignalR.StackExchangeRedis`) — one connection string, reused for all three, never a second Redis configuration. | `localhost:6380` |
 | `Migrations:RunOnStartup` | Whether this process applies pending DbUp scripts (`Infrastructure`'s embedded `V{number}__{description}.sql` files) on startup. Enable on exactly one instance per environment. | `true` |
 | `Jwt:SigningKey` | Symmetric key used to both sign and validate self-issued JWTs. Must be at least 32 bytes (256 bits) for HMAC-SHA256 — the app fails fast at startup otherwise. Generate your own rather than reusing another environment's. | *(generate your own, e.g. `openssl rand -base64 48`)* |
 | `Jwt:Issuer` | `iss` claim value, validated on every request. | `clinix-core-server` |
@@ -338,14 +318,31 @@ The actual Grafana/Prometheus/Loki stack itself lives in a separate compose file
 | `AttachmentStorage:BucketName` | S3 bucket patient attachments are uploaded to. Not a secret. | `clinixcore-attachments-219733829325` |
 | `AttachmentStorage:Region` | AWS region the bucket lives in. Not a secret. | `us-east-1` |
 | `Observability:LokiUrl` | Base URI of the Grafana Loki instance Serilog pushes logs to (see `../observability/`). Not a secret. | `http://localhost:3100` |
+| `ForwardedHeaders:TrustedNetworks` | List of CIDR ranges (e.g. `172.28.0.0/16`) whose immediate peer is trusted to supply `X-Forwarded-For`/`X-Forwarded-Proto`/`X-Forwarded-Host` — see "Forwarded headers" below. Empty/absent disables forwarded-header processing entirely. Not a secret. | `[]` (single-instance `dotnet run` sits directly in front of its own client, no proxy to trust) |
+| `ForwardedHeaders:ForwardLimit` | How many proxy hops of `X-Forwarded-*` are processed from the client end of the header. ASP.NET Core's own default if left unconfigured elsewhere is `1`; this project always sets it explicitly rather than relying on that default. | `1` |
+
+### Forwarded headers
+
+`ClinixCore.Api.ForwardedHeaders.ForwardedHeadersServiceCollectionExtensions.AddConfiguredForwardedHeaders` wires up ASP.NET Core's Forwarded Headers Middleware entirely from the `ForwardedHeaders:TrustedNetworks`/`ForwardedHeaders:ForwardLimit` configuration above — no network is hardcoded in code, since a real deployment typically runs one instance per VM, each sitting behind its own reverse proxy/load balancer on its own network, and that network can't be a single value baked into the app.
+
+- **Safe default when `TrustedNetworks` is empty or the whole section is absent**: forwarded-header processing is disabled outright (`ForwardedHeadersOptions.ForwardedHeaders = ForwardedHeaders.None`), rather than left with an empty `KnownIPNetworks`/`KnownProxies`. The middleware only runs its known-proxy check when at least one of those two collections is non-empty — leaving both empty skips the check entirely and would trust every caller's forwarded headers, not none. This is the single-instance `dotnet run` workflow's own configuration today (no entries), matching its existing direct-connection behavior exactly.
+- **Each deployment instance sets `ForwardedHeaders:TrustedNetworks` to whatever network its own reverse proxy/load balancer actually sits on.** Via environment variables (ASP.NET Core's double-underscore syntax for nested keys/array indices), e.g. for an instance behind a proxy on `10.20.0.0/24`:
+
+  ```bash
+  ForwardedHeaders__TrustedNetworks__0=10.20.0.0/24
+  ForwardedHeaders__ForwardLimit=1
+  ```
+
+  A topology with more than one proxy hop in front of an instance (e.g. a load balancer, then an nginx per VM) adds further entries (`ForwardedHeaders__TrustedNetworks__1=...`) and/or raises `ForwardedHeaders__ForwardLimit` to the actual number of hops to trust.
+- The local distributed/HTTPS test harness (see "Local distributed/HTTPS test harness" above) sets `ForwardedHeaders__TrustedNetworks__0` to its own `172.28.0.0/16` network directly in its own `docker-compose.yml`, the same way it already sets `Jwt__SigningKey`/`Observability__LokiUrl`.
 
 Example `appsettings.Development.json`:
 
 ```json
 {
   "ConnectionStrings": {
-    "Postgres": "Host=localhost;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore",
-    "Redis": "localhost:6379"
+    "Postgres": "Host=localhost;Port=5433;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore",
+    "Redis": "localhost:6380"
   },
   "Migrations": {
     "RunOnStartup": true
@@ -362,6 +359,10 @@ Example `appsettings.Development.json`:
   },
   "Observability": {
     "LokiUrl": "http://localhost:3100"
+  },
+  "ForwardedHeaders": {
+    "TrustedNetworks": [],
+    "ForwardLimit": 1
   }
 }
 ```

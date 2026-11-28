@@ -1,0 +1,87 @@
+# This project's own local dev environment: `docker compose up -d` from the repo root brings up
+# Postgres, Redis, and a single backend instance in one shot - everything a fresh checkout needs,
+# no separate infra repo to clone first. Distinct from distributed-harness/ (the multi-replica/
+# HTTPS test rig) and observability/ (Grafana/Prometheus/Loki) - both are separate tooling with
+# their own compose files; this one holds only the project's own day-to-day runnable services.
+name: clinixcore
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clinixcore-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: postgres
+    # Host port offset by one (5433, not Postgres's standard 5432) so this container can run
+    # alongside an unrelated Postgres instance already bound to the standard port on the same
+    # dev machine, without a conflict - internal container-to-container traffic (from `backend`
+    # below) still uses the standard 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:8.6-alpine
+    container_name: clinixcore-redis
+    restart: unless-stopped
+    # Same host-port-offset reasoning as postgres above (6380, not Redis's standard 6379).
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./clinix-core-server
+      dockerfile: Dockerfile
+    container_name: clinixcore-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Reached by service name on this compose's own network - postgres/redis are this same
+      # compose's own services, not infra running elsewhere.
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=postgres;Username=admin;Password=admin;Search Path=clinixcore"
+      ConnectionStrings__Redis: "redis:6379"
+      # Safe to always enable here: DatabaseMigrator wraps the actual upgrade in a Postgres
+      # advisory lock, and this compose only ever runs a single backend instance.
+      Migrations__RunOnStartup: "true"
+      Jwt__SigningKey: "${JWT_SIGNING_KEY}"
+      Jwt__Issuer: "clinix-core-server"
+      Jwt__Audience: "clinix-core-clients"
+      Jwt__ExpiryMinutes: "60"
+      AttachmentStorage__BucketName: "clinixcore-attachments-219733829325"
+      AttachmentStorage__Region: "us-east-1"
+      # The observability stack (Grafana/Prometheus/Loki) is third-party infra this project
+      # depends on but doesn't own, so it stays in its own separate compose file (see
+      # observability/) and is reached here as "the host", via host.docker.internal.
+      Observability__LokiUrl: "http://host.docker.internal:3100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Same host port the single-instance `dotnet run` dev workflow already uses - keeps
+    # observability/prometheus.yml's scrape target correct either way the backend is run.
+    ports:
+      - "5002:8080"
+
+  # Future: a `web` service for clinix-core-web once it has its own Dockerfile - not added yet.
+
+volumes:
+  postgres-data:
+  redis-data:

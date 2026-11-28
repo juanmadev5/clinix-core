@@ -1,6 +1,6 @@
 # Observability stack (Grafana, Prometheus, Loki)
 
-Infrastructure `clinix-core-server` depends on but doesn't own — same category as the shared local Postgres/Redis stack, so it's its own compose file, separate from the backend's. Scrapes/receives telemetry from `clinix-core-server`; it doesn't run the backend itself.
+Infrastructure `clinix-core-server` depends on but doesn't own — unlike its own Postgres/Redis (see the root `docker-compose.yml`), this is third-party infra, kept in its own compose file, separate from the backend's. Scrapes/receives telemetry from `clinix-core-server`; it doesn't run the backend itself.
 
 ## Bring it up
 

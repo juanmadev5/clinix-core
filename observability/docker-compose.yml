@@ -3,8 +3,14 @@ services:
     image: prom/prometheus:v3.16.0
     container_name: clinixcore-prometheus
     restart: unless-stopped
+    # --web.enable-remote-write-receiver: lets k6 (load-testing/) push its own run metrics
+    # straight into this Prometheus via remote-write, the same instance Grafana already reads
+    # from - no separate load-testing-only Prometheus needed.
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.enable-remote-write-receiver"
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     # Docker Desktop's host.docker.internal (used by prometheus.yml's scrape target) only resolves

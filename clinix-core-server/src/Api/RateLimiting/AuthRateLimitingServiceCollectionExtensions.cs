@@ -43,7 +43,7 @@ public static class AuthRateLimitingServiceCollectionExtensions
 
     // Partitioned by caller IP, read from HttpContext.Connection.RemoteIpAddress - correct both
     // when this API is reached directly (that property is already the real caller) and behind the
-    // nginx reverse proxy in clinix-core-server/docker-compose.yml, since the Forwarded Headers
+    // nginx reverse proxy in distributed-harness/docker-compose.yml, since the Forwarded Headers
     // middleware registered in Program.cs overwrites it with the real client IP from
     // X-Forwarded-For before this ever runs.
     private static Func<HttpContext, RateLimitPartition<string>> CreatePerIpRedisFixedWindowLimiter(string policyName)

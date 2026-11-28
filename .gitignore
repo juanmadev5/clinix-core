@@ -4,3 +4,7 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Real local values for the root docker-compose.yml (the JWT signing key) - never committed.
+# .env.example documents the expected shape.
+.env

@@ -1,20 +1,23 @@
 # Local Environment
 
-ClinixCore's local dev infrastructure (Postgres, Redis) is **not owned by this project** — it's a shared stack the developer already runs on this machine, defined in a separate repo at `~/dev/local-infrastructure` (`docker-compose.yml`), independent of `clinix-core/docker-compose.yml` (see [docker](docker.md): this project's own compose file only ever contains its own services, never infra it merely depends on). This project's stack is fixed and closed: **React + Tailwind CSS, ASP.NET Core, PostgreSQL, Redis — nothing else.** Authentication is handled entirely by ASP.NET Core's own authentication/authorization middleware (see [backend/coding-standards.md](backend/coding-standards.md)'s Authentication & authorization section), not an external identity provider.
+ClinixCore owns its own local dev infrastructure (Postgres, Redis) — defined in the repo root's `docker-compose.yml`, brought up with a single `docker compose up -d` from the repo root. A fresh checkout gets a complete, working environment with one command: no separate repository or pre-existing infra to set up first. This project's stack is fixed and closed: **React + Tailwind CSS, ASP.NET Core, PostgreSQL, Redis — nothing else.** Authentication is handled entirely by ASP.NET Core's own authentication/authorization middleware (see [backend/coding-standards.md](backend/coding-standards.md)'s Authentication & authorization section), not an external identity provider.
 
-`env-runner` assumes this shared stack is already up before bringing up the project's own services — it does not start/stop it.
+`env-runner` brings this project's own Postgres/Redis containers up as part of bringing the backend up — unlike Grafana/Prometheus/Loki (see [docker](docker.md)), which stay third-party infra assumed to already be running separately.
 
-## Running containers this project actually uses (as of 2026-11-20)
+## Services (as defined in the root `docker-compose.yml`)
 
 | Service | Container | Host port | Notes |
 | --- | --- | --- | --- |
-| Postgres | `local-postgres` (postgres:16-alpine) | `5432` | user `admin` / password `admin`, default database `postgres`. |
-| Redis | `local-redis` (redis:8.6-alpine) | `6379` | no auth configured. |
+| Postgres | `clinixcore-postgres` (postgres:16-alpine) | `5433` | user `admin` / password `admin`, default database `postgres`. Host port offset from Postgres's standard `5432` so this container can run alongside any other, unrelated Postgres instance already using the standard port on the same machine — internal container-to-container traffic still uses `5432`. |
+| Redis | `clinixcore-redis` (redis:8.6-alpine) | `6380` | no auth configured. Same host-port-offset reasoning as Postgres above (internal traffic still uses `6379`). |
 
-## Conventions for this project on top of that shared stack
+Both use named Docker volumes for persistence (`postgres-data`/`redis-data`) — data survives a `docker compose down` and is only lost with an explicit `docker compose down -v` or `docker volume rm`.
 
-- **Database**: connect to the existing `postgres` database using a dedicated Postgres **schema**, `clinixcore` — not a separate database. This avoids any change to the shared `local-infrastructure` repo while still keeping this project's tables isolated. DbUp's migration runner is configured to target that schema (set the search path/schema in the connection string or in the first migration script itself); EF Core's Fluent API model configuration is set to match. If this ever needs to change (e.g. a dedicated `clinixcore` database), that's a change to `~/dev/local-infrastructure`, outside this repo, and needs the developer's sign-off first.
-- **Redis**: used as a cache (`IDistributedCache`, explicit TTLs) and, once the queue/display flows are built, as the pub/sub backbone for pushing real-time queue updates to `display` screens — never as a system of record (see [backend/coding-standards.md](backend/coding-standards.md)'s Caching section).
+## Conventions for this project on top of that
+
+- **Database**: a dedicated Postgres **schema**, `clinixcore` — not a separate database — inside the single `postgres` database the container ships with. DbUp's migration runner is configured to target that schema (set the search path/schema in the connection string or in the first migration script itself); EF Core's Fluent API model configuration is set to match.
+- **Redis**: used as a cache (`IDistributedCache`, explicit TTLs) and as the pub/sub backbone (SignalR backplane) for pushing real-time waiting-room queue updates to `display` screens — never as a system of record (see [backend/coding-standards.md](backend/coding-standards.md)'s Caching section).
+- **A fresh environment starts with an empty database.** DbUp's migrations populate the `clinixcore` schema from nothing on first startup — there's no seed data. The first `sys_admin` account still has to be created manually, following the SQL `INSERT` process documented in `clinix-core-server/README.md`'s "Bootstrapping the first sys_admin" section — never auto-provisioned by the running application.
 
 ## Local dev config values
 
