@@ -119,11 +119,20 @@ try
             options.InvalidModelStateResponseFactory = InvalidModelStateResponseFactory.Create;
         });
 
-    builder.Services.AddOpenApi();
-
+    // Microsoft.AspNetCore.OpenApi's generator only ever includes an action whose ApiExplorer
+    // GroupName matches the document name it's building - a plain services.AddOpenApi() builds a
+    // "v1" document, but Asp.Versioning's own ApiExplorer groups every versioned action under its
+    // formatted version string instead, so the two never matched and the document came out with no
+    // paths at all. Asp.Versioning.OpenApi's AddOpenApi() replaces it with one document per
+    // discovered API version, pre-wired to that version's own GroupName.
     builder.Services.AddApiVersioning(options => options.ApiVersionReader = new UrlSegmentApiVersionReader())
         .AddMvc()
-        .AddApiExplorer(options => options.SubstituteApiVersionInUrl = true);
+        .AddApiExplorer(options =>
+        {
+            options.GroupNameFormat = "'v'VVV";
+            options.SubstituteApiVersionInUrl = true;
+        })
+        .AddOpenApi();
 
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
@@ -274,7 +283,10 @@ try
 
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi().AllowAnonymous();
+        // WithDocumentPerVersion() is the other half of the AddOpenApi() wiring above - without it,
+        // the endpoint always serves the single unversioned document rather than the one generated
+        // per discovered API version.
+        app.MapOpenApi().WithDocumentPerVersion().AllowAnonymous();
         app.MapScalarApiReference().AllowAnonymous();
     }
     else
