@@ -63,6 +63,9 @@ export function useUserList(): UseUserListResult {
     let isLatestRequest = true
 
     async function fetchUsers() {
+      if (!accessToken) {
+        return
+      }
       setIsLoading(true)
       setListError(null)
       try {
