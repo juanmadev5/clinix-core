@@ -2,6 +2,17 @@
 
 See [docs/PROJECT.md](docs/PROJECT.md) for the functional specification: roles, permissions, and the flows the system must support. Read it before making any domain/business decision — most "what should happen when..." questions are already answered there.
 
+## Running `dotnet build`/`dotnet test`/`dotnet run`: use WSL2, not native Windows
+
+**Windows Smart App Control on this dev machine blocks execution of locally-built, unsigned .NET binaries outright** — `dotnet build` from PowerShell/cmd still succeeds, but `dotnet test`/`dotnet run` (or launching any built `.dll`/`.exe`) fails with `System.IO.FileLoadException: ... An Application Control policy has blocked this file.` No per-app or self-signed-certificate exception exists for this (confirmed against official Microsoft Q&A — self-signed certs aren't in the Trusted Root Program SAC requires, and there is no supported per-app bypass). Disabling Smart App Control is the user's own call to make (and on some Windows versions is irreversible without a reinstall) — not something any agent does.
+
+**The fix in place: run every `dotnet` command for this project from WSL2** (Ubuntu-26.04, already installed, with .NET SDK 10.0.404 installed inside it matching the project's pinned SDK version) instead of native Windows PowerShell/cmd — Smart App Control is a native Win32 protection and doesn't apply inside WSL2's own Linux kernel, so this fully sidesteps the block without touching the Windows security setting at all. The repo is reachable from WSL at `/mnt/d/dev/clinix-core` (adjust the drive letter/path if the checkout differs). Example:
+```
+wsl -e bash -c "export PATH=\$HOME/.dotnet:\$PATH && cd /mnt/d/dev/clinix-core/clinix-core-server && dotnet test ClinixCore.sln"
+```
+**First-time gotcha**: `obj`/`bin` folders built by Windows-side `dotnet build` are NOT compatible with a WSL-side build (`ResolvePackageAssets`/`CacheReader` throws `InvalidDataException` reading the cached asset file cross-OS) — if this happens, `rm -rf` every `bin`/`obj` under the solution and run `dotnet restore` fresh from WSL once; after that, building/testing purely from WSL going forward has no issue. Builds from WSL run against the same `D:\dev\clinix-core\clinix-core-server` source tree Windows-side tools (Read/Write/Edit) edit directly — there is only one copy of the source, no sync step.
+`dotnet run` for a live HTTP check works the same way from WSL; it reaches the same Docker containers (Postgres/Redis/the observability stack/the distributed harness) exactly as it would from Windows, since those are Docker Desktop containers already shared across the WSL2 integration.
+
 ## Stack (fixed, closed)
 
 **React + Tailwind CSS, ASP.NET Core, PostgreSQL, Redis, AWS S3, Grafana + Prometheus + Loki — nothing else.** No external identity provider, no other frontend/backend framework, no additional datastore beyond these, **no dependency with a commercial/paid license anywhere, ever** (FluentAssertions v8+ is a named trap in the .NET test stack — never add it). Postgres and Redis are this project's own infra, defined in the repo root's `docker-compose.yml` — see [local-environment](docs/conventions/local-environment.md).
