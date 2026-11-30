@@ -80,6 +80,19 @@ Per `docs/PROJECT.md` §2 and the root `CLAUDE.md`, the first `sys_admin` accoun
 
 The permission check always runs before the duplicate-email check, so a `403` (`code: USER_CREATION_NOT_ALLOWED`) never reveals whether the requested email is already registered. A duplicate email among those actually allowed to be created returns `409` (`code: EMAIL_ALREADY_REGISTERED`). `400` (`code: VALIDATION_FAILED`) for a malformed request (empty or over-100-character first/last name, invalid email, password under 8 or over 72 characters, or an unrecognized `role`). `429` (`code: RATE_LIMIT_EXCEEDED`) past 10 requests per minute per caller IP — the same limit as `POST /api/v1/auth/login`, but tracked as its own independent counter, not shared with it.
 
+### Listing accounts
+
+`GET /api/v1/users` — paginated list, enforced by `ClinixCore.Application.Users.UserListingService`. Query params `role` (e.g. `?role=Reception`, matching the `Role` enum's own member name) and `is_active` (`true`/`false`), both optional, plus `page`/`page_size` as every other paginated endpoint. Returns `200` with `{"items": [...], "page": 1, "page_size": 20, "total_count": ..., "total_pages": ...}`, each item shaped `{"user_id": "...", "first_name": "...", "last_name": "...", "email": "...", "role": "...", "is_active": ..., "created_by": "..." | null}`, ordered alphabetically by last/first name.
+
+Which accounts an acting role actually sees is restricted per `docs/PROJECT.md` §2's privacy rule — a stricter scope than account creation's own role hierarchy above, since this is about *visibility*, not permission to act:
+
+| Acting role | Sees |
+| --- | --- |
+| `admin` | Every account, unrestricted. |
+| `sys_admin` | Only accounts it itself created (`created_by` = its own id) — at most one in practice under the one-time-account rule, but enforced as a general filter, not a hardcoded "at most one" check. |
+| `medic` | Only the `special` accounts it itself created. A `role` query param other than `special` is silently overridden to `special` rather than combined, since that's the only role a medic can ever be shown. |
+| `reception`, `display`, `special` | *(none — `403`)* |
+
 ### Deactivating/reactivating accounts
 
 Accounts are never hard-deleted — only deactivated — so an account's history (who it created, who created it) survives for audit purposes, per `docs/PROJECT.md` §6. Enforced by `ClinixCore.Application.Users.UserDeactivationService`, which reuses the same role hierarchy as account creation (`ClinixCore.Domain.Users.UserRoleHierarchy`) but *without* creation's own one-time-ever (`sys_admin`) or "no admin account exists anywhere" (`medic`) gates — those gates are about which **new** account may come into existence, not about acting on one that already exists:
@@ -320,6 +333,16 @@ The actual Grafana/Prometheus/Loki stack itself lives in a separate compose file
 | `Observability:LokiUrl` | Base URI of the Grafana Loki instance Serilog pushes logs to (see `../observability/`). Not a secret. | `http://localhost:3100` |
 | `ForwardedHeaders:TrustedNetworks` | List of CIDR ranges (e.g. `172.28.0.0/16`) whose immediate peer is trusted to supply `X-Forwarded-For`/`X-Forwarded-Proto`/`X-Forwarded-Host` — see "Forwarded headers" below. Empty/absent disables forwarded-header processing entirely. Not a secret. | `[]` (single-instance `dotnet run` sits directly in front of its own client, no proxy to trust) |
 | `ForwardedHeaders:ForwardLimit` | How many proxy hops of `X-Forwarded-*` are processed from the client end of the header. ASP.NET Core's own default if left unconfigured elsewhere is `1`; this project always sets it explicitly rather than relying on that default. | `1` |
+| `Cors:AllowedOrigins` | List of exact browser origins (scheme + host + port) allowed to call this API cross-origin — see "CORS" below. Empty/absent disallows every origin. Not a secret. | `["http://localhost:5173"]` (`clinix-core-web`'s Vite dev server) |
+
+### CORS
+
+`ClinixCore.Api.Cors.CorsServiceCollectionExtensions.AddConfiguredCors` wires up ASP.NET Core's CORS middleware entirely from the `Cors:AllowedOrigins` configuration above — no origin is hardcoded in code, since a real deployment serves its frontend from whatever origin it's actually hosted on, and that can't be a single value baked into the app.
+
+- **Never `AllowAnyOrigin()`** — an explicit origin allow-list is this project's standing CORS security posture, not a convenience shortcut for the dev frontend specifically.
+- **Safe default when `AllowedOrigins` is empty or the whole section is absent**: `CorsPolicyBuilder.WithOrigins()` is called with no arguments, so no origin ever matches the policy — the same fail-closed default `ForwardedHeaders:TrustedNetworks` uses above.
+- `AllowCredentials()` is deliberately never set — this API's auth is a bearer JWT returned in the login response body, never a cookie, so the browser never needs to send credentials cross-origin for this API to work.
+- The single-instance `dotnet run` dev workflow picks this up from `appsettings.Development.json` (`http://localhost:5173`, Vite's default dev server port); the root `docker-compose.yml`'s own `backend` service sets the same value directly via `Cors__AllowedOrigins__0`, since `clinix-core-server/README.md`'s own "Running" section documents that compose as a supported way to develop the frontend against a live backend, not just a backend-only environment.
 
 ### Forwarded headers
 
@@ -363,6 +386,9 @@ Example `appsettings.Development.json`:
   "ForwardedHeaders": {
     "TrustedNetworks": [],
     "ForwardLimit": 1
+  },
+  "Cors": {
+    "AllowedOrigins": ["http://localhost:5173"]
   }
 }
 ```

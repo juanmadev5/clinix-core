@@ -1,6 +1,7 @@
 using System.Text;
 using Asp.Versioning;
 using ClinixCore.Api.Authorization;
+using ClinixCore.Api.Cors;
 using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.Hubs;
@@ -189,6 +190,7 @@ try
     builder.Services.AddScoped<IUserCreationService, UserCreationService>();
     builder.Services.AddScoped<IUserDeactivationService, UserDeactivationService>();
     builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+    builder.Services.AddScoped<IUserListingService, UserListingService>();
     builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
     builder.Services.AddScoped<IInstitutionModeProvider, InstitutionModeProvider>();
     builder.Services.AddScoped<IMedicAccessGuard, MedicAccessGuard>();
@@ -266,6 +268,8 @@ try
 
     builder.Services.AddConfiguredForwardedHeaders(builder.Configuration);
 
+    builder.Services.AddConfiguredCors(builder.Configuration);
+
     var app = builder.Build();
 
     app.Services.ApplyPendingMigrations(app.Configuration);
@@ -293,6 +297,11 @@ try
     }
 
     app.UseHttpsRedirection();
+
+    // Per ASP.NET Core's documented middleware order, CORS runs after routing and before
+    // authentication/authorization - a preflight OPTIONS request carries no credentials, so it
+    // must be answered before either of those would otherwise reject it.
+    app.UseCors(CorsPolicyNames.Frontend);
 
     app.UseAuthentication();
     app.UseAuthorization();

@@ -73,6 +73,10 @@ services:
       # depends on but doesn't own, so it stays in its own separate compose file (see
       # observability/) and is reached here as "the host", via host.docker.internal.
       Observability__LokiUrl: "http://host.docker.internal:3100"
+      # clinix-core-web's own Vite dev server - this compose brings up a backend meant to be
+      # developed against by that frontend directly (not just a backend-only environment), so it
+      # needs that browser origin allow-listed or the frontend's requests get CORS-blocked.
+      Cors__AllowedOrigins__0: "http://localhost:5173"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # Same host port the single-instance `dotnet run` dev workflow already uses - keeps
