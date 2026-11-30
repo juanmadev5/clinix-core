@@ -1,25 +1,21 @@
 import { useCallback, useState } from 'react'
 import type { AppError } from '../../../shared/errors/AppError'
-import { isAppError } from '../../../shared/errors/AppError'
-import { UNKNOWN_ERROR_CODE } from '../../../shared/errors/errorCodes'
+import { toAppError } from '../../../shared/errors/toAppError'
 import { authService } from '../services'
 import type { AuthenticatedUser, LoginCredentials } from '../types/auth.types'
 import { useAuthStore } from './authStore'
 
 interface UseAuthResult {
   user: AuthenticatedUser | null
+  /** The raw access token, kept available for any other feature's authenticated calls (e.g. the
+   * `Authorization` header a `users`-feature request needs) - components still never read the
+   * Zustand store directly, only this hook. */
+  accessToken: string | null
   isAuthenticated: boolean
   isLoggingIn: boolean
   loginError: AppError | null
   login: (credentials: LoginCredentials) => Promise<boolean>
   logout: () => void
-}
-
-function toAppError(error: unknown): AppError {
-  if (isAppError(error)) {
-    return error
-  }
-  return { code: UNKNOWN_ERROR_CODE, message: 'Something went wrong.', status: 0 }
 }
 
 /**
@@ -29,6 +25,7 @@ function toAppError(error: unknown): AppError {
  */
 export function useAuth(): UseAuthResult {
   const user = useAuthStore((state) => state.user)
+  const accessToken = useAuthStore((state) => state.accessToken)
   const setSession = useAuthStore((state) => state.setSession)
   const clearSession = useAuthStore((state) => state.clearSession)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
@@ -56,5 +53,5 @@ export function useAuth(): UseAuthResult {
     clearSession()
   }, [clearSession])
 
-  return { user, isAuthenticated: user !== null, isLoggingIn, loginError, login, logout }
+  return { user, accessToken, isAuthenticated: user !== null, isLoggingIn, loginError, login, logout }
 }

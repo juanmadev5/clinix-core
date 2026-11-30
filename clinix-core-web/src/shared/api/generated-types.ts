@@ -3391,7 +3391,85 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Lists user accounts, paginated and scoped to exactly what the acting role is allowed to
+         *     see - a privacy-driven restriction, not just a permission check: admin sees every account;
+         *     sys_admin sees only accounts it itself created; medic sees only the special accounts it
+         *     itself created. See  for the exact rule.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /**
+                     * @description Lists user accounts, paginated and scoped to exactly what the acting role is allowed to
+                     *     see - a privacy-driven restriction, not just a permission check: admin sees every account;
+                     *     sys_admin sees only accounts it itself created; medic sees only the special accounts it
+                     *     itself created. See  for the exact rule.
+                     */
+                    role?: components["schemas"]["Role"];
+                    /**
+                     * @description Lists user accounts, paginated and scoped to exactly what the acting role is allowed to
+                     *     see - a privacy-driven restriction, not just a permission check: admin sees every account;
+                     *     sys_admin sees only accounts it itself created; medic sees only the special accounts it
+                     *     itself created. See  for the exact rule.
+                     */
+                    is_active?: boolean;
+                    /**
+                     * @description Lists user accounts, paginated and scoped to exactly what the acting role is allowed to
+                     *     see - a privacy-driven restriction, not just a permission check: admin sees every account;
+                     *     sys_admin sees only accounts it itself created; medic sees only the special accounts it
+                     *     itself created. See  for the exact rule.
+                     */
+                    page?: number | string;
+                    /**
+                     * @description Lists user accounts, paginated and scoped to exactly what the acting role is allowed to
+                     *     see - a privacy-driven restriction, not just a permission check: admin sees every account;
+                     *     sys_admin sees only accounts it itself created; medic sees only the special accounts it
+                     *     itself created. See  for the exact rule.
+                     */
+                    page_size?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PagedResponseOfUserListItemResponse"];
+                        "application/json": components["schemas"]["PagedResponseOfUserListItemResponse"];
+                        "text/json": components["schemas"]["PagedResponseOfUserListItemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         put?: never;
         /**
          * Creates a new user account. Which requested role is actually allowed depends on the acting
@@ -3829,96 +3907,97 @@ export interface components {
     schemas: {
         AppointmentResponse: {
             /** Format: uuid */
-            appointmentId: string;
+            appointment_id: string;
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             /** Format: uuid */
-            medicId: string;
+            medic_id: string;
             /** Format: uuid */
-            specialtyId: string;
+            specialty_id: string;
             /** Format: date */
             date: string;
             /** Format: time */
-            startTime: string;
+            start_time: string;
             /** Format: time */
-            endTime: string;
+            end_time: string;
             status: components["schemas"]["AppointmentStatus"];
         };
-        AppointmentStatus: number;
+        /** @enum {unknown} */
+        AppointmentStatus: "scheduled" | "cancelled" | "in_progress" | "completed";
         AssignConsultingRoomNumberRequest: {
             /** Format: int32 */
-            consultingRoomNumber: null | number | string;
+            consulting_room_number: null | number | string;
         };
         AttachmentDownloadUrlResponse: {
             /** Format: uri */
-            downloadUrl: string;
+            download_url: string;
             /** Format: date-time */
-            expiresAt: string;
+            expires_at: string;
         };
         AuditEventResponse: {
             /** Format: uuid */
             id: string;
             action: string;
             /** Format: uuid */
-            actorId: null | string;
-            actorRole: null | components["schemas"]["Role"];
+            actor_id: null | string;
+            actor_role: null | components["schemas"]["Role"];
             /** Format: uuid */
-            targetId: null | string;
-            targetType: null | string;
+            target_id: null | string;
+            target_type: null | string;
             /** Format: date-time */
-            occurredAt: string;
+            occurred_at: string;
         };
         ChangePasswordRequest: {
-            currentPassword: string;
-            newPassword: string;
+            current_password: string;
+            new_password: string;
         };
         ConsultationNoteResponse: {
             /** Format: uuid */
-            consultationNoteId: string;
+            consultation_note_id: string;
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             /** Format: uuid */
-            appointmentId: null | string;
+            appointment_id: null | string;
             /** Format: uuid */
-            authorId: string;
+            author_id: string;
             content: string;
             /** Format: date-time */
-            createdAt: string;
+            created_at: string;
         };
         ConsultingRoomResponse: {
             /** Format: uuid */
-            consultingRoomId: string;
+            consulting_room_id: string;
             /** Format: uuid */
-            corridorId: string;
+            corridor_id: string;
             /** Format: int32 */
             number: number | string;
         };
         CorridorQueueResponse: {
             /** Format: uuid */
-            corridorId: string;
+            corridor_id: string;
             medics: components["schemas"]["MedicQueueResponse"][];
         };
         CorridorResponse: {
             /** Format: uuid */
-            corridorId: string;
+            corridor_id: string;
             name: string;
         };
         CreateAppointmentRequest: {
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             /** Format: uuid */
-            medicId: string;
+            medic_id: string;
             /** Format: uuid */
-            specialtyId: string;
+            specialty_id: string;
             /** Format: date */
             date: null | string;
             /** Format: time */
-            startTime: null | string;
+            start_time: null | string;
         };
         CreateConsultationNoteRequest: {
             content: string;
             /** Format: uuid */
-            appointmentId: null | string;
+            appointment_id: null | string;
         };
         CreateConsultingRoomRequest: {
             /** Format: int32 */
@@ -3929,55 +4008,56 @@ export interface components {
         };
         CreateMedicCorridorAssignmentRequest: {
             /** Format: uuid */
-            medicId: string;
+            medic_id: string;
         };
         CreatePatientMedicalBackgroundEntryRequest: {
             type: components["schemas"]["PatientMedicalBackgroundEntryType"];
             description: string;
         };
         CreatePatientRequest: {
-            fullName: string;
-            documentId: string;
+            full_name: string;
+            document_id: string;
             /** Format: date */
-            dateOfBirth: null | string;
+            date_of_birth: null | string;
             phone: null | string;
         };
         CreatePrescriptionRequest: {
             medication: string;
             dosage: string;
-            durationDescription: string;
+            duration_description: string;
             /** Format: uuid */
-            appointmentId: null | string;
+            appointment_id: null | string;
         };
         CreateSpecialtyRequest: {
             name: string;
         };
         CreateUserRequest: {
-            firstName: string;
-            lastName: string;
+            first_name: string;
+            last_name: string;
             email: string;
             password: string;
             role: components["schemas"]["Role"];
         };
         CreateUserResponse: {
             /** Format: uuid */
-            userId: string;
-            firstName: string;
-            lastName: string;
+            user_id: string;
+            first_name: string;
+            last_name: string;
             email: string;
             role: components["schemas"]["Role"];
         };
         CurrentPatientResponse: {
             /** Format: uuid */
-            appointmentId: string;
+            appointment_id: string;
             /** Format: uuid */
-            patientId: string;
-            patientFullName: string;
+            patient_id: string;
+            patient_full_name: string;
         };
-        DayOfWeek: number;
+        /** @enum {unknown} */
+        DayOfWeek: "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
         GrantPatientAccessRequest: {
             /** Format: uuid */
-            granteeUserId: string;
+            grantee_user_id: string;
         };
         /** Format: binary */
         IFormFile: string;
@@ -3986,311 +4066,323 @@ export interface components {
             password: string;
         };
         LoginResponse: {
-            accessToken: string;
+            access_token: string;
         };
         MedicConsultingRoomNumberResponse: {
             /** Format: uuid */
-            medicId: string;
+            medic_id: string;
             /** Format: int32 */
-            consultingRoomNumber: null | number | string;
+            consulting_room_number: null | number | string;
         };
         MedicCorridorAssignmentResponse: {
             /** Format: uuid */
-            assignmentId: string;
+            assignment_id: string;
             /** Format: uuid */
-            corridorId: string;
+            corridor_id: string;
             /** Format: uuid */
-            medicId: string;
-            medicFirstName: string;
-            medicLastName: string;
+            medic_id: string;
+            medic_first_name: string;
+            medic_last_name: string;
             /** Format: date-time */
-            assignedAt: string;
+            assigned_at: string;
         };
         MedicQueueResponse: {
             /** Format: uuid */
-            medicId: string;
-            medicFirstName: string;
-            medicLastName: string;
+            medic_id: string;
+            medic_first_name: string;
+            medic_last_name: string;
             /** Format: int32 */
-            consultingRoomNumber: null | number | string;
-            currentPatient: null | components["schemas"]["CurrentPatientResponse"];
-            waitingQueue: components["schemas"]["WaitingPatientResponse"][];
+            consulting_room_number: null | number | string;
+            current_patient: null | components["schemas"]["CurrentPatientResponse"];
+            waiting_queue: components["schemas"]["WaitingPatientResponse"][];
         };
         MedicScheduleBlockResponse: {
             /** Format: uuid */
-            blockId: string;
-            dayOfWeek: components["schemas"]["DayOfWeek"];
+            block_id: string;
+            day_of_week: components["schemas"]["DayOfWeek"];
             /** Format: time */
-            startTime: string;
+            start_time: string;
             /** Format: time */
-            endTime: string;
+            end_time: string;
         };
         MedicSpecialtyEnablementRequest: {
             /** Format: uuid */
-            specialtyId: string;
+            specialty_id: string;
             /** Format: int32 */
-            consultationDurationMinutes: number | string;
+            consultation_duration_minutes: number | string;
         };
         MedicSpecialtyResponse: {
             /** Format: uuid */
-            specialtyId: string;
-            specialtyName: string;
+            specialty_id: string;
+            specialty_name: string;
             /** Format: int32 */
-            consultationDurationMinutes: number | string;
+            consultation_duration_minutes: number | string;
         };
         MedicSummaryResponse: {
             /** Format: uuid */
-            medicId: string;
-            firstName: string;
-            lastName: string;
+            medic_id: string;
+            first_name: string;
+            last_name: string;
         };
         PagedResponseOfAppointmentResponse: {
             items: components["schemas"]["AppointmentResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfAuditEventResponse: {
             items: components["schemas"]["AuditEventResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfConsultationNoteResponse: {
             items: components["schemas"]["ConsultationNoteResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfConsultingRoomResponse: {
             items: components["schemas"]["ConsultingRoomResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfCorridorResponse: {
             items: components["schemas"]["CorridorResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfMedicCorridorAssignmentResponse: {
             items: components["schemas"]["MedicCorridorAssignmentResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfMedicScheduleBlockResponse: {
             items: components["schemas"]["MedicScheduleBlockResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfMedicSpecialtyResponse: {
             items: components["schemas"]["MedicSpecialtyResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfMedicSummaryResponse: {
             items: components["schemas"]["MedicSummaryResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfPatientAccessGrantResponse: {
             items: components["schemas"]["PatientAccessGrantResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfPatientAttachmentResponse: {
             items: components["schemas"]["PatientAttachmentResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfPatientMedicalBackgroundEntryResponse: {
             items: components["schemas"]["PatientMedicalBackgroundEntryResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfPatientResponse: {
             items: components["schemas"]["PatientResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfPrescriptionResponse: {
             items: components["schemas"]["PrescriptionResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfSpecialtyResponse: {
             items: components["schemas"]["SpecialtyResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
         };
         PagedResponseOfTimeOnly: {
             items: string[];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
-            pageSize: number | string;
+            page_size: number | string;
             /** Format: int32 */
-            totalCount: number | string;
+            total_count: number | string;
             /** Format: int32 */
-            totalPages?: number | string;
+            total_pages?: number | string;
+        };
+        PagedResponseOfUserListItemResponse: {
+            items: components["schemas"]["UserListItemResponse"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            page_size: number | string;
+            /** Format: int32 */
+            total_count: number | string;
+            /** Format: int32 */
+            total_pages?: number | string;
         };
         PasswordResetResponse: {
             /** Format: uuid */
-            userId: string;
-            firstName: string;
-            lastName: string;
+            user_id: string;
+            first_name: string;
+            last_name: string;
             email: string;
             role: components["schemas"]["Role"];
             /** Format: date-time */
-            passwordResetAt: string;
+            password_reset_at: string;
         };
         PatientAccessGrantResponse: {
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             /** Format: uuid */
-            granteeUserId: string;
+            grantee_user_id: string;
             /** Format: uuid */
-            grantedBy: string;
+            granted_by: string;
             /** Format: date-time */
-            grantedAt: string;
+            granted_at: string;
         };
         PatientAttachmentResponse: {
             /** Format: uuid */
-            attachmentId: string;
+            attachment_id: string;
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             /** Format: uuid */
-            authorId: string;
-            fileName: string;
-            contentType: string;
+            author_id: string;
+            file_name: string;
+            content_type: string;
             /** Format: int64 */
-            fileSizeBytes: number | string;
+            file_size_bytes: number | string;
             /** Format: date-time */
-            createdAt: string;
+            created_at: string;
         };
         PatientMedicalBackgroundEntryResponse: {
             /** Format: uuid */
-            entryId: string;
+            entry_id: string;
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             type: components["schemas"]["PatientMedicalBackgroundEntryType"];
             description: string;
             /** Format: uuid */
-            authorId: string;
+            author_id: string;
             /** Format: date-time */
-            createdAt: string;
-            isActive: boolean;
+            created_at: string;
+            is_active: boolean;
         };
-        PatientMedicalBackgroundEntryType: number;
+        /** @enum {unknown} */
+        PatientMedicalBackgroundEntryType: "allergy" | "history";
         PatientResponse: {
             /** Format: uuid */
-            patientId: string;
-            fullName: string;
-            documentId: string;
+            patient_id: string;
+            full_name: string;
+            document_id: string;
             /** Format: date */
-            dateOfBirth: string;
+            date_of_birth: string;
             phone: null | string;
         };
         PrescriptionResponse: {
             /** Format: uuid */
-            prescriptionId: string;
+            prescription_id: string;
             /** Format: uuid */
-            patientId: string;
+            patient_id: string;
             /** Format: uuid */
-            appointmentId: null | string;
+            appointment_id: null | string;
             /** Format: uuid */
-            authorId: string;
+            author_id: string;
             medication: string;
             dosage: string;
-            durationDescription: string;
+            duration_description: string;
             /** Format: date-time */
-            createdAt: string;
+            created_at: string;
         };
         ProblemDetails: {
             type?: null | string;
@@ -4310,41 +4402,53 @@ export interface components {
             /** Format: date */
             date: null | string;
             /** Format: time */
-            startTime: null | string;
+            start_time: null | string;
         };
-        Role: number;
+        /** @enum {unknown} */
+        Role: "sys_admin" | "admin" | "medic" | "special" | "reception" | "display" | null;
         ScheduleBlockRequest: {
-            dayOfWeek: components["schemas"]["DayOfWeek"];
+            day_of_week: components["schemas"]["DayOfWeek"];
             /** Format: time */
-            startTime: string;
+            start_time: string;
             /** Format: time */
-            endTime: string;
+            end_time: string;
         };
         SpecialtyResponse: {
             /** Format: uuid */
-            specialtyId: string;
+            specialty_id: string;
             name: string;
         };
         UserAccountActionRequest: {
-            currentPassword: null | string;
+            current_password: null | string;
         };
         UserAccountStatusResponse: {
             /** Format: uuid */
-            userId: string;
-            firstName: string;
-            lastName: string;
+            user_id: string;
+            first_name: string;
+            last_name: string;
             email: string;
             role: components["schemas"]["Role"];
-            isActive: boolean;
+            is_active: boolean;
+        };
+        UserListItemResponse: {
+            /** Format: uuid */
+            user_id: string;
+            first_name: string;
+            last_name: string;
+            email: string;
+            role: components["schemas"]["Role"];
+            is_active: boolean;
+            /** Format: uuid */
+            created_by: null | string;
         };
         WaitingPatientResponse: {
             /** Format: uuid */
-            appointmentId: string;
+            appointment_id: string;
             /** Format: uuid */
-            patientId: string;
-            patientFullName: string;
+            patient_id: string;
+            patient_full_name: string;
             /** Format: time */
-            startTime: string;
+            start_time: string;
         };
     };
     responses: never;

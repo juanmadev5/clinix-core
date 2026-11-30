@@ -26,6 +26,98 @@
     "placeholderTitle": "Welcome to ClinixCore",
     "placeholderMessage": "This is the authenticated area of the application."
   },
+  "users": {
+    "navLabel": "Users",
+    "roles": {
+      "sysAdmin": "System administrator",
+      "admin": "Administrator",
+      "medic": "Medic",
+      "special": "Assistant",
+      "reception": "Reception",
+      "display": "Waiting-room display"
+    },
+    "create": {
+      "title": "Create a user account",
+      "subtitle": "Create a new account for the institution, limited to the roles you're allowed to assign.",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "roleLabel": "Role",
+      "rolePlaceholder": "Select a role",
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "noCreatableRoles": "Your role can't create any new account.",
+      "errors": {
+        "firstNameRequired": "First name is required.",
+        "lastNameRequired": "Last name is required.",
+        "nameTooLong": "Must be at most 100 characters long.",
+        "emailRequired": "Email is required.",
+        "emailInvalid": "Enter a valid email address.",
+        "passwordTooShort": "Password must be at least 8 characters long.",
+        "passwordTooLong": "Password must be at most 72 characters long.",
+        "roleRequired": "Select a valid role.",
+        "notAllowed": "You can't create an account with that role right now.",
+        "emailAlreadyRegistered": "An account with that email is already registered.",
+        "validationFailed": "Check the entered data and try again.",
+        "rateLimitExceeded": "Too many attempts. Wait a minute and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "list": {
+      "title": "Accounts",
+      "subtitle": "Browse the existing accounts and select one to manage it.",
+      "loading": "Loading accounts...",
+      "empty": "No accounts match the current filters.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status"
+      },
+      "filters": {
+        "roleLabel": "Filter by role",
+        "allRoles": "All roles",
+        "statusLabel": "Filter by status",
+        "allStatuses": "All statuses"
+      },
+      "pagination": {
+        "previous": "Previous",
+        "next": "Next",
+        "pageIndicator": "Page {{page}} of {{totalPages}}"
+      },
+      "errors": {
+        "generic": "Couldn't load the accounts. Try again."
+      }
+    },
+    "manage": {
+      "title": "Manage account",
+      "subtitle": "Deactivate, reactivate, or reset the password of the account selected above.",
+      "notAllowed": "You can't manage this account.",
+      "nameLabel": "Name",
+      "emailLabel": "Email",
+      "roleLabel": "Role",
+      "statusLabel": "Status",
+      "statusActive": "Active",
+      "statusInactive": "Deactivated",
+      "stepUpPasswordLabel": "Your current password",
+      "stepUpPasswordHint": "Since you're acting on another admin account, confirm your own password to continue.",
+      "deactivate": "Deactivate account",
+      "reactivate": "Reactivate account",
+      "resetPassword": "Reset password",
+      "passwordResetConfirmation": "The password was successfully reset to the fixed temporary password.",
+      "errors": {
+        "statusChangeNotAllowed": "You can't change this account's status.",
+        "passwordResetNotAllowed": "You can't reset this account's password.",
+        "userNotFound": "This account doesn't exist.",
+        "alreadyDeactivated": "This account is already deactivated.",
+        "alreadyActive": "This account is already active.",
+        "invalidStepUpPassword": "Your current password is incorrect or wasn't entered.",
+        "rateLimitExceeded": "Too many attempts. Wait a minute and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
+  },
   "notFound": {
     "title": "Page not found",
     "message": "The page you're looking for doesn't exist or was moved.",

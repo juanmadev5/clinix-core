@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:5299/"
+      "url": "http://localhost:5002/"
     }
   ],
   "paths": {
@@ -5317,6 +5317,120 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lists user accounts, paginated and scoped to exactly what the acting role is allowed to\nsee - a privacy-driven restriction, not just a permission check: admin sees every account;\nsys_admin sees only accounts it itself created; medic sees only the special accounts it\nitself created. See  for the exact rule.",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "description": "Lists user accounts, paginated and scoped to exactly what the acting role is allowed to\nsee - a privacy-driven restriction, not just a permission check: admin sees every account;\nsys_admin sees only accounts it itself created; medic sees only the special accounts it\nitself created. See  for the exact rule.",
+            "schema": {
+              "$ref": "#/components/schemas/Role"
+            }
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "description": "Lists user accounts, paginated and scoped to exactly what the acting role is allowed to\nsee - a privacy-driven restriction, not just a permission check: admin sees every account;\nsys_admin sees only accounts it itself created; medic sees only the special accounts it\nitself created. See  for the exact rule.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Lists user accounts, paginated and scoped to exactly what the acting role is allowed to\nsee - a privacy-driven restriction, not just a permission check: admin sees every account;\nsys_admin sees only accounts it itself created; medic sees only the special accounts it\nitself created. See  for the exact rule.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "Lists user accounts, paginated and scoped to exactly what the acting role is allowed to\nsee - a privacy-driven restriction, not just a permission check: admin sees every account;\nsys_admin sees only accounts it itself created; medic sees only the special accounts it\nitself created. See  for the exact rule.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfUserListItemResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfUserListItemResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfUserListItemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/users/{userId}/deactivate": {
@@ -7396,6 +7510,55 @@
           }
         }
       },
+      "PagedResponseOfUserListItemResponse": {
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total_count"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserListItemResponse"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "page_size": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total_count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total_pages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PasswordResetResponse": {
         "required": [
           "user_id",
@@ -7804,6 +7967,46 @@
           },
           "is_active": {
             "type": "boolean"
+          }
+        }
+      },
+      "UserListItemResponse": {
+        "required": [
+          "user_id",
+          "first_name",
+          "last_name",
+          "email",
+          "role",
+          "is_active",
+          "created_by"
+        ],
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "is_active": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

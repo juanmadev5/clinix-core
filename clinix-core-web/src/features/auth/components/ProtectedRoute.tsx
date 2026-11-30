@@ -7,10 +7,9 @@ import type { Role } from '../types/auth.types'
 
 interface ProtectedRouteProps {
   children: ReactNode
-  /** When given, only these roles may see `children` - no route passes this yet (there's only
-   * one placeholder authenticated route so far), but the mechanism is in place for when a
-   * role-specific screen is added. */
-  allowedRoles?: Role[]
+  /** When given, only these roles may see `children` - e.g. the `users` feature's own
+   * `USER_ACCOUNT_MANAGEMENT_ROLES`. */
+  allowedRoles?: readonly Role[]
 }
 
 /**

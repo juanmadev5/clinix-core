@@ -26,6 +26,98 @@
     "placeholderTitle": "Bienvenido/a a ClinixCore",
     "placeholderMessage": "Esta es el área autenticada de la aplicación."
   },
+  "users": {
+    "navLabel": "Usuarios",
+    "roles": {
+      "sysAdmin": "Administrador del sistema",
+      "admin": "Administrador",
+      "medic": "Médico",
+      "special": "Colaborador",
+      "reception": "Recepción",
+      "display": "Pantalla de sala de espera"
+    },
+    "create": {
+      "title": "Crear cuenta de usuario",
+      "subtitle": "Creá una cuenta nueva para la institución, respetando los roles que podés asignar.",
+      "firstNameLabel": "Nombre",
+      "lastNameLabel": "Apellido",
+      "emailLabel": "Correo electrónico",
+      "passwordLabel": "Contraseña",
+      "roleLabel": "Rol",
+      "rolePlaceholder": "Seleccioná un rol",
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta...",
+      "noCreatableRoles": "Tu rol no puede crear ninguna cuenta nueva.",
+      "errors": {
+        "firstNameRequired": "El nombre es obligatorio.",
+        "lastNameRequired": "El apellido es obligatorio.",
+        "nameTooLong": "No puede superar los 100 caracteres.",
+        "emailRequired": "El correo electrónico es obligatorio.",
+        "emailInvalid": "Ingresá un correo electrónico válido.",
+        "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+        "passwordTooLong": "La contraseña no puede superar los 72 caracteres.",
+        "roleRequired": "Seleccioná un rol válido.",
+        "notAllowed": "No podés crear una cuenta con ese rol en este momento.",
+        "emailAlreadyRegistered": "Ya existe una cuenta registrada con ese correo electrónico.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    },
+    "list": {
+      "title": "Cuentas",
+      "subtitle": "Mirá las cuentas existentes y seleccioná una para gestionarla.",
+      "loading": "Cargando cuentas...",
+      "empty": "No hay cuentas que coincidan con los filtros actuales.",
+      "columns": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "role": "Rol",
+        "status": "Estado"
+      },
+      "filters": {
+        "roleLabel": "Filtrar por rol",
+        "allRoles": "Todos los roles",
+        "statusLabel": "Filtrar por estado",
+        "allStatuses": "Todos los estados"
+      },
+      "pagination": {
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageIndicator": "Página {{page}} de {{totalPages}}"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar las cuentas. Intentá nuevamente."
+      }
+    },
+    "manage": {
+      "title": "Gestionar cuenta",
+      "subtitle": "Desactivá, reactivá o reseteá la contraseña de la cuenta seleccionada arriba.",
+      "notAllowed": "No podés gestionar esta cuenta.",
+      "nameLabel": "Nombre",
+      "emailLabel": "Correo electrónico",
+      "roleLabel": "Rol",
+      "statusLabel": "Estado",
+      "statusActive": "Activa",
+      "statusInactive": "Desactivada",
+      "stepUpPasswordLabel": "Tu contraseña actual",
+      "stepUpPasswordHint": "Como estás actuando sobre otra cuenta de administrador, confirmá tu propia contraseña para continuar.",
+      "deactivate": "Desactivar cuenta",
+      "reactivate": "Reactivar cuenta",
+      "resetPassword": "Resetear contraseña",
+      "passwordResetConfirmation": "La contraseña se reseteó correctamente a la contraseña temporal fija.",
+      "errors": {
+        "statusChangeNotAllowed": "No podés cambiar el estado de esta cuenta.",
+        "passwordResetNotAllowed": "No podés resetear la contraseña de esta cuenta.",
+        "userNotFound": "La cuenta no existe.",
+        "alreadyDeactivated": "Esta cuenta ya está desactivada.",
+        "alreadyActive": "Esta cuenta ya está activa.",
+        "invalidStepUpPassword": "Tu contraseña actual es incorrecta o no la ingresaste.",
+        "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    }
+  },
   "notFound": {
     "title": "Página no encontrada",
     "message": "La página que buscás no existe o fue movida.",
