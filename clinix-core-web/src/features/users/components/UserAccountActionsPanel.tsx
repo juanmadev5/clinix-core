@@ -13,6 +13,7 @@ import {
 } from '../services/userErrorCodes'
 import { getRoleLabel } from '../roleLabels'
 import type { PasswordResetResult, UserAccountStatus } from '../types/users.types'
+import { AccountStatusIndicator } from './AccountStatusIndicator'
 
 type TranslateFunction = ReturnType<typeof useTranslation>['t']
 
@@ -120,14 +121,14 @@ export function UserAccountActionsPanel({
         </div>
         <div>
           <dt className="text-text-muted">{t('users.manage.statusLabel')}</dt>
-          <dd className={account.isActive ? 'text-success' : 'text-danger'}>
-            {account.isActive ? t('users.manage.statusActive') : t('users.manage.statusInactive')}
+          <dd>
+            <AccountStatusIndicator isActive={account.isActive} />
           </dd>
         </div>
       </dl>
 
       {needsStepUp && (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 border-l-4 border-warning pl-4">
           <label htmlFor="stepUpPassword" className="text-sm font-medium text-text">
             {t('users.manage.stepUpPasswordLabel')}
           </label>
@@ -139,7 +140,7 @@ export function UserAccountActionsPanel({
             onChange={(event) => setStepUpPassword(event.target.value)}
             className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
           />
-          <p className="text-sm text-text-muted">{t('users.manage.stepUpPasswordHint')}</p>
+          <p className="text-sm text-warning">{t('users.manage.stepUpPasswordHint')}</p>
         </div>
       )}
 
@@ -149,7 +150,7 @@ export function UserAccountActionsPanel({
             type="button"
             onClick={handleDeactivate}
             disabled={isSubmitting}
-            className="rounded-md border border-danger px-3 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger hover:text-surface disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-md border border-danger px-3 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
             {t('users.manage.deactivate')}
           </button>
@@ -158,7 +159,7 @@ export function UserAccountActionsPanel({
             type="button"
             onClick={handleReactivate}
             disabled={isSubmitting}
-            className="rounded-md border border-success px-3 py-1.5 text-sm font-medium text-success transition-colors hover:bg-success hover:text-surface disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-md border border-success px-3 py-1.5 text-sm font-medium text-success transition-colors hover:bg-success hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-60"
           >
             {t('users.manage.reactivate')}
           </button>

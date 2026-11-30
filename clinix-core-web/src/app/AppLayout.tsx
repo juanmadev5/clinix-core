@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { USER_ACCOUNT_MANAGEMENT_ROLES } from '../features/users/userRoleHierarchy'
+import { ThemeToggle } from '../shared/theme/ThemeToggle'
 import { ROUTE_PATHS } from './routePaths'
 
 /** Top-level authenticated-area shell: a header with a nav bar, and the current route's content
@@ -14,7 +15,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="flex items-center justify-between border-b border-border bg-surface px-4 py-3 sm:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <span className="text-lg font-semibold text-primary">{t('app.name')}</span>
           {canManageUsers && (
@@ -25,18 +26,21 @@ export function AppLayout() {
             </nav>
           )}
         </div>
-        {user && (
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-text-muted">{user.email}</span>
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:bg-background"
-            >
-              {t('auth.logout')}
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <ThemeToggle />
+          {user && (
+            <>
+              <span className="text-sm text-text-muted">{user.email}</span>
+              <button
+                type="button"
+                onClick={logout}
+                className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text hover:bg-background"
+              >
+                {t('auth.logout')}
+              </button>
+            </>
+          )}
+        </div>
       </header>
       <main className="flex-1">
         <Outlet />

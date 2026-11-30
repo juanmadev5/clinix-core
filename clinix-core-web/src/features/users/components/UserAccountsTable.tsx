@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getRoleLabel } from '../roleLabels'
 import type { UserAccountStatus } from '../types/users.types'
+import { AccountStatusIndicator } from './AccountStatusIndicator'
 
 interface UserAccountsTableProps {
   accounts: UserAccountStatus[]
@@ -75,8 +76,8 @@ export function UserAccountsTable({ accounts, isLoading, selectedAccountId, onSe
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-text">{account.email}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-text">{getRoleLabel(t, account.role)}</td>
-                <td className={`whitespace-nowrap px-3 py-2 ${account.isActive ? 'text-success' : 'text-danger'}`}>
-                  {account.isActive ? t('users.manage.statusActive') : t('users.manage.statusInactive')}
+                <td className="whitespace-nowrap px-3 py-2">
+                  <AccountStatusIndicator isActive={account.isActive} />
                 </td>
               </tr>
             )

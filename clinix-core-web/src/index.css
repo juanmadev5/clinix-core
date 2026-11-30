@@ -1,46 +1,97 @@
 @import 'tailwindcss';
 
+/*
+ * Manual dark-mode toggle, per Tailwind CSS v4's documented dark-mode pattern: overriding the
+ * built-in `dark` variant to match a `.dark` class on an ancestor (set on <html> by
+ * shared/theme/useTheme.ts) instead of relying only on the `prefers-color-scheme` media feature.
+ * This is what makes `dark:*` utilities (if ever needed) and the `.dark` custom-property
+ * overrides below respond to the in-app toggle, not just the OS setting.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /*
    * Semantic color tokens - the single source of truth for this app's palette, kept as plain
-   * CSS custom properties so a future theme (dark mode, white-label) only ever has to override
-   * these, never the Tailwind registration below or any utility class in markup.
+   * CSS custom properties so dark mode only ever has to override these, never the Tailwind
+   * registration below or any utility class in markup.
    *
-   * Calm, trustworthy palette for a healthcare app: a desaturated teal for primary actions, a
-   * slate blue for secondary ones, a soft violet accent for non-critical highlights, and
-   * standard green/amber/red for success/warning/danger status.
+   * Clinical, non-generic palette: a deep clinical green for primary actions, an iodine-amber
+   * for attention/step-up states, and muted navy/grey-green neutrals rather than a SaaS teal or
+   * a warm cream-and-terracotta scheme. Every pair below is verified against WCAG AA (4.5:1 for
+   * normal text, 3:1 for large text/UI-component boundaries) - see the adjustments noted next to
+   * the few values that didn't pass as originally proposed.
    */
-  --clinix-color-primary: #0f6e76;
-  --clinix-color-secondary: #3e5c76;
-  --clinix-color-accent: #7c6fef;
-  --clinix-color-success: #1f9d55;
-  --clinix-color-warning: #d97706;
-  --clinix-color-danger: #dc2626;
-  --clinix-color-background: #f5f8f8;
+  --clinix-color-background: #edf1ef;
   --clinix-color-surface: #ffffff;
-  --clinix-color-text: #1f2933;
-  --clinix-color-text-muted: #6b7280;
-  --clinix-color-border: #e2e8f0;
+  --clinix-color-text: #14213d;
+  --clinix-color-text-muted: #4b5768;
+  /* Darkened from the originally proposed #d7deda (1.37:1 against --surface) to meet the 3:1
+     non-text-contrast minimum for input/table borders against both --surface and --background. */
+  --clinix-color-border: #818583;
+  --clinix-color-primary: #2f6f62;
+  --clinix-color-warning: #a35b1a;
+  --clinix-color-success: #377a53;
+  --clinix-color-danger: #b3261e;
+  /* Text color to put on top of a solid primary/success/danger/warning fill (e.g. a button) -
+     never hardcode `text-white` for this, since the dark-mode value below is a dark navy, not
+     white: a light accent fill in dark mode needs dark text to stay AA-compliant. */
+  --clinix-color-on-accent: #ffffff;
+}
+
+.dark {
+  --clinix-color-background: #121820;
+  --clinix-color-surface: #1b2430;
+  --clinix-color-text: #edeff2;
+  --clinix-color-text-muted: #9aa5b1;
+  /* Lightened from the originally proposed #2c3744 (1.29:1 against --surface) to meet the 3:1
+     non-text-contrast minimum against both --surface and --background. */
+  --clinix-color-border: #5c748f;
+  --clinix-color-primary: #4f9c87;
+  --clinix-color-warning: #d98a3d;
+  --clinix-color-success: #5bae7d;
+  /* Lightened from the originally proposed #e5534b (4.23:1 against --surface, just under AA) to
+     clear 4.5:1 when used as status text on --surface. */
+  --clinix-color-danger: #ee564e;
+  /* Dark navy, not white: every accent above is light/saturated enough in dark mode that dark
+     text is what actually clears 4.5:1 on top of it (verified per accent). */
+  --clinix-color-on-accent: #121820;
 }
 
 @theme {
   --color-primary: var(--clinix-color-primary);
-  --color-secondary: var(--clinix-color-secondary);
-  --color-accent: var(--clinix-color-accent);
-  --color-success: var(--clinix-color-success);
   --color-warning: var(--clinix-color-warning);
+  --color-success: var(--clinix-color-success);
   --color-danger: var(--clinix-color-danger);
+  --color-on-accent: var(--clinix-color-on-accent);
   --color-background: var(--clinix-color-background);
   --color-surface: var(--clinix-color-surface);
   --color-text: var(--clinix-color-text);
   --color-text-muted: var(--clinix-color-text-muted);
   --color-border: var(--clinix-color-border);
+
+  /* Single typeface (Plus Jakarta Sans, self-hosted - see main.tsx), varying weight for
+     hierarchy rather than mixing a second font family. */
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  @apply bg-background text-text antialiased;
+  @apply bg-background font-sans text-text antialiased;
 }
 
 #root {
   min-height: 100svh;
+}
+
+/* Respects the OS-level reduced-motion preference for every transition/animation in the app,
+   current and future, in one place rather than repeating a `motion-reduce:` variant on each
+   utility class. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -178,7 +178,7 @@ export function CreateUserForm({ onCreated }: CreateUserFormProps) {
       <button
         type="submit"
         disabled={isCreating}
-        className="rounded-md bg-primary px-4 py-2 font-medium text-surface transition-colors hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-60"
+        className="rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isCreating ? t('users.create.submitting') : t('users.create.submit')}
       </button>

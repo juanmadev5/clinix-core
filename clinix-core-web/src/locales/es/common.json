@@ -2,6 +2,10 @@
   "app": {
     "name": "ClinixCore"
   },
+  "theme": {
+    "switchToDark": "Cambiar a modo oscuro",
+    "switchToLight": "Cambiar a modo claro"
+  },
   "auth": {
     "login": {
       "title": "Iniciar sesión",

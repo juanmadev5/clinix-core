@@ -5,6 +5,22 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ClinixCore</title>
+    <!--
+      Applies the right theme class before the app's module script runs, to avoid a flash of the
+      wrong theme on load. Can't import shared/theme/themeStore.ts here (this runs before any JS
+      bundle), so the storage key is duplicated as a literal - keep it in sync with
+      THEME_STORAGE_KEY in that module if it ever changes.
+    -->
+    <script>
+      (function () {
+        var storedTheme = localStorage.getItem('clinix-core-theme')
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        var isDark = storedTheme === 'dark' || (storedTheme !== 'light' && prefersDark)
+        if (isDark) {
+          document.documentElement.classList.add('dark')
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
