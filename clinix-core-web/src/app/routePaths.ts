@@ -4,4 +4,6 @@ export const ROUTE_PATHS = {
   login: '/login',
   home: '/',
   users: '/users',
+  specialties: '/specialties',
+  medicConfiguration: '/medic-configuration',
 } as const

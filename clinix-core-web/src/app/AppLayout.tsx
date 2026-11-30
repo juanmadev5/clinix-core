@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
+import { MEDIC_CONFIGURATION_ROLES } from '../features/medic-configuration/medicAccessRules'
+import { SPECIALTY_VIEW_ROLES } from '../features/specialties/specialtyAccessRules'
 import { USER_ACCOUNT_MANAGEMENT_ROLES } from '../features/users/userRoleHierarchy'
 import { ThemeToggle } from '../shared/theme/ThemeToggle'
 import { ROUTE_PATHS } from './routePaths'
@@ -12,17 +14,34 @@ export function AppLayout() {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
   const canManageUsers = user !== null && USER_ACCOUNT_MANAGEMENT_ROLES.includes(user.role)
+  const canViewSpecialties = user !== null && SPECIALTY_VIEW_ROLES.includes(user.role)
+  const canConfigureMedics = user !== null && MEDIC_CONFIGURATION_ROLES.includes(user.role)
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <span className="text-lg font-semibold text-primary">{t('app.name')}</span>
-          {canManageUsers && (
-            <nav>
-              <Link to={ROUTE_PATHS.users} className="text-sm font-medium text-text hover:text-primary">
-                {t('users.navLabel')}
-              </Link>
+          {(canManageUsers || canViewSpecialties || canConfigureMedics) && (
+            <nav className="flex items-center gap-6">
+              {canManageUsers && (
+                <Link to={ROUTE_PATHS.users} className="text-sm font-medium text-text hover:text-primary">
+                  {t('users.navLabel')}
+                </Link>
+              )}
+              {canViewSpecialties && (
+                <Link to={ROUTE_PATHS.specialties} className="text-sm font-medium text-text hover:text-primary">
+                  {t('specialties.navLabel')}
+                </Link>
+              )}
+              {canConfigureMedics && (
+                <Link
+                  to={ROUTE_PATHS.medicConfiguration}
+                  className="text-sm font-medium text-text hover:text-primary"
+                >
+                  {t('medicConfiguration.navLabel')}
+                </Link>
+              )}
             </nav>
           )}
         </div>

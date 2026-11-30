@@ -85,11 +85,6 @@
         "statusLabel": "Filtrar por estado",
         "allStatuses": "Todos los estados"
       },
-      "pagination": {
-        "previous": "Anterior",
-        "next": "Siguiente",
-        "pageIndicator": "Página {{page}} de {{totalPages}}"
-      },
       "errors": {
         "generic": "No se pudieron cargar las cuentas. Intentá nuevamente."
       }
@@ -118,6 +113,106 @@
         "alreadyActive": "Esta cuenta ya está activa.",
         "invalidStepUpPassword": "Tu contraseña actual es incorrecta o no la ingresaste.",
         "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    }
+  },
+  "pagination": {
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageIndicator": "Página {{page}} de {{totalPages}}"
+  },
+  "specialties": {
+    "navLabel": "Especialidades",
+    "create": {
+      "title": "Crear especialidad",
+      "subtitle": "Definí una nueva especialidad para la institución.",
+      "nameLabel": "Nombre",
+      "submit": "Crear especialidad",
+      "submitting": "Creando especialidad...",
+      "errors": {
+        "nameRequired": "El nombre es obligatorio.",
+        "nameTooLong": "No puede superar los 100 caracteres.",
+        "notAllowed": "No podés crear una especialidad en este momento.",
+        "nameAlreadyRegistered": "Ya existe una especialidad registrada con ese nombre.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    },
+    "list": {
+      "title": "Especialidades",
+      "subtitle": "Las especialidades definidas para esta institución.",
+      "loading": "Cargando especialidades...",
+      "empty": "Todavía no se definieron especialidades.",
+      "columns": {
+        "name": "Nombre"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar las especialidades. Intentá nuevamente."
+      }
+    }
+  },
+  "medicConfiguration": {
+    "navLabel": "Configuración de médicos",
+    "title": "Configuración de médico",
+    "subtitle": "Configurá el horario semanal de un médico y las especialidades que atiende.",
+    "selector": {
+      "label": "Médico",
+      "placeholder": "Seleccioná un médico",
+      "loading": "Cargando médicos...",
+      "noMedics": "Todavía no hay cuentas de médico.",
+      "noneSelected": "Seleccioná un médico para configurarlo.",
+      "errors": {
+        "loadFailed": "No se pudieron cargar los médicos. Intentá nuevamente."
+      }
+    },
+    "schedule": {
+      "title": "Horario semanal",
+      "subtitle": "Los días y horarios en los que este médico atiende pacientes.",
+      "loading": "Cargando horario...",
+      "saving": "Guardando...",
+      "save": "Guardar horario",
+      "addBlock": "Agregar bloque",
+      "removeBlock": "Quitar",
+      "dayLabel": "Día",
+      "startTimeLabel": "Hora de inicio",
+      "endTimeLabel": "Hora de fin",
+      "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+      },
+      "errors": {
+        "timeRequired": "Ingresá un horario.",
+        "startBeforeEnd": "La hora de inicio debe ser anterior a la hora de fin.",
+        "overlap": "Dos bloques del mismo día se superponen.",
+        "notAllowed": "No podés configurar el horario de este médico en este momento.",
+        "medicNotFound": "Este médico no existe.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "loadFailed": "No se pudo cargar el horario. Intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    },
+    "specialties": {
+      "title": "Especialidades habilitadas",
+      "subtitle": "Las especialidades que atiende este médico, y cuánto dura cada consulta.",
+      "loading": "Cargando especialidades...",
+      "saving": "Guardando...",
+      "save": "Guardar especialidades",
+      "durationLabel": "Minutos por consulta",
+      "noSpecialtiesDefined": "Todavía no se definieron especialidades para esta institución.",
+      "errors": {
+        "durationOutOfRange": "Ingresá una duración entre {{min}} y {{max}} minutos.",
+        "notAllowed": "No podés configurar las especialidades de este médico en este momento.",
+        "medicNotFound": "Este médico no existe.",
+        "unknownSpecialty": "Una de las especialidades seleccionadas ya no existe.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "loadFailed": "No se pudieron cargar las especialidades. Intentá nuevamente.",
         "generic": "Ocurrió un error inesperado. Intentá nuevamente."
       }
     }

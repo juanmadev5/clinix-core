@@ -2,6 +2,10 @@ import { createBrowserRouter } from 'react-router-dom'
 import { LoginPage } from '../features/auth/components/LoginPage'
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { RedirectIfAuthenticatedRoute } from '../features/auth/components/RedirectIfAuthenticatedRoute'
+import { MedicConfigurationPage } from '../features/medic-configuration/components/MedicConfigurationPage'
+import { MEDIC_CONFIGURATION_ROLES } from '../features/medic-configuration/medicAccessRules'
+import { SpecialtiesPage } from '../features/specialties/components/SpecialtiesPage'
+import { SPECIALTY_VIEW_ROLES } from '../features/specialties/specialtyAccessRules'
 import { UsersPage } from '../features/users/components/UsersPage'
 import { USER_ACCOUNT_MANAGEMENT_ROLES } from '../features/users/userRoleHierarchy'
 import { AppLayout } from './AppLayout'
@@ -32,6 +36,22 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={USER_ACCOUNT_MANAGEMENT_ROLES}>
             <UsersPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: ROUTE_PATHS.specialties.slice(1),
+        element: (
+          <ProtectedRoute allowedRoles={SPECIALTY_VIEW_ROLES}>
+            <SpecialtiesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: ROUTE_PATHS.medicConfiguration.slice(1),
+        element: (
+          <ProtectedRoute allowedRoles={MEDIC_CONFIGURATION_ROLES}>
+            <MedicConfigurationPage />
           </ProtectedRoute>
         ),
       },
