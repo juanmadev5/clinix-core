@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
-interface UserListPaginationProps {
+interface PaginationControlsProps {
   page: number
   totalPages: number
   onPageChange: (page: number) => void
@@ -8,9 +8,10 @@ interface UserListPaginationProps {
 
 const FIRST_PAGE = 1
 
-/** Previous/next pagination controls for the accounts list - hidden entirely when there's only
- * one page, since there's nothing to paginate through. */
-export function UserListPagination({ page, totalPages, onPageChange }: UserListPaginationProps) {
+/** Previous/next pagination controls for a paginated list - hidden entirely when there's only one
+ * page, since there's nothing to paginate through. Shared across every feature's list screen
+ * (users, specialties, ...) so the pagination markup/behavior lives in exactly one place. */
+export function PaginationControls({ page, totalPages, onPageChange }: PaginationControlsProps) {
   const { t } = useTranslation()
 
   if (totalPages <= FIRST_PAGE) {
@@ -28,16 +29,16 @@ export function UserListPagination({ page, totalPages, onPageChange }: UserListP
         disabled={page <= FIRST_PAGE}
         className={buttonClassName}
       >
-        {t('users.list.pagination.previous')}
+        {t('pagination.previous')}
       </button>
-      <span className="text-sm text-text-muted">{t('users.list.pagination.pageIndicator', { page, totalPages })}</span>
+      <span className="text-sm text-text-muted">{t('pagination.pageIndicator', { page, totalPages })}</span>
       <button
         type="button"
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
         className={buttonClassName}
       >
-        {t('users.list.pagination.next')}
+        {t('pagination.next')}
       </button>
     </div>
   )

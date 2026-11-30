@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/hooks/useAuth'
+import { PaginationControls } from '../../../shared/components/PaginationControls'
 import { useUserList } from '../hooks/useUserList'
 import { getListRoleFilterOptions } from '../userRoleHierarchy'
 import type { PasswordResetResult, UserAccount, UserAccountStatus } from '../types/users.types'
@@ -8,7 +9,6 @@ import { CreateUserForm } from './CreateUserForm'
 import { UserAccountActionsPanel } from './UserAccountActionsPanel'
 import { UserAccountsTable } from './UserAccountsTable'
 import { UserListFilters } from './UserListFilters'
-import { UserListPagination } from './UserListPagination'
 
 /**
  * The users-management screen: creating a new account, browsing the paginated list of accounts
@@ -83,7 +83,7 @@ export function UsersPage() {
               selectedAccountId={selectedAccount?.id ?? null}
               onSelectAccount={setSelectedAccount}
             />
-            <UserListPagination page={page} totalPages={totalPages} onPageChange={setPage} />
+            <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} />
           </>
         )}
       </section>

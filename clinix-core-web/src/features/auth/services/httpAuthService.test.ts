@@ -9,12 +9,14 @@ import { HttpAuthService } from './httpAuthService'
 
 const LOGIN_URL = `${API_BASE_URL}/api/v1/auth/login`
 
+const FAKE_USER_ID = '11111111-1111-1111-1111-111111111111'
+
 // Payload-shaped the same way createMockAccessToken (removed with the mock service) used to -
 // an unsigned JWT carrying only the claims mapLoginResponseToSession reads.
-function buildAccessToken(email: string, role: string): string {
+function buildAccessToken(email: string, role: string, userId: string = FAKE_USER_ID): string {
   const base64UrlEncode = (value: string) => btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   const header = base64UrlEncode(JSON.stringify({ alg: 'none', typ: 'JWT' }))
-  const payload = base64UrlEncode(JSON.stringify({ email, role }))
+  const payload = base64UrlEncode(JSON.stringify({ email, role, nameid: userId }))
   return `${header}.${payload}.fake-signature`
 }
 
@@ -43,7 +45,7 @@ describe('HttpAuthService', () => {
         })
 
         // Then
-        expect(session.user).toEqual({ email: 'medic@clinixcore.local', role: 'Medic' })
+        expect(session.user).toEqual({ id: FAKE_USER_ID, email: 'medic@clinixcore.local', role: 'Medic' })
         expect(session.accessToken).toBeTruthy()
       })
     })

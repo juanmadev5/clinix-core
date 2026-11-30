@@ -24,8 +24,12 @@ export interface LoginResponseDto {
  * the JWT's role claim (PascalCase - never the snake_case JSON bodies use). */
 export type Role = 'SysAdmin' | 'Admin' | 'Medic' | 'Special' | 'Reception' | 'Display'
 
-/** View model the rest of the auth feature actually renders - camelCase, UI-shaped. */
+/** View model the rest of the auth feature actually renders - camelCase, UI-shaped. `id` is the
+ * acting user's own account id (from the JWT's NameIdentifier claim), needed so a médico
+ * self-configuring their own schedule/specialty enablement (see `features/medic-configuration`)
+ * knows their own id without a separate lookup. */
 export interface AuthenticatedUser {
+  id: string
   email: string
   role: Role
 }

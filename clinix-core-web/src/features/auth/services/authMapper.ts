@@ -1,6 +1,6 @@
 import { decodeJwtPayload } from '../../../shared/lib/jwt'
 import type { AuthSession, AuthenticatedUser, LoginResponseDto, Role } from '../types/auth.types'
-import { extractEmailClaim, extractRoleClaim } from './jwtClaims'
+import { extractEmailClaim, extractRoleClaim, extractUserIdClaim } from './jwtClaims'
 
 const KNOWN_ROLES: readonly Role[] = [
   'SysAdmin',
@@ -24,11 +24,12 @@ export function mapLoginResponseToSession(response: LoginResponseDto): AuthSessi
   const payload = decodeJwtPayload<Record<string, unknown>>(response.access_token)
   const role = payload ? extractRoleClaim(payload) : null
   const email = payload ? extractEmailClaim(payload) : null
+  const userId = payload ? extractUserIdClaim(payload) : null
 
-  if (!email || !role || !isKnownRole(role)) {
-    throw new Error('Received an access token with no recognizable email/role claim.')
+  if (!email || !role || !isKnownRole(role) || !userId) {
+    throw new Error('Received an access token with no recognizable id/email/role claim.')
   }
 
-  const user: AuthenticatedUser = { email, role }
+  const user: AuthenticatedUser = { id: userId, email, role }
   return { user, accessToken: response.access_token }
 }

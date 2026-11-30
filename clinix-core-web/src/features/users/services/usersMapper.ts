@@ -1,3 +1,4 @@
+import { mapPagedResponse } from '../../../shared/api/pagedResponse'
 import type { Role } from '../../auth/types/auth.types'
 import type {
   CreateUserInput,
@@ -90,17 +91,6 @@ export function mapPasswordResetResponseToResult(response: PasswordResetResponse
   }
 }
 
-/** clinix-core-server's OpenAPI schema generator types every paginated int32 field (`page`,
- * `page_size`, `total_count`, `total_pages`) as `number | string`, even though the real runtime
- * response always serializes a plain JSON number - normalize defensively either way rather than
- * assuming the generated type is wrong. */
-function toPageInteger(value: number | string): number {
-  if (typeof value === 'string') {
-    return Number.parseInt(value, 10)
-  }
-  return value
-}
-
 function mapUserListItemResponseToAccount(response: UserListItemResponseDto): UserAccountStatus {
   return {
     id: response.user_id,
@@ -113,15 +103,5 @@ function mapUserListItemResponseToAccount(response: UserListItemResponseDto): Us
 }
 
 export function mapUserListResponseToPage(response: PagedUserListResponseDto): UserListPage {
-  const totalCount = toPageInteger(response.total_count)
-  const pageSize = toPageInteger(response.page_size)
-  const totalPages = response.total_pages === undefined ? Math.ceil(totalCount / pageSize) : toPageInteger(response.total_pages)
-
-  return {
-    items: response.items.map(mapUserListItemResponseToAccount),
-    page: toPageInteger(response.page),
-    pageSize,
-    totalCount,
-    totalPages,
-  }
+  return mapPagedResponse(response, mapUserListItemResponseToAccount)
 }

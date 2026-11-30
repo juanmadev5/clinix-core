@@ -12,6 +12,14 @@ const EMAIL_CLAIM_KEYS = [
   'email',
   'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
 ]
+// clinix-core-server's JwtTokenIssuer also assigns ClaimTypes.NameIdentifier (the acting user's own
+// id - needed so a médico self-configuring their own schedule/specialties knows their own id without
+// a separate lookup). Per the same JwtSecurityTokenHandler short-name mapping already confirmed for
+// "role"/"email" above, the well-known long-form NameIdentifier URI shortens to "nameid" - the short
+// name is checked first, with the long-form URI kept as a fallback for the same reason as above.
+// Unlike role/email, this specific short name hasn't yet been confirmed against a real decoded
+// token from a live backend - flagged for live verification.
+const USER_ID_CLAIM_KEYS = ['nameid', 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier']
 
 export type JwtClaimsPayload = Record<string, unknown>
 
@@ -31,4 +39,8 @@ export function extractRoleClaim(payload: JwtClaimsPayload): string | null {
 
 export function extractEmailClaim(payload: JwtClaimsPayload): string | null {
   return readStringClaim(payload, EMAIL_CLAIM_KEYS)
+}
+
+export function extractUserIdClaim(payload: JwtClaimsPayload): string | null {
+  return readStringClaim(payload, USER_ID_CLAIM_KEYS)
 }
