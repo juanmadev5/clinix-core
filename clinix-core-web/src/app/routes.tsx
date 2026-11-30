@@ -4,6 +4,8 @@ import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { RedirectIfAuthenticatedRoute } from '../features/auth/components/RedirectIfAuthenticatedRoute'
 import { MedicConfigurationPage } from '../features/medic-configuration/components/MedicConfigurationPage'
 import { MEDIC_CONFIGURATION_ROLES } from '../features/medic-configuration/medicAccessRules'
+import { PatientsPage } from '../features/patients/components/PatientsPage'
+import { PATIENT_ACCESS_ROLES } from '../features/patients/patientAccessRules'
 import { SpecialtiesPage } from '../features/specialties/components/SpecialtiesPage'
 import { SPECIALTY_VIEW_ROLES } from '../features/specialties/specialtyAccessRules'
 import { UsersPage } from '../features/users/components/UsersPage'
@@ -52,6 +54,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={MEDIC_CONFIGURATION_ROLES}>
             <MedicConfigurationPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: ROUTE_PATHS.patients.slice(1),
+        element: (
+          <ProtectedRoute allowedRoles={PATIENT_ACCESS_ROLES}>
+            <PatientsPage />
           </ProtectedRoute>
         ),
       },

@@ -6,4 +6,5 @@ export const ROUTE_PATHS = {
   users: '/users',
   specialties: '/specialties',
   medicConfiguration: '/medic-configuration',
+  patients: '/patients',
 } as const

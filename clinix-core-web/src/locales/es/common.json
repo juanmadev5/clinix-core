@@ -217,6 +217,47 @@
       }
     }
   },
+  "patients": {
+    "navLabel": "Pacientes",
+    "create": {
+      "title": "Registrar paciente",
+      "subtitle": "Registrá la identificación básica de un nuevo paciente.",
+      "fullNameLabel": "Nombre completo",
+      "documentIdLabel": "Documento de identidad",
+      "dateOfBirthLabel": "Fecha de nacimiento",
+      "phoneLabel": "Teléfono (opcional)",
+      "submit": "Registrar paciente",
+      "submitting": "Registrando paciente...",
+      "errors": {
+        "fullNameRequired": "El nombre completo es obligatorio.",
+        "fullNameTooLong": "No puede superar los 200 caracteres.",
+        "documentIdRequired": "El documento de identidad es obligatorio.",
+        "documentIdTooLong": "No puede superar los 50 caracteres.",
+        "dateOfBirthRequired": "La fecha de nacimiento es obligatoria.",
+        "dateOfBirthInFuture": "La fecha de nacimiento no puede ser futura.",
+        "phoneInvalid": "Ingresá un número de teléfono válido.",
+        "documentIdAlreadyRegistered": "Ya existe un paciente registrado con ese documento de identidad.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    },
+    "list": {
+      "title": "Pacientes",
+      "subtitle": "Los pacientes registrados en la institución.",
+      "loading": "Cargando pacientes...",
+      "empty": "Todavía no se registraron pacientes.",
+      "noPhone": "-",
+      "columns": {
+        "fullName": "Nombre completo",
+        "documentId": "Documento",
+        "dateOfBirth": "Fecha de nacimiento",
+        "phone": "Teléfono"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar los pacientes. Intentá nuevamente."
+      }
+    }
+  },
   "notFound": {
     "title": "Página no encontrada",
     "message": "La página que buscás no existe o fue movida.",

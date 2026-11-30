@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { MEDIC_CONFIGURATION_ROLES } from '../features/medic-configuration/medicAccessRules'
+import { PATIENT_ACCESS_ROLES } from '../features/patients/patientAccessRules'
 import { SPECIALTY_VIEW_ROLES } from '../features/specialties/specialtyAccessRules'
 import { USER_ACCOUNT_MANAGEMENT_ROLES } from '../features/users/userRoleHierarchy'
 import { ThemeToggle } from '../shared/theme/ThemeToggle'
@@ -16,13 +17,14 @@ export function AppLayout() {
   const canManageUsers = user !== null && USER_ACCOUNT_MANAGEMENT_ROLES.includes(user.role)
   const canViewSpecialties = user !== null && SPECIALTY_VIEW_ROLES.includes(user.role)
   const canConfigureMedics = user !== null && MEDIC_CONFIGURATION_ROLES.includes(user.role)
+  const canAccessPatients = user !== null && PATIENT_ACCESS_ROLES.includes(user.role)
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <span className="text-lg font-semibold text-primary">{t('app.name')}</span>
-          {(canManageUsers || canViewSpecialties || canConfigureMedics) && (
+          {(canManageUsers || canViewSpecialties || canConfigureMedics || canAccessPatients) && (
             <nav className="flex items-center gap-6">
               {canManageUsers && (
                 <Link to={ROUTE_PATHS.users} className="text-sm font-medium text-text hover:text-primary">
@@ -40,6 +42,11 @@ export function AppLayout() {
                   className="text-sm font-medium text-text hover:text-primary"
                 >
                   {t('medicConfiguration.navLabel')}
+                </Link>
+              )}
+              {canAccessPatients && (
+                <Link to={ROUTE_PATHS.patients} className="text-sm font-medium text-text hover:text-primary">
+                  {t('patients.navLabel')}
                 </Link>
               )}
             </nav>

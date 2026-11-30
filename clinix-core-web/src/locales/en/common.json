@@ -217,6 +217,47 @@
       }
     }
   },
+  "patients": {
+    "navLabel": "Patients",
+    "create": {
+      "title": "Register a patient",
+      "subtitle": "Register a new patient's basic identification.",
+      "fullNameLabel": "Full name",
+      "documentIdLabel": "Document id",
+      "dateOfBirthLabel": "Date of birth",
+      "phoneLabel": "Phone (optional)",
+      "submit": "Register patient",
+      "submitting": "Registering patient...",
+      "errors": {
+        "fullNameRequired": "Full name is required.",
+        "fullNameTooLong": "Must be at most 200 characters long.",
+        "documentIdRequired": "Document id is required.",
+        "documentIdTooLong": "Must be at most 50 characters long.",
+        "dateOfBirthRequired": "Date of birth is required.",
+        "dateOfBirthInFuture": "Date of birth can't be in the future.",
+        "phoneInvalid": "Enter a valid phone number.",
+        "documentIdAlreadyRegistered": "A patient with that document id is already registered.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "list": {
+      "title": "Patients",
+      "subtitle": "The patients registered for this institution.",
+      "loading": "Loading patients...",
+      "empty": "No patients have been registered yet.",
+      "noPhone": "-",
+      "columns": {
+        "fullName": "Full name",
+        "documentId": "Document id",
+        "dateOfBirth": "Date of birth",
+        "phone": "Phone"
+      },
+      "errors": {
+        "generic": "Couldn't load the patients. Try again."
+      }
+    }
+  },
   "notFound": {
     "title": "Page not found",
     "message": "The page you're looking for doesn't exist or was moved.",
