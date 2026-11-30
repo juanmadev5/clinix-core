@@ -92,5 +92,5 @@ Project-owner-confirmed: **multi-language from the start**, via **react-i18next*
 
 ## Static analysis (mandatory before any task is done)
 
-- `tsc --noEmit` — type-checking.
+- **`tsc -b` (matching `pnpm build`'s own project-reference build), not `tsc --noEmit`.** This project's multiple `tsconfig.*.json` files are wired via TypeScript project references; `tsc --noEmit` type-checks each file in isolation and can report clean while `tsc -b` still fails on a cross-reference narrowing/signature mismatch `--noEmit` never sees. A real type error (a nullable `accessToken` passed into a service call) shipped past two review passes specifically because `tsc --noEmit` was run instead of `tsc -b` — always run `tsc -b`, the same command the real build uses, never substitute `--noEmit` as a shortcut.
 - `eslint .` (with `eslint-plugin-react-hooks`) — must pass clean.
