@@ -54,4 +54,40 @@ public sealed class UserRepository(ClinixCoreDbContext dbContext) : IUserReposit
     /// </summary>
     public async Task UpdateAsync(User user, CancellationToken cancellationToken) =>
         await dbContext.SaveChangesAsync(cancellationToken);
+
+    /// <summary>
+    /// Ordered alphabetically by last/first name rather than by creation time, since "created_at"
+    /// is a DB-managed audit column intentionally left unmapped on <see cref="User"/> (see
+    /// UserEntityConfiguration) - there's no domain-level creation timestamp to sort by.
+    /// </summary>
+    public async Task<IReadOnlyList<User>> ListAsync(UserListFilter filter, int page, int pageSize, CancellationToken cancellationToken) =>
+        await ApplyFilter(dbContext.Users, filter)
+            .OrderBy(user => user.LastName)
+            .ThenBy(user => user.FirstName)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+    public async Task<int> CountAsync(UserListFilter filter, CancellationToken cancellationToken) =>
+        await ApplyFilter(dbContext.Users, filter).CountAsync(cancellationToken);
+
+    private static IQueryable<User> ApplyFilter(IQueryable<User> users, UserListFilter filter)
+    {
+        if (filter.Role is { } role)
+        {
+            users = users.Where(user => user.Role == role);
+        }
+
+        if (filter.IsActive is { } isActive)
+        {
+            users = users.Where(user => user.IsActive == isActive);
+        }
+
+        if (filter.CreatedBy is { } createdBy)
+        {
+            users = users.Where(user => user.CreatedBy == createdBy);
+        }
+
+        return users;
+    }
 }
