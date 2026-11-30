@@ -1,7 +1,15 @@
 /**
  * Wire-format DTOs for `POST /api/v1/auth/login` - the exact request/response shape
- * clinix-core-server's AuthController documents (see clinix-core-server/README.md's
- * Authentication section), snake_case field names included.
+ * clinix-core-server's AuthController returns, snake_case field names included.
+ *
+ * Hand-written rather than imported from `shared/api/generated-types.ts`: clinix-core-server's
+ * MVC controllers serialize with `JsonNamingPolicy.SnakeCaseLower` (configured via
+ * `AddJsonOptions` in Program.cs), but `Microsoft.AspNetCore.OpenApi`'s schema generator reads a
+ * separate `JsonSerializerOptions` instance that was never given that same policy, so the
+ * generated `LoginResponse` schema comes out as `{ accessToken: string }` - camelCase,
+ * contradicting the real runtime wire format, which is `{"access_token": "..."}`. Confirmed
+ * directly against the backend's own startup configuration. This is a backend-side OpenAPI
+ * generation gap, not a frontend choice.
  */
 export interface LoginRequestDto {
   email: string
