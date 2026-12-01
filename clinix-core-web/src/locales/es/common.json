@@ -259,6 +259,106 @@
       }
     }
   },
+  "appointments": {
+    "navLabel": "Turnos",
+    "book": {
+      "title": "Agendar un turno",
+      "subtitle": "Agendá un turno nuevo para un paciente registrado.",
+      "patientFilterLabel": "Buscar paciente (nombre o documento)",
+      "patientLabel": "Paciente",
+      "patientPlaceholder": "Seleccioná un paciente",
+      "loadingPatients": "Cargando pacientes...",
+      "specialtyLabel": "Especialidad",
+      "specialtyPlaceholder": "Seleccioná una especialidad",
+      "loadingSpecialties": "Cargando especialidades...",
+      "medicLabel": "Médico",
+      "medicPlaceholder": "Seleccioná un médico",
+      "loadingMedics": "Cargando médicos...",
+      "dateLabel": "Fecha",
+      "slotLabel": "Horario disponible",
+      "slotPlaceholder": "Seleccioná un horario",
+      "loadingSlots": "Cargando horarios disponibles...",
+      "submit": "Agendar turno",
+      "submitting": "Agendando turno...",
+      "errors": {
+        "patientRequired": "Seleccioná un paciente.",
+        "specialtyRequired": "Seleccioná una especialidad.",
+        "medicRequired": "Seleccioná un médico.",
+        "dateRequired": "La fecha es obligatoria.",
+        "dateInPast": "La fecha no puede ser pasada.",
+        "slotRequired": "Seleccioná un horario disponible.",
+        "slotUnavailable": "Ese horario ya fue reservado por otra persona. Elegí otro.",
+        "invalidSlot": "Ese horario no es uno de los disponibles para este médico.",
+        "medicSpecialtyNotEnabled": "Este médico no atiende esa especialidad.",
+        "patientNotFound": "Este paciente no existe.",
+        "actionNotAllowed": "No podés agendar un turno en este momento.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    },
+    "list": {
+      "title": "Turnos",
+      "subtitle": "Los turnos agendados en la institución.",
+      "loading": "Cargando turnos...",
+      "empty": "No hay turnos que coincidan con los filtros actuales.",
+      "cancel": "Cancelar",
+      "reschedule": "Reprogramar",
+      "columns": {
+        "patient": "Paciente",
+        "medic": "Médico",
+        "specialty": "Especialidad",
+        "date": "Fecha",
+        "time": "Horario",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "status": {
+        "scheduled": "Agendado",
+        "cancelled": "Cancelado",
+        "inProgress": "En curso",
+        "completed": "Completado"
+      },
+      "filters": {
+        "specialtyLabel": "Especialidad",
+        "allSpecialties": "Todas las especialidades",
+        "loadingSpecialties": "Cargando especialidades...",
+        "medicLabel": "Médico",
+        "allMedics": "Todos los médicos",
+        "loadingMedics": "Cargando médicos...",
+        "fromLabel": "Desde",
+        "toLabel": "Hasta"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar los turnos. Intentá nuevamente.",
+        "cancelFailed": "No se pudo cancelar el turno. Intentá nuevamente.",
+        "alreadyCancelled": "Este turno ya está cancelado.",
+        "appointmentNotFound": "Este turno no existe."
+      }
+    },
+    "reschedule": {
+      "title": "Reprogramar turno",
+      "subtitle": "Elegí una nueva fecha y horario para este turno.",
+      "dateLabel": "Fecha",
+      "slotLabel": "Horario disponible",
+      "slotPlaceholder": "Seleccioná un horario",
+      "loadingSlots": "Cargando horarios disponibles...",
+      "submit": "Confirmar nuevo horario",
+      "submitting": "Reprogramando...",
+      "dismiss": "Cancelar",
+      "errors": {
+        "dateRequired": "La fecha es obligatoria.",
+        "dateInPast": "La fecha no puede ser pasada.",
+        "slotRequired": "Seleccioná un horario disponible.",
+        "slotUnavailable": "Ese horario ya fue reservado por otra persona. Elegí otro.",
+        "invalidSlot": "Ese horario no es uno de los disponibles para este médico.",
+        "appointmentNotFound": "Este turno no existe.",
+        "alreadyCancelled": "Este turno ya está cancelado.",
+        "actionNotAllowed": "No podés reprogramar este turno en este momento.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    }
+  },
   "notFound": {
     "title": "Página no encontrada",
     "message": "La página que buscás no existe o fue movida.",

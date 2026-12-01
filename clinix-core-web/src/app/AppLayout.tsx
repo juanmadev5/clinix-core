@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet } from 'react-router-dom'
+import { APPOINTMENT_ACCESS_ROLES } from '../features/appointments/appointmentAccessRules'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { MEDIC_CONFIGURATION_ROLES } from '../features/medic-configuration/medicAccessRules'
 import { PATIENT_ACCESS_ROLES } from '../features/patients/patientAccessRules'
@@ -18,13 +19,14 @@ export function AppLayout() {
   const canViewSpecialties = user !== null && SPECIALTY_VIEW_ROLES.includes(user.role)
   const canConfigureMedics = user !== null && MEDIC_CONFIGURATION_ROLES.includes(user.role)
   const canAccessPatients = user !== null && PATIENT_ACCESS_ROLES.includes(user.role)
+  const canAccessAppointments = user !== null && APPOINTMENT_ACCESS_ROLES.includes(user.role)
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <span className="text-lg font-semibold text-primary">{t('app.name')}</span>
-          {(canManageUsers || canViewSpecialties || canConfigureMedics || canAccessPatients) && (
+          {(canManageUsers || canViewSpecialties || canConfigureMedics || canAccessPatients || canAccessAppointments) && (
             <nav className="flex items-center gap-6">
               {canManageUsers && (
                 <Link to={ROUTE_PATHS.users} className="text-sm font-medium text-text hover:text-primary">
@@ -47,6 +49,11 @@ export function AppLayout() {
               {canAccessPatients && (
                 <Link to={ROUTE_PATHS.patients} className="text-sm font-medium text-text hover:text-primary">
                   {t('patients.navLabel')}
+                </Link>
+              )}
+              {canAccessAppointments && (
+                <Link to={ROUTE_PATHS.appointments} className="text-sm font-medium text-text hover:text-primary">
+                  {t('appointments.navLabel')}
                 </Link>
               )}
             </nav>

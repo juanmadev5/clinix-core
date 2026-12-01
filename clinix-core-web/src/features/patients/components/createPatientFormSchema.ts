@@ -1,12 +1,9 @@
 import { z } from 'zod'
 import type { useTranslation } from 'react-i18next'
+import { todayAsIsoDate } from '../../../shared/utils/dates'
 import { MAXIMUM_DOCUMENT_ID_LENGTH, MAXIMUM_FULL_NAME_LENGTH, PHONE_PATTERN } from '../patientsValidationRules'
 
 type TranslateFunction = ReturnType<typeof useTranslation>['t']
-
-function todayAsIsoDate(): string {
-  return new Date().toISOString().slice(0, 10)
-}
 
 /**
  * Register-patient form validation - mirrors clinix-core-server's `CreatePatientRequestValidator`

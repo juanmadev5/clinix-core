@@ -1,4 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
+import { AppointmentsPage } from '../features/appointments/components/AppointmentsPage'
+import { APPOINTMENT_ACCESS_ROLES } from '../features/appointments/appointmentAccessRules'
 import { LoginPage } from '../features/auth/components/LoginPage'
 import { ProtectedRoute } from '../features/auth/components/ProtectedRoute'
 import { RedirectIfAuthenticatedRoute } from '../features/auth/components/RedirectIfAuthenticatedRoute'
@@ -62,6 +64,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={PATIENT_ACCESS_ROLES}>
             <PatientsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: ROUTE_PATHS.appointments.slice(1),
+        element: (
+          <ProtectedRoute allowedRoles={APPOINTMENT_ACCESS_ROLES}>
+            <AppointmentsPage />
           </ProtectedRoute>
         ),
       },

@@ -259,6 +259,106 @@
       }
     }
   },
+  "appointments": {
+    "navLabel": "Appointments",
+    "book": {
+      "title": "Book an appointment",
+      "subtitle": "Book a new appointment for a registered patient.",
+      "patientFilterLabel": "Search patient (name or document id)",
+      "patientLabel": "Patient",
+      "patientPlaceholder": "Select a patient",
+      "loadingPatients": "Loading patients...",
+      "specialtyLabel": "Specialty",
+      "specialtyPlaceholder": "Select a specialty",
+      "loadingSpecialties": "Loading specialties...",
+      "medicLabel": "Médico",
+      "medicPlaceholder": "Select a médico",
+      "loadingMedics": "Loading médicos...",
+      "dateLabel": "Date",
+      "slotLabel": "Available time",
+      "slotPlaceholder": "Select a time",
+      "loadingSlots": "Loading available times...",
+      "submit": "Book appointment",
+      "submitting": "Booking appointment...",
+      "errors": {
+        "patientRequired": "Select a patient.",
+        "specialtyRequired": "Select a specialty.",
+        "medicRequired": "Select a médico.",
+        "dateRequired": "Date is required.",
+        "dateInPast": "Date can't be in the past.",
+        "slotRequired": "Select an available time.",
+        "slotUnavailable": "That time was just booked by someone else. Pick another one.",
+        "invalidSlot": "That time isn't one of this médico's available slots.",
+        "medicSpecialtyNotEnabled": "This médico doesn't attend that specialty.",
+        "patientNotFound": "This patient doesn't exist.",
+        "actionNotAllowed": "You can't book an appointment right now.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "list": {
+      "title": "Appointments",
+      "subtitle": "The appointments booked for this institution.",
+      "loading": "Loading appointments...",
+      "empty": "No appointments match the current filters.",
+      "cancel": "Cancel",
+      "reschedule": "Reschedule",
+      "columns": {
+        "patient": "Patient",
+        "medic": "Médico",
+        "specialty": "Specialty",
+        "date": "Date",
+        "time": "Time",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "scheduled": "Scheduled",
+        "cancelled": "Cancelled",
+        "inProgress": "In progress",
+        "completed": "Completed"
+      },
+      "filters": {
+        "specialtyLabel": "Specialty",
+        "allSpecialties": "All specialties",
+        "loadingSpecialties": "Loading specialties...",
+        "medicLabel": "Médico",
+        "allMedics": "All médicos",
+        "loadingMedics": "Loading médicos...",
+        "fromLabel": "From",
+        "toLabel": "To"
+      },
+      "errors": {
+        "generic": "Couldn't load the appointments. Try again.",
+        "cancelFailed": "Couldn't cancel the appointment. Try again.",
+        "alreadyCancelled": "This appointment is already cancelled.",
+        "appointmentNotFound": "This appointment doesn't exist."
+      }
+    },
+    "reschedule": {
+      "title": "Reschedule appointment",
+      "subtitle": "Pick a new date and time for this appointment.",
+      "dateLabel": "Date",
+      "slotLabel": "Available time",
+      "slotPlaceholder": "Select a time",
+      "loadingSlots": "Loading available times...",
+      "submit": "Confirm new time",
+      "submitting": "Rescheduling...",
+      "dismiss": "Cancel",
+      "errors": {
+        "dateRequired": "Date is required.",
+        "dateInPast": "Date can't be in the past.",
+        "slotRequired": "Select an available time.",
+        "slotUnavailable": "That time was just booked by someone else. Pick another one.",
+        "invalidSlot": "That time isn't one of this médico's available slots.",
+        "appointmentNotFound": "This appointment doesn't exist.",
+        "alreadyCancelled": "This appointment is already cancelled.",
+        "actionNotAllowed": "You can't reschedule this appointment right now.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
+  },
   "notFound": {
     "title": "Page not found",
     "message": "The page you're looking for doesn't exist or was moved.",
