@@ -44,3 +44,11 @@ export function extractEmailClaim(payload: JwtClaimsPayload): string | null {
 export function extractUserIdClaim(payload: JwtClaimsPayload): string | null {
   return readStringClaim(payload, USER_ID_CLAIM_KEYS)
 }
+
+/** `exp` (expiration time, seconds since epoch) is a registered JWT claim name per RFC 7519 with
+ * no alternate/long-form spelling, unlike the claims above - a single key read is enough. Used to
+ * schedule a proactive refresh before the access token actually expires. */
+export function extractExpClaim(payload: JwtClaimsPayload): number | null {
+  const exp = payload.exp
+  return typeof exp === 'number' ? exp : null
+}

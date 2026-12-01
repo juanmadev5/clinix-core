@@ -8,4 +8,9 @@ import type { AuthSession, LoginCredentials } from '../types/auth.types'
  */
 export interface AuthService {
   login(credentials: LoginCredentials): Promise<AuthSession>
+  /** Rotates the HttpOnly refresh-token cookie `clinix-core-server` set on login and returns a
+   * fresh session built from the new access token it hands back - same response shape as login. */
+  refresh(): Promise<AuthSession>
+  /** Revokes the current session server-side and clears the refresh-token cookie. */
+  logout(): Promise<void>
 }

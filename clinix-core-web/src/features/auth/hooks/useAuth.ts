@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import type { AppError } from '../../../shared/errors/AppError'
 import { toAppError } from '../../../shared/errors/toAppError'
+import { logger } from '../../../shared/lib/logger'
 import { authService } from '../services'
 import type { AuthenticatedUser, LoginCredentials } from '../types/auth.types'
 import { useAuthStore } from './authStore'
@@ -15,7 +16,7 @@ interface UseAuthResult {
   isLoggingIn: boolean
   loginError: AppError | null
   login: (credentials: LoginCredentials) => Promise<boolean>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 /**
@@ -49,8 +50,14 @@ export function useAuth(): UseAuthResult {
     [setSession],
   )
 
-  const logout = useCallback(() => {
-    clearSession()
+  const logout = useCallback(async (): Promise<void> => {
+    try {
+      await authService.logout()
+    } catch (error) {
+      logger.warn('Server-side logout failed; clearing local session anyway', error)
+    } finally {
+      clearSession()
+    }
   }, [clearSession])
 
   return { user, accessToken, isAuthenticated: user !== null, isLoggingIn, loginError, login, logout }

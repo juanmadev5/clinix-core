@@ -10,6 +10,7 @@ import type { ProblemDetailsBodyDto } from './problemDetails'
 const CORRELATION_ID_HEADER = 'X-Correlation-Id'
 const JSON_CONTENT_TYPE = 'application/json'
 const NO_CONTENT_STATUS = 204
+const UNAUTHORIZED_STATUS = 401
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
@@ -20,6 +21,34 @@ interface ApiRequestOptions {
   /** Set once a feature needs an authenticated call - the client never reaches into the auth
    * store itself, so `shared/` stays free of any dependency on `features/`. */
   accessToken?: string
+  /** Opts this call out of the 401-retry dance below - the auth feature's own login/refresh/logout
+   * calls set this, since a failed login is a normal invalid-credentials rejection (not a stale
+   * token), and letting a failed refresh retry itself would race the one-shot refresh-token
+   * rotation `clinix-core-server` enforces. */
+  skipUnauthorizedRetry?: boolean
+  /** Opts this call out of the `logger.error` call below for a non-2xx response - set by a caller
+   * whose own failure is an expected, benign outcome rather than an application error (e.g. a
+   * silent session-restore's refresh call getting a 401 just means "not logged in"). The returned
+   * `AppError` is unaffected either way; this only changes whether the failure is logged as an
+   * error. */
+  suppressErrorLog?: boolean
+}
+
+/**
+ * Resolves a fresh access token after a 401, or `null` if no session could be restored. Injected
+ * by the auth feature rather than imported directly, so `shared/` never depends on `features/`.
+ */
+type UnauthorizedHandler = () => Promise<string | null>
+
+let unauthorizedHandler: UnauthorizedHandler | null = null
+
+/**
+ * Registers (or clears, via `null`) the handler `apiRequest` calls on a 401 response, to attempt
+ * a single refresh-and-retry before giving up. Mounted/unmounted once by the auth feature's own
+ * session-lifecycle hook - see `features/auth/hooks/useSessionLifecycle.ts`.
+ */
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler
 }
 
 function buildFieldErrors(problemDetails: ProblemDetailsBodyDto): AppErrorFieldError[] | undefined {
@@ -40,7 +69,7 @@ async function readProblemDetails(response: Response): Promise<ProblemDetailsBod
   }
 }
 
-async function toAppErrorFromResponse(response: Response): Promise<AppError> {
+async function toAppErrorFromResponse(response: Response, suppressErrorLog: boolean | undefined): Promise<AppError> {
   const correlationId = response.headers.get(CORRELATION_ID_HEADER)
   const problemDetails = await readProblemDetails(response)
 
@@ -51,11 +80,12 @@ async function toAppErrorFromResponse(response: Response): Promise<AppError> {
     fieldErrors: problemDetails ? buildFieldErrors(problemDetails) : undefined,
   }
 
-  logger.error('API request failed', {
-    status: response.status,
-    code: appError.code,
-    correlationId,
-  })
+  const logDetails = { status: response.status, code: appError.code, correlationId }
+  if (suppressErrorLog) {
+    logger.debug('API request failed (expected, benign outcome)', logDetails)
+  } else {
+    logger.error('API request failed', logDetails)
+  }
   return appError
 }
 
@@ -67,19 +97,19 @@ function buildRequestHeaders(accessToken: string | undefined): Record<string, st
   return headers
 }
 
-/**
- * The single place a raw `fetch` call's response/network failure gets caught and normalized into
- * an `AppError`, per this project's API client convention - every feature's real service
- * implementation goes through this, never `fetch` directly, so a hook/component only ever
- * handles `AppError`.
- */
-export async function apiRequest<TResponseBody>(options: ApiRequestOptions): Promise<TResponseBody> {
-  let response: Response
+/** Issues the actual `fetch` call, normalizing a network-level failure into an `AppError` - shared
+ * by both the original attempt and the one-shot 401 retry below, so either can swap in a fresh
+ * access token without duplicating this normalization. */
+async function performFetch(options: ApiRequestOptions, accessTokenOverride?: string): Promise<Response> {
   try {
-    response = await fetch(`${API_BASE_URL}${options.path}`, {
+    return await fetch(`${API_BASE_URL}${options.path}`, {
       method: options.method,
-      headers: buildRequestHeaders(options.accessToken),
+      headers: buildRequestHeaders(accessTokenOverride ?? options.accessToken),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      // The refresh-token cookie is HttpOnly and scoped to the backend's own /api/v1/auth path -
+      // this app's JS never reads or sends it explicitly, the browser only attaches/accepts it
+      // when every request (not just the auth endpoints) opts in via `credentials: 'include'`.
+      credentials: 'include',
     })
   } catch (networkError) {
     logger.error('API request could not be sent', networkError)
@@ -90,9 +120,14 @@ export async function apiRequest<TResponseBody>(options: ApiRequestOptions): Pro
     }
     throw unreachableError
   }
+}
 
+async function resolveResponseBody<TResponseBody>(
+  response: Response,
+  suppressErrorLog: boolean | undefined,
+): Promise<TResponseBody> {
   if (!response.ok) {
-    throw await toAppErrorFromResponse(response)
+    throw await toAppErrorFromResponse(response, suppressErrorLog)
   }
 
   if (response.status === NO_CONTENT_STATUS) {
@@ -110,4 +145,31 @@ export async function apiRequest<TResponseBody>(options: ApiRequestOptions): Pro
     }
     throw malformedBodyError
   }
+}
+
+/**
+ * The single place a raw `fetch` call's response/network failure gets caught and normalized into
+ * an `AppError`, per this project's API client convention - every feature's real service
+ * implementation goes through this, never `fetch` directly, so a hook/component only ever
+ * handles `AppError`.
+ *
+ * A `401` retries exactly once: if an unauthorized handler is registered (and this call didn't
+ * opt out via `skipUnauthorizedRetry`), it's given a chance to refresh the session and hand back
+ * a new access token, which the original request is then replayed with. Falls through to the
+ * normal error-throwing behavior if no handler is registered, the call opted out, or the handler
+ * couldn't produce a new token.
+ */
+export async function apiRequest<TResponseBody>(options: ApiRequestOptions): Promise<TResponseBody> {
+  const response = await performFetch(options)
+
+  const handler = unauthorizedHandler
+  if (response.status === UNAUTHORIZED_STATUS && !options.skipUnauthorizedRetry && handler) {
+    const newAccessToken = await handler()
+    if (newAccessToken) {
+      const retryResponse = await performFetch(options, newAccessToken)
+      return resolveResponseBody<TResponseBody>(retryResponse, options.suppressErrorLog)
+    }
+  }
+
+  return resolveResponseBody<TResponseBody>(response, options.suppressErrorLog)
 }

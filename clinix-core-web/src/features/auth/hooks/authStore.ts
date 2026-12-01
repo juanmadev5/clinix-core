@@ -10,8 +10,10 @@ interface AuthStoreState {
 
 /**
  * Holds the authenticated session in memory only, per coding-standards.md's stated JWT-storage
- * decision - never persisted to localStorage/sessionStorage. A hard page reload loses this
- * state and requires logging in again; that's an accepted, documented trade-off, not a bug.
+ * decision - the access token itself is never persisted to localStorage/sessionStorage. A hard
+ * page reload still clears this in-memory store, but no longer forces a fresh login: as long as
+ * the `httpOnly` refresh-token cookie is still valid, `useSessionLifecycle`'s mount-time restore
+ * silently calls `refresh` and repopulates this store with a new session.
  */
 export const useAuthStore = create<AuthStoreState>((set) => ({
   user: null,

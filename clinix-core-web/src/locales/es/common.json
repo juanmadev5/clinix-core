@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "ClinixCore"
+    "name": "ClinixCore",
+    "restoringSession": "Restaurando tu sesión..."
   },
   "theme": {
     "switchToDark": "Cambiar a modo oscuro",
