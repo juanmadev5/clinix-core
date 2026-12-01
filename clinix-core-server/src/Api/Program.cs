@@ -140,6 +140,8 @@ try
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
     builder.Services.AddExceptionHandler<InvalidCredentialsExceptionHandler>();
+    builder.Services.AddExceptionHandler<RefreshTokenInvalidExceptionHandler>();
+    builder.Services.AddExceptionHandler<RefreshTokenReusedExceptionHandler>();
     builder.Services.AddExceptionHandler<EmailAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<UserCreationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<UserNotFoundExceptionHandler>();
@@ -185,6 +187,7 @@ try
 
     builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
     builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+    builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
     builder.Services.AddScoped<IChangePasswordService, ChangePasswordService>();
     builder.Services.AddScoped<IRequestAccountStatusGuard, RequestAccountStatusGuard>();
     builder.Services.AddScoped<IUserCreationService, UserCreationService>();

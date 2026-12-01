@@ -5,5 +5,5 @@ namespace ClinixCore.Application.Auth;
 /// </summary>
 public interface IAuthenticationService
 {
-    Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+    Task<AuthenticationResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
 }

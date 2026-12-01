@@ -1,6 +1,7 @@
 using ClinixCore.Application.Auth;
 using ClinixCore.Domain.Appointments;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Auth;
 using ClinixCore.Domain.ConsultationNotes;
 using ClinixCore.Domain.Corridors;
 using ClinixCore.Domain.MedicCorridorAssignments;
@@ -87,6 +88,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IAuditEventRepository, AuditEventRepository>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
+        services.AddSingleton<IRefreshTokenStore, RedisRefreshTokenStore>();
         // PersistingAuditLogger fans out to both the console sink (SerilogAuditLogger, registered
         // here as itself so the composite can depend on the concrete type) and a best-effort
         // Postgres write - see PersistingAuditLogger's own remarks.

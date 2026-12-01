@@ -1,6 +1,7 @@
 using ClinixCore.Application.Auth;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Auth;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -13,6 +14,7 @@ public sealed class AuthenticationServiceTests
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
     private readonly Mock<ITokenIssuer> _tokenIssuerMock = new();
+    private readonly Mock<IRefreshTokenStore> _refreshTokenStoreMock = new();
     private readonly Mock<TimeProvider> _timeProviderMock = new();
     private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly AuthenticationService _sut;
@@ -20,10 +22,14 @@ public sealed class AuthenticationServiceTests
     public AuthenticationServiceTests()
     {
         _timeProviderMock.Setup(provider => provider.GetUtcNow()).Returns(UtcNow);
+        _refreshTokenStoreMock
+            .Setup(store => store.IssueAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid userId, CancellationToken _) => new RefreshTokenIssuedToken(userId, "issued-refresh-token", UtcNow.AddDays(7)));
         _sut = new AuthenticationService(
             _userRepositoryMock.Object,
             _passwordHasherMock.Object,
             _tokenIssuerMock.Object,
+            _refreshTokenStoreMock.Object,
             _timeProviderMock.Object,
             _auditLoggerMock.Object);
     }
@@ -68,6 +74,31 @@ public sealed class AuthenticationServiceTests
                 auditEvent.Action == AuditActions.LoginSucceeded && auditEvent.ActorId == storedUser.Id && auditEvent.ActorRole == storedUser.Role)),
             Times.Once);
         _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_ValidCredentials_When_LoginAsync_Then_AlsoIssuesARefreshTokenForTheSameUser()
+    {
+        // Given
+        var storedUser = new User(Guid.NewGuid(), "Mary", "Medic", "medic@example.com", "stored-hash", Role.Medic, createdBy: null);
+        var request = new LoginRequest(storedUser.Email, "correct-password");
+
+        _userRepositoryMock
+            .Setup(repository => repository.FindByEmailAsync(request.Email, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(storedUser);
+        _passwordHasherMock
+            .Setup(hasher => hasher.Matches(request.Password, storedUser.PasswordHash))
+            .Returns(true);
+        _tokenIssuerMock
+            .Setup(issuer => issuer.Issue(storedUser))
+            .Returns("issued-access-token");
+
+        // When
+        var response = await _sut.LoginAsync(request, CancellationToken.None);
+
+        // Then
+        Assert.Equal("issued-refresh-token", response.RefreshToken);
+        _refreshTokenStoreMock.Verify(store => store.IssueAsync(storedUser.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

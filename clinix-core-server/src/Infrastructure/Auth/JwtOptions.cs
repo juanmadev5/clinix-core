@@ -15,5 +15,5 @@ public sealed class JwtOptions
 
     public required string Audience { get; init; }
 
-    public int ExpiryMinutes { get; init; } = 60;
+    public int ExpiryMinutes { get; init; } = 15;
 }

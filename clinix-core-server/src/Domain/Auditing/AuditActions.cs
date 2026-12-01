@@ -9,6 +9,8 @@ public static class AuditActions
 {
     public const string LoginSucceeded = "auth.login_succeeded";
     public const string LoginFailed = "auth.login_failed";
+    public const string LogoutSucceeded = "auth.logout_succeeded";
+    public const string RefreshTokenReuseDetected = "auth.refresh_token_reuse_detected";
 
     public const string UserCreated = "user.created";
     public const string UserDeactivated = "user.deactivated";

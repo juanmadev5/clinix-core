@@ -66,7 +66,7 @@ services:
       Jwt__SigningKey: "${JWT_SIGNING_KEY}"
       Jwt__Issuer: "clinix-core-server"
       Jwt__Audience: "clinix-core-clients"
-      Jwt__ExpiryMinutes: "60"
+      Jwt__ExpiryMinutes: "15"
       AttachmentStorage__BucketName: "clinixcore-attachments-219733829325"
       AttachmentStorage__Region: "us-east-1"
       # The observability stack (Grafana/Prometheus/Loki) is third-party infra this project

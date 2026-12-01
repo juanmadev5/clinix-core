@@ -1,4 +1,5 @@
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Auth;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Auth;
@@ -9,6 +10,7 @@ namespace ClinixCore.Application.Auth;
 public sealed class ChangePasswordService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
+    IRefreshTokenStore refreshTokenStore,
     IAuditLogger auditLogger) : IChangePasswordService
 {
     public async Task ChangePasswordAsync(Guid actingUserId, ChangePasswordRequest request, CancellationToken cancellationToken)
@@ -27,6 +29,10 @@ public sealed class ChangePasswordService(
 
         actingUser.CompletePasswordChange(passwordHasher.Hash(request.NewPassword));
         await userRepository.UpdateAsync(actingUser, cancellationToken);
+
+        // Any refresh token issued before this change must stop working immediately, not keep
+        // minting fresh access tokens for up to its full remaining lifetime.
+        await refreshTokenStore.RevokeAllAsync(actingUserId, cancellationToken);
 
         auditLogger.LogAction(new AuditEvent(AuditActions.UserPasswordChanged, actingUserId, actingUser.Role, actingUserId, AuditTargetTypes.User));
     }

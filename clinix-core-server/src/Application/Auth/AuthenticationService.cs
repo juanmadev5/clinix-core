@@ -1,4 +1,5 @@
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Auth;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Auth;
@@ -21,6 +22,7 @@ public sealed class AuthenticationService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
     ITokenIssuer tokenIssuer,
+    IRefreshTokenStore refreshTokenStore,
     TimeProvider timeProvider,
     IAuditLogger auditLogger) : IAuthenticationService
 {
@@ -28,7 +30,7 @@ public sealed class AuthenticationService(
     // same hashing cost as a real login attempt. Any fixed value works; this one is just descriptive.
     private const string DummyPasswordForTimingEqualization = "clinixcore-timing-equalization-dummy-password";
 
-    public async Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    public async Task<AuthenticationResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var normalizedEmail = EmailNormalizer.Normalize(request.Email);
         var user = await userRepository.FindByEmailAsync(normalizedEmail, cancellationToken);
@@ -59,8 +61,9 @@ public sealed class AuthenticationService(
         }
 
         var accessToken = tokenIssuer.Issue(user);
+        var refreshToken = await refreshTokenStore.IssueAsync(user.Id, cancellationToken);
         auditLogger.LogAction(new AuditEvent(AuditActions.LoginSucceeded, user.Id, user.Role, TargetId: null, TargetType: null));
-        return new LoginResponse(accessToken);
+        return new AuthenticationResult(accessToken, refreshToken.Token, refreshToken.ExpiresAt);
     }
 
     // Only ever evaluated once the real password hash already matched - a wrong password never
