@@ -17,6 +17,9 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 interface ApiRequestOptions {
   method: HttpMethod
   path: string
+  /** A plain object is JSON-stringified as usual. A `FormData` instance (e.g. a file upload) is
+   * passed straight to `fetch` instead - see `performFetch`/`buildRequestHeaders` below for the
+   * branch that skips both the stringification and the `Content-Type` header for it. */
   body?: unknown
   /** Set once a feature needs an authenticated call - the client never reaches into the auth
    * store itself, so `shared/` stays free of any dependency on `features/`. */
@@ -89,23 +92,43 @@ async function toAppErrorFromResponse(response: Response, suppressErrorLog: bool
   return appError
 }
 
-function buildRequestHeaders(accessToken: string | undefined): Record<string, string> {
-  const headers: Record<string, string> = { 'Content-Type': JSON_CONTENT_TYPE }
+function buildRequestHeaders(accessToken: string | undefined, isFormDataBody: boolean): Record<string, string> {
+  const headers: Record<string, string> = {}
+  // A `FormData` body must never get an explicit `Content-Type` - the browser sets its own,
+  // including the `multipart/form-data; boundary=...` value `fetch` generates for this exact
+  // payload, which this code has no way to reproduce itself.
+  if (!isFormDataBody) {
+    headers['Content-Type'] = JSON_CONTENT_TYPE
+  }
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`
   }
   return headers
 }
 
+/** `undefined` passes straight through (no body at all); a `FormData` body is handed to `fetch`
+ * as-is; anything else is JSON-stringified, same as every existing caller before this function
+ * existed. */
+function buildRequestBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) {
+    return undefined
+  }
+  if (body instanceof FormData) {
+    return body
+  }
+  return JSON.stringify(body)
+}
+
 /** Issues the actual `fetch` call, normalizing a network-level failure into an `AppError` - shared
  * by both the original attempt and the one-shot 401 retry below, so either can swap in a fresh
  * access token without duplicating this normalization. */
 async function performFetch(options: ApiRequestOptions, accessTokenOverride?: string): Promise<Response> {
+  const isFormDataBody = options.body instanceof FormData
   try {
     return await fetch(`${API_BASE_URL}${options.path}`, {
       method: options.method,
-      headers: buildRequestHeaders(accessTokenOverride ?? options.accessToken),
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: buildRequestHeaders(accessTokenOverride ?? options.accessToken, isFormDataBody),
+      body: buildRequestBody(options.body),
       // The refresh-token cookie is HttpOnly and scoped to the backend's own /api/v1/auth path -
       // this app's JS never reads or sends it explicitly, the browser only attaches/accepts it
       // when every request (not just the auth endpoints) opts in via `credentials: 'include'`.
@@ -149,9 +172,9 @@ async function resolveResponseBody<TResponseBody>(
 
 /**
  * The single place a raw `fetch` call's response/network failure gets caught and normalized into
- * an `AppError`, per this project's API client convention - every feature's real service
- * implementation goes through this, never `fetch` directly, so a hook/component only ever
- * handles `AppError`.
+ * an `AppError` - every feature's real service implementation goes through this, never `fetch`
+ * directly, so a hook/component only ever handles one error shape (`AppError`) regardless of
+ * whether the failure was an HTTP error status, a malformed body, or a network failure.
  *
  * A `401` retries exactly once: if an unauthorized handler is registered (and this call didn't
  * opt out via `skipUnauthorizedRetry`), it's given a chance to refresh the session and hand back

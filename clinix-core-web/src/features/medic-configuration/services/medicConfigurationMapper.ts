@@ -1,3 +1,4 @@
+import { toOpenApiInteger } from '../../../shared/api/openApiInteger'
 import { mapPagedResponse } from '../../../shared/api/pagedResponse'
 import type {
   MedicScheduleBlockRecord,
@@ -35,17 +36,6 @@ export function mapScheduleBlockListResponseToPage(response: PagedMedicScheduleR
   return mapPagedResponse(response, mapScheduleBlockResponseToRecord)
 }
 
-/** `MedicSpecialtyResponse.consultation_duration_minutes` is typed `number | string` by the
- * OpenAPI schema generator (every int32 field is), even though the real runtime response always
- * serializes a plain JSON number - normalize defensively either way, same reasoning as
- * `shared/api/pagedResponse.ts`'s own pagination-field handling. */
-function toDurationInteger(value: number | string): number {
-  if (typeof value === 'string') {
-    return Number.parseInt(value, 10)
-  }
-  return value
-}
-
 export function mapSpecialtyEnablementsToReplaceRequest(
   enablements: SpecialtyEnablement[],
 ): ReplaceMedicSpecialtiesRequestDto {
@@ -63,7 +53,7 @@ export function mapSpecialtyEnablementResponseToRecord(
   return {
     specialtyId: response.specialty_id,
     specialtyName: response.specialty_name,
-    consultationDurationMinutes: toDurationInteger(response.consultation_duration_minutes),
+    consultationDurationMinutes: toOpenApiInteger(response.consultation_duration_minutes),
   }
 }
 

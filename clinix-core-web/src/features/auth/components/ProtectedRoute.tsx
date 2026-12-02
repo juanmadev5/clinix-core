@@ -13,9 +13,10 @@ interface ProtectedRouteProps {
 }
 
 /**
- * Centralized auth route guard, per coding-standards.md's routing note - redirects an
- * unauthenticated visitor to /login. The server remains the real enforcement point regardless;
- * this only keeps a role-gated screen from being reachable client-side either.
+ * Centralized auth route guard - every protected route wraps itself in this one component rather
+ * than each screen re-checking auth on its own. Redirects an unauthenticated visitor to /login.
+ * The server remains the real enforcement point regardless; this only keeps a role-gated screen
+ * from being reachable client-side either.
  */
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { t } = useTranslation()

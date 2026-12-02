@@ -1,3 +1,9 @@
+// Forces Node's own `fetch`/`FormData`/`File` globals for this file instead of jsdom's (the
+// default per `vite.config.ts`) - jsdom's `FormData`/`File` implementations don't stream
+// correctly through Node's `undici`-based `fetch`, causing a spurious
+// `RequestContentLengthMismatchError` on the multipart-body test below. Nothing else in this file
+// touches the DOM, so the environment switch is safe.
+// @vitest-environment node
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -207,6 +213,103 @@ describe('apiRequest - 401 retry', () => {
 
         errorSpy.mockRestore()
       })
+    })
+  })
+})
+
+describe('apiRequest - FormData body', () => {
+  describe('given a FormData body (a file upload)', () => {
+    it('then it sends the FormData as-is and never sets a Content-Type header itself', async () => {
+      // Given
+      let capturedContentType: string | null = null
+      let receivedFileName: string | undefined
+      server.use(
+        http.post(TEST_URL, async ({ request }) => {
+          capturedContentType = request.headers.get('Content-Type')
+          const body = await request.formData()
+          const file = body.get('file')
+          receivedFileName = file instanceof File ? file.name : undefined
+          return HttpResponse.json({ data: 'ok' }, { status: 201 })
+        }),
+      )
+      const formData = new FormData()
+      formData.set('file', new File(['study result'], 'study.pdf', { type: 'application/pdf' }))
+
+      // When
+      const result = await apiRequest<{ data: string }>({
+        method: 'POST',
+        path: TEST_PATH,
+        body: formData,
+        accessToken: 'fake-token',
+      })
+
+      // Then
+      expect(result).toEqual({ data: 'ok' })
+      expect(capturedContentType).toMatch(/^multipart\/form-data/)
+      expect(receivedFileName).toBe('study.pdf')
+    })
+  })
+
+  describe('given a FormData body and a registered unauthorized handler that resolves to a new access token', () => {
+    describe('when the first attempt gets a 401', () => {
+      it('then the retry still carries the file under the "file" field, with the new bearer token', async () => {
+        // Given
+        let callCount = 0
+        let retryAuthorization: string | null = null
+        let retryFileName: string | undefined
+        server.use(
+          http.post(TEST_URL, async ({ request }) => {
+            callCount += 1
+            if (callCount === 1) {
+              return HttpResponse.json(UNAUTHORIZED_BODY, { status: 401 })
+            }
+            retryAuthorization = request.headers.get('Authorization')
+            const body = await request.formData()
+            const file = body.get('file')
+            retryFileName = file instanceof File ? file.name : undefined
+            return HttpResponse.json({ data: 'ok' }, { status: 201 })
+          }),
+        )
+        setUnauthorizedHandler(async () => 'new-token')
+        const formData = new FormData()
+        formData.set('file', new File(['study result'], 'study.pdf', { type: 'application/pdf' }))
+
+        // When
+        const result = await apiRequest<{ data: string }>({
+          method: 'POST',
+          path: TEST_PATH,
+          body: formData,
+          accessToken: 'stale-token',
+        })
+
+        // Then
+        expect(result).toEqual({ data: 'ok' })
+        expect(callCount).toBe(2)
+        expect(retryAuthorization).toBe('Bearer new-token')
+        expect(retryFileName).toBe('study.pdf')
+      })
+    })
+  })
+
+  describe('given a plain object body, same as every other existing caller', () => {
+    it('then it still JSON-stringifies the body and sets the JSON Content-Type', async () => {
+      // Given
+      let capturedContentType: string | null = null
+      let capturedBody: unknown
+      server.use(
+        http.post(TEST_URL, async ({ request }) => {
+          capturedContentType = request.headers.get('Content-Type')
+          capturedBody = await request.json()
+          return HttpResponse.json({ data: 'ok' })
+        }),
+      )
+
+      // When
+      await apiRequest({ method: 'POST', path: TEST_PATH, body: { name: 'Ada' } })
+
+      // Then
+      expect(capturedContentType).toBe('application/json')
+      expect(capturedBody).toEqual({ name: 'Ada' })
     })
   })
 })

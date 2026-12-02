@@ -6,9 +6,9 @@ interface SpecialtyListTableProps {
   isLoading: boolean
 }
 
-/** The institution's specialty list - a flat-bordered table, per the "no SaaS card kit, flat
- * borders for tables" visual-design convention. Wrapped in `overflow-x-auto` so it stays usable
- * at narrow viewports, per the responsive-design convention. */
+/** The institution's specialty list - a flat-bordered table, not a card kit. Wrapped in
+ * `overflow-x-auto` so the table scrolls horizontally on narrow viewports instead of needing a
+ * separate mobile layout. */
 export function SpecialtyListTable({ specialties, isLoading }: SpecialtyListTableProps) {
   const { t } = useTranslation()
 

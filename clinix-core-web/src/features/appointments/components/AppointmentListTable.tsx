@@ -13,10 +13,10 @@ interface AppointmentListTableProps {
 
 const SCHEDULED_STATUS: AppointmentStatus = 'scheduled'
 
-/** The registered-appointments list - a flat-bordered table, per the "no SaaS card kit, flat
- * borders for tables" visual-design convention. Patient/médico/specialty render as raw ids: there
- * is no batch name-lookup endpoint, and resolving each row's name with its own extra request
- * doesn't scale to a paginated list - a known, accepted simplification for this slice. */
+/** The registered-appointments list - a flat-bordered table, not a card kit. Patient/médico/
+ * specialty render as raw ids: there is no batch name-lookup endpoint, and resolving each row's
+ * name with its own extra request doesn't scale to a paginated list - a known, accepted
+ * simplification for this slice. */
 export function AppointmentListTable({ appointments, isLoading, onChanged, onReschedule }: AppointmentListTableProps) {
   const { t } = useTranslation()
   const { cancelAppointment, isCancelling, cancelError } = useCancelAppointment()

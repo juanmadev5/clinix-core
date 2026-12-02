@@ -359,6 +359,148 @@
       }
     }
   },
+  "clinicalRecords": {
+    "title": "Historia clínica",
+    "subtitleWithPatient": "{{fullName}} ({{documentId}})",
+    "subtitleFallback": "Id de paciente: {{patientId}}",
+    "invalidPatientId": "El enlace de historia clínica no es válido.",
+    "backToPatients": "Volver a pacientes",
+    "errors": {
+      "accessDenied": "No tenés acceso a la historia clínica de este paciente.",
+      "patientNotFound": "Este paciente no existe.",
+      "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+      "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+    },
+    "tabs": {
+      "consultationNotes": "Notas de consulta",
+      "prescriptions": "Recetas",
+      "medicalBackground": "Alergias y antecedentes",
+      "attachments": "Adjuntos"
+    },
+    "consultationNotes": {
+      "create": {
+        "title": "Registrar una nota de consulta",
+        "contentLabel": "Nota",
+        "submit": "Guardar nota",
+        "submitting": "Guardando nota...",
+        "errors": {
+          "contentRequired": "La nota no puede estar vacía.",
+          "contentTooLong": "No puede superar los 10000 caracteres."
+        }
+      },
+      "list": {
+        "title": "Notas de consulta",
+        "loading": "Cargando notas de consulta...",
+        "empty": "Todavía no se registraron notas de consulta.",
+        "errors": {
+          "generic": "No se pudieron cargar las notas de consulta. Intentá nuevamente."
+        }
+      }
+    },
+    "prescriptions": {
+      "create": {
+        "title": "Registrar una receta",
+        "medicationLabel": "Medicamento",
+        "dosageLabel": "Dosis",
+        "durationLabel": "Duración",
+        "submit": "Guardar receta",
+        "submitting": "Guardando receta...",
+        "errors": {
+          "medicationRequired": "El medicamento es obligatorio.",
+          "dosageRequired": "La dosis es obligatoria.",
+          "durationRequired": "La duración es obligatoria.",
+          "fieldTooLong": "No puede superar los 200 caracteres."
+        }
+      },
+      "list": {
+        "title": "Recetas",
+        "loading": "Cargando recetas...",
+        "empty": "Todavía no se registraron recetas.",
+        "columns": {
+          "medication": "Medicamento",
+          "dosage": "Dosis",
+          "duration": "Duración",
+          "date": "Fecha"
+        },
+        "errors": {
+          "generic": "No se pudieron cargar las recetas. Intentá nuevamente."
+        }
+      }
+    },
+    "medicalBackground": {
+      "types": {
+        "allergy": "Alergia",
+        "history": "Antecedente"
+      },
+      "create": {
+        "title": "Agregar una alergia o antecedente",
+        "typeLabel": "Tipo",
+        "descriptionLabel": "Descripción",
+        "submit": "Guardar registro",
+        "submitting": "Guardando registro...",
+        "errors": {
+          "descriptionRequired": "La descripción es obligatoria.",
+          "descriptionTooLong": "No puede superar los 500 caracteres."
+        }
+      },
+      "list": {
+        "title": "Alergias y antecedentes",
+        "loading": "Cargando registros...",
+        "empty": "Todavía no se registraron entradas.",
+        "includeInactiveLabel": "Mostrar registros desactivados",
+        "deactivate": "Desactivar",
+        "deactivating": "Desactivando...",
+        "statusActive": "Activo",
+        "statusInactive": "Desactivado",
+        "columns": {
+          "type": "Tipo",
+          "description": "Descripción",
+          "status": "Estado",
+          "actions": "Acciones"
+        },
+        "errors": {
+          "generic": "No se pudieron cargar los registros. Intentá nuevamente.",
+          "deactivateFailed": "No se pudo desactivar el registro. Intentá nuevamente.",
+          "alreadyDeactivated": "Este registro ya está desactivado.",
+          "entryNotFound": "Este registro no existe."
+        }
+      }
+    },
+    "attachments": {
+      "upload": {
+        "title": "Subir un adjunto",
+        "fileLabel": "Archivo",
+        "fileHint": "Tipos permitidos: JPEG, PNG, PDF. Tamaño máximo: {{maximumSizeMegabytes}} MB.",
+        "submit": "Subir",
+        "submitting": "Subiendo...",
+        "errors": {
+          "fileRequired": "Seleccioná un archivo para subir.",
+          "fileEmpty": "El archivo seleccionado está vacío. Seleccioná un archivo con contenido.",
+          "fileTooLarge": "El archivo supera el tamaño máximo de {{maximumSizeMegabytes}} MB. Seleccioná un archivo más chico."
+        }
+      },
+      "list": {
+        "title": "Adjuntos",
+        "loading": "Cargando adjuntos...",
+        "empty": "Todavía no se subieron adjuntos.",
+        "download": "Descargar",
+        "downloading": "Generando enlace...",
+        "columns": {
+          "fileName": "Nombre del archivo",
+          "contentType": "Tipo",
+          "date": "Fecha",
+          "actions": "Acciones"
+        },
+        "errors": {
+          "generic": "No se pudieron cargar los adjuntos. Intentá nuevamente.",
+          "downloadFailed": "No se pudo generar el enlace de descarga. Intentá nuevamente.",
+          "attachmentNotFound": "Este adjunto no existe.",
+          "popupBlocked": "Tu navegador bloqueó la pestaña de descarga. Permití las ventanas emergentes para este sitio e intentá nuevamente."
+        }
+      }
+    },
+    "viewLink": "Historia clínica"
+  },
   "notFound": {
     "title": "Página no encontrada",
     "message": "La página que buscás no existe o fue movida.",

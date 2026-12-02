@@ -1,3 +1,5 @@
+import { toOpenApiInteger } from './openApiInteger'
+
 /**
  * Structural shape every clinix-core-server paginated list response shares (e.g.
  * `PagedResponseOfSpecialtyResponse`, `PagedResponseOfMedicScheduleBlockResponse`) - `page`/
@@ -23,31 +25,25 @@ export interface PagedResult<TItem> {
   totalPages: number
 }
 
-function toPageInteger(value: number | string): number {
-  if (typeof value === 'string') {
-    return Number.parseInt(value, 10)
-  }
-  return value
-}
-
 /**
  * Maps any paginated DTO response into its camelCase view-model page, applying `mapItem` to each
  * entry - shared by every feature's list mapper so the `page`/`page_size`/`total_count`/
- * `total_pages` normalization logic (including the defensive numeric-string handling above)
- * lives in exactly one place instead of being copied into each new paginated mapper.
+ * `total_pages` normalization logic (including the defensive numeric-string handling of
+ * `toOpenApiInteger`) lives in exactly one place instead of being copied into each new paginated
+ * mapper.
  */
 export function mapPagedResponse<TItemDto, TItem>(
   response: PagedResponseDto<TItemDto>,
   mapItem: (item: TItemDto) => TItem,
 ): PagedResult<TItem> {
-  const totalCount = toPageInteger(response.total_count)
-  const pageSize = toPageInteger(response.page_size)
+  const totalCount = toOpenApiInteger(response.total_count)
+  const pageSize = toOpenApiInteger(response.page_size)
   const totalPages =
-    response.total_pages === undefined ? Math.ceil(totalCount / pageSize) : toPageInteger(response.total_pages)
+    response.total_pages === undefined ? Math.ceil(totalCount / pageSize) : toOpenApiInteger(response.total_pages)
 
   return {
     items: response.items.map(mapItem),
-    page: toPageInteger(response.page),
+    page: toOpenApiInteger(response.page),
     pageSize,
     totalCount,
     totalPages,

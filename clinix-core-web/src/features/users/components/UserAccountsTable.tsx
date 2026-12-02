@@ -24,8 +24,8 @@ function handleRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>, onSelect: (
 /**
  * The accounts list - every row is clickable (and keyboard-selectable) to open the management
  * panel for that account, per this screen's "click a row to manage it" flow. Wrapped in
- * `overflow-x-auto` so the table stays usable at narrow viewports without a separate mobile
- * layout, per the responsive-design convention's minimum verification set.
+ * `overflow-x-auto` so the table scrolls horizontally on narrow viewports instead of needing a
+ * separate mobile layout.
  */
 export function UserAccountsTable({ accounts, isLoading, selectedAccountId, onSelectAccount }: UserAccountsTableProps) {
   const { t } = useTranslation()

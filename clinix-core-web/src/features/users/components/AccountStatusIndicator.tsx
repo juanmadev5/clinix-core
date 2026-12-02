@@ -4,9 +4,9 @@ interface AccountStatusIndicatorProps {
   isActive: boolean
 }
 
-/** A color dot plus its text label - deliberately not a pill/badge, per this screen's "status is
- * a dot and text, not a generic badge" convention. Shared by the accounts table and the account
- * management panel, the two places that render an account's active/deactivated status. */
+/** A color dot plus its text label - deliberately not a pill/badge: status reads as a dot and
+ * text, not a generic badge. Shared by the accounts table and the account management panel, the
+ * two places that render an account's active/deactivated status. */
 export function AccountStatusIndicator({ isActive }: AccountStatusIndicatorProps) {
   const { t } = useTranslation()
 

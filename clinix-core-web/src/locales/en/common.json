@@ -359,6 +359,148 @@
       }
     }
   },
+  "clinicalRecords": {
+    "title": "Clinical record",
+    "subtitleWithPatient": "{{fullName}} ({{documentId}})",
+    "subtitleFallback": "Patient id: {{patientId}}",
+    "invalidPatientId": "This clinical record link isn't valid.",
+    "backToPatients": "Back to patients",
+    "errors": {
+      "accessDenied": "You don't have access to this patient's clinical record.",
+      "patientNotFound": "This patient doesn't exist.",
+      "validationFailed": "Check the entered data and try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "tabs": {
+      "consultationNotes": "Consultation notes",
+      "prescriptions": "Prescriptions",
+      "medicalBackground": "Allergies & history",
+      "attachments": "Attachments"
+    },
+    "consultationNotes": {
+      "create": {
+        "title": "Record a consultation note",
+        "contentLabel": "Note",
+        "submit": "Save note",
+        "submitting": "Saving note...",
+        "errors": {
+          "contentRequired": "The note can't be empty.",
+          "contentTooLong": "Must be at most 10000 characters long."
+        }
+      },
+      "list": {
+        "title": "Consultation notes",
+        "loading": "Loading consultation notes...",
+        "empty": "No consultation notes have been recorded yet.",
+        "errors": {
+          "generic": "Couldn't load the consultation notes. Try again."
+        }
+      }
+    },
+    "prescriptions": {
+      "create": {
+        "title": "Record a prescription",
+        "medicationLabel": "Medication",
+        "dosageLabel": "Dosage",
+        "durationLabel": "Duration",
+        "submit": "Save prescription",
+        "submitting": "Saving prescription...",
+        "errors": {
+          "medicationRequired": "Medication is required.",
+          "dosageRequired": "Dosage is required.",
+          "durationRequired": "Duration is required.",
+          "fieldTooLong": "Must be at most 200 characters long."
+        }
+      },
+      "list": {
+        "title": "Prescriptions",
+        "loading": "Loading prescriptions...",
+        "empty": "No prescriptions have been recorded yet.",
+        "columns": {
+          "medication": "Medication",
+          "dosage": "Dosage",
+          "duration": "Duration",
+          "date": "Date"
+        },
+        "errors": {
+          "generic": "Couldn't load the prescriptions. Try again."
+        }
+      }
+    },
+    "medicalBackground": {
+      "types": {
+        "allergy": "Allergy",
+        "history": "Medical history"
+      },
+      "create": {
+        "title": "Add an allergy or medical history entry",
+        "typeLabel": "Type",
+        "descriptionLabel": "Description",
+        "submit": "Save entry",
+        "submitting": "Saving entry...",
+        "errors": {
+          "descriptionRequired": "Description is required.",
+          "descriptionTooLong": "Must be at most 500 characters long."
+        }
+      },
+      "list": {
+        "title": "Allergies & history",
+        "loading": "Loading entries...",
+        "empty": "No entries have been recorded yet.",
+        "includeInactiveLabel": "Show deactivated entries",
+        "deactivate": "Deactivate",
+        "deactivating": "Deactivating...",
+        "statusActive": "Active",
+        "statusInactive": "Deactivated",
+        "columns": {
+          "type": "Type",
+          "description": "Description",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "errors": {
+          "generic": "Couldn't load the entries. Try again.",
+          "deactivateFailed": "Couldn't deactivate the entry. Try again.",
+          "alreadyDeactivated": "This entry is already deactivated.",
+          "entryNotFound": "This entry doesn't exist."
+        }
+      }
+    },
+    "attachments": {
+      "upload": {
+        "title": "Upload an attachment",
+        "fileLabel": "File",
+        "fileHint": "Allowed types: JPEG, PNG, PDF. Maximum size: {{maximumSizeMegabytes}} MB.",
+        "submit": "Upload",
+        "submitting": "Uploading...",
+        "errors": {
+          "fileRequired": "Select a file to upload.",
+          "fileEmpty": "The selected file is empty. Select a file with content.",
+          "fileTooLarge": "The file exceeds the {{maximumSizeMegabytes}} MB maximum size. Select a smaller file."
+        }
+      },
+      "list": {
+        "title": "Attachments",
+        "loading": "Loading attachments...",
+        "empty": "No attachments have been uploaded yet.",
+        "download": "Download",
+        "downloading": "Resolving link...",
+        "columns": {
+          "fileName": "File name",
+          "contentType": "Type",
+          "date": "Date",
+          "actions": "Actions"
+        },
+        "errors": {
+          "generic": "Couldn't load the attachments. Try again.",
+          "downloadFailed": "Couldn't resolve the download link. Try again.",
+          "attachmentNotFound": "This attachment doesn't exist.",
+          "popupBlocked": "Your browser blocked the download tab. Allow pop-ups for this site and try again."
+        }
+      }
+    },
+    "viewLink": "Clinical record"
+  },
   "notFound": {
     "title": "Page not found",
     "message": "The page you're looking for doesn't exist or was moved.",
