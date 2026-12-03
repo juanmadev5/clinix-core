@@ -42,8 +42,9 @@ export interface AppointmentsService {
    * institution mode - see `appointmentAccessRules.ts`. */
   createAppointment(input: CreateAppointmentInput, accessToken: string): Promise<Appointment>
 
-  /** Lists appointments, paginated, most recently created first. Role-scoped server-side - see
-   * `AppointmentListFilter`'s own doc comment. */
+  /** Lists appointments, paginated - as an agenda (earliest first) when `from`/`to` is set, most
+   * recently created first otherwise. Role-scoped server-side - see `AppointmentListFilter`'s own
+   * doc comment. */
   listAppointments(
     filter: AppointmentListFilter,
     page: number,

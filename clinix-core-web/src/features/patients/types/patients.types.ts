@@ -34,5 +34,11 @@ export interface CreatePatientInput {
   phone: string
 }
 
+/** The patient listing's optional filter - `search` keeps only patients whose full name or
+ * document id contains it (case-insensitive, server-side); blank means no filter. */
+export interface PatientListFilter {
+  search?: string
+}
+
 /** One page of the patient listing - the view model `usePatientList` exposes. */
 export type PatientListPage = PagedResult<Patient>

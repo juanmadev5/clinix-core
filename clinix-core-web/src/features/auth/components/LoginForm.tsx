@@ -6,9 +6,11 @@ import { useNavigate } from 'react-router-dom'
 import { ROUTE_PATHS } from '../../../app/routePaths'
 import type { AppError } from '../../../shared/errors/AppError'
 import { VALIDATION_FAILED_CODE } from '../../../shared/errors/errorCodes'
+import { Button, Field, InlineAlert, TextInput } from '../../../shared/ui'
 import { useAuth } from '../hooks/useAuth'
 import { INVALID_CREDENTIALS_CODE } from '../services/authErrorCodes'
 import { createLoginFormSchema } from './loginFormSchema'
+import { PasswordInput } from './PasswordInput'
 import type { LoginFormValues } from './loginFormSchema'
 
 type TranslateFunction = ReturnType<typeof useTranslation>['t']
@@ -47,56 +49,20 @@ export function LoginForm() {
   const topLevelErrorMessage = getTopLevelErrorMessage(loginError, t)
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-medium text-text">
-          {t('auth.login.emailLabel')}
-        </label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          {...register('email')}
-        />
-        {errors.email && (
-          <p className="text-sm text-danger" role="alert">
-            {errors.email.message}
-          </p>
-        )}
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+      <Field label={t('auth.login.emailLabel')} error={errors.email?.message}>
+        <TextInput type="email" autoComplete="email" {...register('email')} />
+      </Field>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="text-sm font-medium text-text">
-          {t('auth.login.passwordLabel')}
-        </label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          {...register('password')}
-        />
-        {errors.password && (
-          <p className="text-sm text-danger" role="alert">
-            {errors.password.message}
-          </p>
-        )}
-      </div>
+      <Field label={t('auth.login.passwordLabel')} error={errors.password?.message}>
+        <PasswordInput autoComplete="current-password" {...register('password')} />
+      </Field>
 
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
+      {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
 
-      <button
-        type="submit"
-        disabled={isLoggingIn}
-        className="rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isLoggingIn ? t('auth.login.submitting') : t('auth.login.submit')}
-      </button>
+      <Button type="submit" variant="primary" isLoading={isLoggingIn} loadingLabel={t('auth.login.submitting')}>
+        {t('auth.login.submit')}
+      </Button>
     </form>
   )
 }

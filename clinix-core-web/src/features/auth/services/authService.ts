@@ -1,4 +1,4 @@
-import type { AuthSession, LoginCredentials } from '../types/auth.types'
+import type { AuthSession, ChangePasswordInput, LoginCredentials } from '../types/auth.types'
 
 /**
  * One method per `clinix-core-server` auth endpoint this feature needs. `HttpAuthService` is the
@@ -13,4 +13,8 @@ export interface AuthService {
   refresh(): Promise<AuthSession>
   /** Revokes the current session server-side and clears the refresh-token cookie. */
   logout(): Promise<void>
+  /** Replaces the signed-in account's own password - the one call still allowed while a forced
+   * change is pending. Server-side it also revokes every refresh session of the account,
+   * including the current one. */
+  changePassword(input: ChangePasswordInput, accessToken: string): Promise<void>
 }

@@ -4,6 +4,8 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AppError } from '../../../shared/errors/AppError'
 import { VALIDATION_FAILED_CODE } from '../../../shared/errors/errorCodes'
+import { Button, Field, FormActions, InlineAlert, TextInput } from '../../../shared/ui'
+import { todayAsIsoDate } from '../../../shared/utils/dates'
 import { useAvailableSlots } from '../hooks/useAvailableSlots'
 import { useRescheduleAppointment } from '../hooks/useRescheduleAppointment'
 import {
@@ -16,6 +18,7 @@ import {
 import type { Appointment } from '../types/appointments.types'
 import { rescheduleAppointmentFormSchema } from './rescheduleAppointmentFormSchema'
 import type { RescheduleAppointmentFormValues } from './rescheduleAppointmentFormSchema'
+import { SlotPicker } from './SlotPicker'
 
 type TranslateFunction = ReturnType<typeof useTranslation>['t']
 
@@ -55,7 +58,8 @@ function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): 
 /**
  * Moves one existing, not-yet-cancelled appointment to a new date/slot. The médico/specialty stay
  * fixed (the ones the appointment already has) - only the date and available-slot picker, re-
- * fetched whenever the date changes, mirroring `BookAppointmentForm`'s own slot-picking flow.
+ * fetched whenever the date changes, mirroring `BookAppointmentForm`'s own slot-picking flow. Its
+ * title/context come from the dialog it's shown in.
  */
 export function RescheduleAppointmentForm({ appointment, onRescheduled, onDismiss }: RescheduleAppointmentFormProps) {
   const { t } = useTranslation()
@@ -88,85 +92,42 @@ export function RescheduleAppointmentForm({ appointment, onRescheduled, onDismis
   const topLevelErrorMessage = getTopLevelErrorMessage(rescheduleError, t)
 
   return (
-    <div className="flex flex-col gap-4 border-l-4 border-primary bg-surface p-4">
-      <div>
-        <h3 className="text-base font-semibold text-text">{t('appointments.reschedule.title')}</h3>
-        <p className="mt-1 text-sm text-text-muted">{t('appointments.reschedule.subtitle')}</p>
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+      <Field label={t('appointments.reschedule.dateLabel')} error={errors.date?.message} className="sm:max-w-xs">
+        <TextInput
+          type="date"
+          min={todayAsIsoDate()}
+          {...register('date', {
+            onChange: () => resetField('startTime', EMPTY_FIELD_RESET),
+          })}
+        />
+      </Field>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="rescheduleDate" className="text-sm font-medium text-text">
-              {t('appointments.reschedule.dateLabel')}
-            </label>
-            <input
-              id="rescheduleDate"
-              type="date"
-              className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-              {...register('date', {
-                onChange: () => resetField('startTime', EMPTY_FIELD_RESET),
-              })}
-            />
-            {errors.date && (
-              <p className="text-sm text-danger" role="alert">
-                {errors.date.message}
-              </p>
-            )}
-          </div>
+      <SlotPicker
+        legend={t('appointments.reschedule.slotLabel')}
+        slots={slots}
+        isLoading={isLoadingSlots}
+        isDisabled={!date}
+        disabledHint={t('appointments.reschedule.slotHint')}
+        noSlotsMessage={t('appointments.reschedule.noSlots')}
+        loadingLabel={t('appointments.reschedule.loadingSlots')}
+        error={errors.startTime?.message}
+        registration={register('startTime')}
+      />
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="rescheduleStartTime" className="text-sm font-medium text-text">
-              {t('appointments.reschedule.slotLabel')}
-            </label>
-            <select
-              id="rescheduleStartTime"
-              disabled={!date || isLoadingSlots}
-              className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-              {...register('startTime')}
-            >
-              <option value="" disabled>
-                {isLoadingSlots
-                  ? t('appointments.reschedule.loadingSlots')
-                  : t('appointments.reschedule.slotPlaceholder')}
-              </option>
-              {slots.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
-              ))}
-            </select>
-            {errors.startTime && (
-              <p className="text-sm text-danger" role="alert">
-                {errors.startTime.message}
-              </p>
-            )}
-          </div>
-        </div>
+      {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
 
-        {topLevelErrorMessage && (
-          <p className="text-sm text-danger" role="alert">
-            {topLevelErrorMessage}
-          </p>
-        )}
-
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={isRescheduling}
-            className="self-start rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isRescheduling ? t('appointments.reschedule.submitting') : t('appointments.reschedule.submit')}
-          </button>
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="self-start rounded-md border border-border px-4 py-2 font-medium text-text transition-colors hover:bg-background"
-          >
-            {t('appointments.reschedule.dismiss')}
-          </button>
-        </div>
-      </form>
-    </div>
+      <FormActions>
+        <Button onClick={onDismiss}>{t('appointments.reschedule.dismiss')}</Button>
+        <Button
+          type="submit"
+          variant="primary"
+          isLoading={isRescheduling}
+          loadingLabel={t('appointments.reschedule.submitting')}
+        >
+          {t('appointments.reschedule.submit')}
+        </Button>
+      </FormActions>
+    </form>
   )
 }

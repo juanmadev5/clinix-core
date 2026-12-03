@@ -1,11 +1,18 @@
 import { apiRequest } from '../../../shared/api/httpClient'
-import type { AuthSession, LoginCredentials, LoginRequestDto, LoginResponseDto } from '../types/auth.types'
-import { mapLoginResponseToSession } from './authMapper'
+import type {
+  AuthSession,
+  ChangePasswordInput,
+  LoginCredentials,
+  LoginRequestDto,
+  LoginResponseDto,
+} from '../types/auth.types'
+import { mapChangePasswordInputToRequest, mapLoginResponseToSession } from './authMapper'
 import type { AuthService } from './authService'
 
 const LOGIN_PATH = '/api/v1/auth/login'
 const REFRESH_PATH = '/api/v1/auth/refresh'
 const LOGOUT_PATH = '/api/v1/auth/logout'
+const CHANGE_PASSWORD_PATH = '/api/v1/auth/change-password'
 
 /**
  * Real implementation of {@link AuthService} - calls clinix-core-server's documented
@@ -19,7 +26,9 @@ const LOGOUT_PATH = '/api/v1/auth/logout'
  * race the backend's one-shot refresh-token rotation (presenting the same refresh token twice
  * gets treated as a replay and revokes the whole session). For `login`, a `401` just means wrong
  * credentials - there's no access token to refresh, and retrying would burn the refresh
- * endpoint's shared per-IP rate limit on every bad-password attempt.
+ * endpoint's shared per-IP rate limit on every bad-password attempt. `changePassword` opts out for
+ * the same reason as `login`: its `401 INVALID_CREDENTIALS` means a wrong current password, and a
+ * retry would only spend another attempt of the per-IP limit it shares with login.
  */
 export class HttpAuthService implements AuthService {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
@@ -54,6 +63,16 @@ export class HttpAuthService implements AuthService {
       // Logging out a session that's already over (expired/already-revoked refresh token) is
       // equally benign.
       suppressErrorLog: true,
+    })
+  }
+
+  async changePassword(input: ChangePasswordInput, accessToken: string): Promise<void> {
+    await apiRequest<void>({
+      method: 'POST',
+      path: CHANGE_PASSWORD_PATH,
+      body: mapChangePasswordInputToRequest(input),
+      accessToken,
+      skipUnauthorizedRetry: true,
     })
   }
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UsersPage } from './UsersPage'
@@ -92,21 +92,24 @@ describe('UsersPage', () => {
         await user.click(screen.getByRole('row', { name: /ada lovelace/i }))
 
         // Then
+        expect(screen.getByRole('dialog', { name: /gestionar cuenta/i })).toBeInTheDocument()
         expect(screen.getByRole('button', { name: /reactivar cuenta/i })).toBeInTheDocument()
         expect(screen.queryByRole('button', { name: /desactivar cuenta/i })).not.toBeInTheDocument()
       })
     })
 
-    describe('when a different row is clicked afterwards', () => {
-      it('then it swaps the panel to the newly selected account', async () => {
+    describe('when the panel is closed and a different account is managed afterwards', () => {
+      it('then it opens the panel for the newly selected account', async () => {
         // Given
         render(<UsersPage />)
         const user = userEvent.setup()
         await user.click(screen.getByRole('row', { name: /ada lovelace/i }))
         expect(screen.getByRole('button', { name: /reactivar cuenta/i })).toBeInTheDocument()
+        await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /cerrar/i }))
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
         // When
-        await user.click(screen.getByRole('row', { name: /grace hopper/i }))
+        await user.click(screen.getByRole('button', { name: /gestionar la cuenta de grace hopper/i }))
 
         // Then
         expect(screen.getByRole('button', { name: /desactivar cuenta/i })).toBeInTheDocument()

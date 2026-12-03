@@ -67,7 +67,7 @@ describe('LoginForm', () => {
 
         // When
         await user.type(screen.getByLabelText(/correo electrónico/i), 'not-an-email')
-        await user.type(screen.getByLabelText(/contraseña/i), 'Medic123!')
+        await user.type(screen.getByLabelText(/^contraseña$/i), 'Medic123!')
         await user.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
         // Then
@@ -86,7 +86,7 @@ describe('LoginForm', () => {
 
         // When
         await user.type(screen.getByLabelText(/correo electrónico/i), 'medic@clinixcore.test')
-        await user.type(screen.getByLabelText(/contraseña/i), 'Medic123!')
+        await user.type(screen.getByLabelText(/^contraseña$/i), 'Medic123!')
         await user.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
         // Then
@@ -109,7 +109,7 @@ describe('LoginForm', () => {
 
         // When
         await user.type(screen.getByLabelText(/correo electrónico/i), 'medic@clinixcore.test')
-        await user.type(screen.getByLabelText(/contraseña/i), 'Medic123!')
+        await user.type(screen.getByLabelText(/^contraseña$/i), 'Medic123!')
         await user.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
         // Then
@@ -130,7 +130,7 @@ describe('LoginForm', () => {
 
         // When
         await user.type(screen.getByLabelText(/correo electrónico/i), 'medic@clinixcore.test')
-        await user.type(screen.getByLabelText(/contraseña/i), 'Medic123!')
+        await user.type(screen.getByLabelText(/^contraseña$/i), 'Medic123!')
         await user.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
         // Then

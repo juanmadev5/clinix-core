@@ -6,21 +6,21 @@ import { BookAppointmentForm } from './BookAppointmentForm'
 const {
   createAppointmentMock,
   useCreateAppointmentMock,
-  usePatientOptionsMock,
+  usePatientSearchMock,
   useSpecialtyOptionsMock,
   useMedicsBySpecialtyMock,
   useAvailableSlotsMock,
 } = vi.hoisted(() => ({
   createAppointmentMock: vi.fn(),
   useCreateAppointmentMock: vi.fn(),
-  usePatientOptionsMock: vi.fn(),
+  usePatientSearchMock: vi.fn(),
   useSpecialtyOptionsMock: vi.fn(),
   useMedicsBySpecialtyMock: vi.fn(),
   useAvailableSlotsMock: vi.fn(),
 }))
 
 vi.mock('../hooks/useCreateAppointment', () => ({ useCreateAppointment: useCreateAppointmentMock }))
-vi.mock('../hooks/usePatientOptions', () => ({ usePatientOptions: usePatientOptionsMock }))
+vi.mock('../hooks/usePatientSearch', () => ({ usePatientSearch: usePatientSearchMock }))
 vi.mock('../hooks/useSpecialtyOptions', () => ({ useSpecialtyOptions: useSpecialtyOptionsMock }))
 vi.mock('../hooks/useMedicsBySpecialty', () => ({ useMedicsBySpecialty: useMedicsBySpecialtyMock }))
 vi.mock('../hooks/useAvailableSlots', () => ({ useAvailableSlots: useAvailableSlotsMock }))
@@ -33,7 +33,7 @@ const FUTURE_DATE = `${new Date().getFullYear() + 1}-03-10`
 
 function mockDefaultHooks() {
   useCreateAppointmentMock.mockReturnValue({ createAppointment: createAppointmentMock, isCreating: false, createError: null })
-  usePatientOptionsMock.mockReturnValue({ patients: [PATIENT], isLoading: false, loadError: null })
+  usePatientSearchMock.mockReturnValue({ patients: [PATIENT], isLoading: false, loadError: null })
   useSpecialtyOptionsMock.mockReturnValue({ specialties: [SPECIALTY, OTHER_SPECIALTY], isLoading: false, loadError: null })
   useMedicsBySpecialtyMock.mockImplementation((specialtyId: string | null) => {
     if (specialtyId === SPECIALTY.id) {
@@ -53,7 +53,7 @@ describe('BookAppointmentForm', () => {
   beforeEach(() => {
     createAppointmentMock.mockReset()
     useCreateAppointmentMock.mockReset()
-    usePatientOptionsMock.mockReset()
+    usePatientSearchMock.mockReset()
     useSpecialtyOptionsMock.mockReset()
     useMedicsBySpecialtyMock.mockReset()
     useAvailableSlotsMock.mockReset()
@@ -67,7 +67,8 @@ describe('BookAppointmentForm', () => {
 
       // Then
       expect(screen.getByLabelText(/médico/i)).toBeDisabled()
-      expect(screen.getByLabelText(/horario disponible/i)).toBeDisabled()
+      expect(screen.getByRole('group', { name: /horario disponible/i })).toBeDisabled()
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     })
   })
 
@@ -78,8 +79,12 @@ describe('BookAppointmentForm', () => {
         const bookedAppointment = {
           id: 'appointment-1',
           patientId: PATIENT.id,
+          patientFullName: PATIENT.fullName,
           medicId: MEDIC.id,
+          medicFirstName: MEDIC.firstName,
+          medicLastName: MEDIC.lastName,
           specialtyId: SPECIALTY.id,
+          specialtyName: SPECIALTY.name,
           date: FUTURE_DATE,
           startTime: '09:00:00',
           endTime: '09:30:00',
@@ -91,13 +96,14 @@ describe('BookAppointmentForm', () => {
         const user = userEvent.setup()
 
         // When
-        await user.selectOptions(screen.getByLabelText(/^paciente$/i), PATIENT.id)
+        await user.type(screen.getByRole('combobox', { name: /paciente/i }), 'Ada')
+        await user.click(screen.getByRole('option', { name: /ada lovelace/i }))
         await user.selectOptions(screen.getByLabelText(/especialidad/i), SPECIALTY.id)
         expect(screen.getByLabelText(/médico/i)).toBeEnabled()
         await user.selectOptions(screen.getByLabelText(/médico/i), MEDIC.id)
         await user.type(screen.getByLabelText(/^fecha$/i), FUTURE_DATE)
-        expect(screen.getByLabelText(/horario disponible/i)).toBeEnabled()
-        await user.selectOptions(screen.getByLabelText(/horario disponible/i), '09:00:00')
+        expect(screen.getByRole('group', { name: /horario disponible/i })).toBeEnabled()
+        await user.click(screen.getByRole('radio', { name: '09:00' }))
         await user.click(screen.getByRole('button', { name: /agendar turno/i }))
 
         // Then

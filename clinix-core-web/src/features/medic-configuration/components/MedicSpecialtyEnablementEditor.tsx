@@ -1,9 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo } from 'react'
+import { ClipboardList } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AppError } from '../../../shared/errors/AppError'
 import { VALIDATION_FAILED_CODE } from '../../../shared/errors/errorCodes'
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  FormActions,
+  InlineAlert,
+  PanelBody,
+  TableSkeleton,
+  TextInput,
+  useShowToast,
+} from '../../../shared/ui'
 import { useAvailableSpecialties } from '../hooks/useAvailableSpecialties'
 import { useMedicSpecialtyEnablements } from '../hooks/useMedicSpecialtyEnablements'
 import {
@@ -15,6 +27,9 @@ import type { MedicSpecialtyEnablementRecord, SpecialtyEnablement } from '../typ
 import type { Specialty } from '../../specialties/types/specialties.types'
 import { medicSpecialtyEnablementFormSchema } from './medicSpecialtyEnablementFormSchema'
 import type { MedicSpecialtyEnablementFormValues } from './medicSpecialtyEnablementFormSchema'
+
+const SPECIALTY_ENABLEMENT_COLUMN_COUNT = 2
+const SPECIALTY_ENABLEMENT_PLACEHOLDER_ROW_COUNT = 3
 
 type TranslateFunction = ReturnType<typeof useTranslation>['t']
 
@@ -69,10 +84,12 @@ function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): 
  * Editable specialty enablement for one médico - full-replace, per the backend's own contract:
  * saving always sends the médico's complete new set of enabled specialties (with each one's own
  * consultation duration), never a single added/removed entry. One row per institution specialty
- * (from `useAvailableSpecialties`), checked when the médico currently has it enabled.
+ * (from `useAvailableSpecialties`), checked when the médico currently has it enabled, with that
+ * specialty's consultation length beside it.
  */
 export function MedicSpecialtyEnablementEditor({ medicId }: MedicSpecialtyEnablementEditorProps) {
   const { t } = useTranslation()
+  const showToast = useShowToast()
   const { specialties: catalog, isLoading: isCatalogLoading, loadError: catalogError } = useAvailableSpecialties()
   const { enablements, isLoading: isEnablementsLoading, loadError: enablementsError, saveEnablements, isSaving, saveError } =
     useMedicSpecialtyEnablements(medicId)
@@ -91,71 +108,82 @@ export function MedicSpecialtyEnablementEditor({ medicId }: MedicSpecialtyEnable
   }, [catalog, enablements, reset])
 
   const onSubmit = async (values: MedicSpecialtyEnablementFormValues) => {
-    await saveEnablements(toSpecialtyEnablements(values.rows))
+    const savedEnablements = await saveEnablements(toSpecialtyEnablements(values.rows))
+    if (savedEnablements) {
+      showToast(t('medicConfiguration.specialties.saved'))
+    }
   }
 
   const topLevelErrorMessage = getTopLevelErrorMessage(saveError, t)
   const isLoading = isCatalogLoading || isEnablementsLoading
 
   if (isLoading) {
-    return <p className="text-sm text-text-muted">{t('medicConfiguration.specialties.loading')}</p>
+    return <TableSkeleton label={t('medicConfiguration.specialties.loading')} columnCount={SPECIALTY_ENABLEMENT_COLUMN_COUNT} rowCount={SPECIALTY_ENABLEMENT_PLACEHOLDER_ROW_COUNT} />
   }
 
   if (catalogError || enablementsError) {
     return (
-      <p className="text-sm text-danger" role="alert">
-        {t('medicConfiguration.specialties.errors.loadFailed')}
-      </p>
+      <PanelBody>
+        <InlineAlert>{t('medicConfiguration.specialties.errors.loadFailed')}</InlineAlert>
+      </PanelBody>
     )
   }
 
   if (catalog.length === 0) {
-    return <p className="text-sm text-text-muted">{t('medicConfiguration.specialties.noSpecialtiesDefined')}</p>
+    return <EmptyState icon={ClipboardList} title={t('medicConfiguration.specialties.noSpecialtiesDefined')} />
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-3">
-        {fields.map((field, index) => (
-          <div key={field.id} className="flex flex-wrap items-end gap-3 rounded-md border border-border p-3">
-            <label className="flex items-center gap-2 text-sm font-medium text-text">
-              <input type="checkbox" {...register(`rows.${index}.enabled`)} />
-              {field.specialtyName}
-            </label>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`rows.${index}.durationMinutes`} className="text-sm font-medium text-text">
-                {t('medicConfiguration.specialties.durationLabel')}
-              </label>
-              <input
-                id={`rows.${index}.durationMinutes`}
-                type="number"
-                className="w-24 rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-                {...register(`rows.${index}.durationMinutes`)}
-              />
-              {errors.rows?.[index]?.durationMinutes && (
-                <p className="text-sm text-danger" role="alert">
-                  {errors.rows[index]?.durationMinutes?.message}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <div
+        aria-hidden="true"
+        className="hidden justify-between border-b border-border bg-surface-muted px-5 py-2.5 text-xs font-semibold tracking-wide text-text-muted uppercase sm:flex"
+      >
+        <span>{t('medicConfiguration.specialties.specialtyColumnLabel')}</span>
+        <span>{t('medicConfiguration.specialties.durationLabel')}</span>
+      </div>
+      <ul className="divide-y divide-border">
+        {fields.map((field, index) => {
+          const durationErrorMessage = errors.rows?.[index]?.durationMinutes?.message
+          return (
+            <li key={field.id} className="flex flex-col gap-2 px-4 py-3 sm:px-5">
+              <div className="flex items-center justify-between gap-4">
+                <Checkbox label={field.specialtyName} {...register(`rows.${index}.enabled`)} />
+                <div className="flex shrink-0 items-center gap-2">
+                  <TextInput
+                    type="number"
+                    inputMode="numeric"
+                    aria-label={t('medicConfiguration.specialties.durationLabelFor', { specialty: field.specialtyName })}
+                    aria-invalid={durationErrorMessage ? true : undefined}
+                    className="w-20 text-right tabular-nums"
+                    {...register(`rows.${index}.durationMinutes`)}
+                  />
+                  <span className="text-sm text-text-muted">{t('medicConfiguration.specialties.minutesUnit')}</span>
+                </div>
+              </div>
+              {durationErrorMessage && (
+                <p role="alert" className="text-sm text-danger sm:text-right">
+                  {durationErrorMessage}
                 </p>
               )}
-            </div>
-          </div>
-        ))}
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="flex flex-col gap-3 border-t border-border bg-surface-muted px-4 py-3 sm:px-5">
+        {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
+        <FormActions>
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isSaving}
+            loadingLabel={t('medicConfiguration.specialties.saving')}
+          >
+            {t('medicConfiguration.specialties.save')}
+          </Button>
+        </FormActions>
       </div>
-
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={isSaving}
-        className="self-start rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSaving ? t('medicConfiguration.specialties.saving') : t('medicConfiguration.specialties.save')}
-      </button>
     </form>
   )
 }

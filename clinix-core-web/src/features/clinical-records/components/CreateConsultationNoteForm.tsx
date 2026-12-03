@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { Button, Field, FormActions, InlineAlert, Textarea } from '../../../shared/ui'
 import { useCreateConsultationNote } from '../hooks/useCreateConsultationNote'
 import type { ConsultationNote } from '../types/clinicalRecords.types'
 import { getClinicalRecordWriteErrorMessage } from './clinicalRecordErrorMessages'
@@ -11,6 +12,8 @@ import type { CreateConsultationNoteFormValues } from './createConsultationNoteF
 interface CreateConsultationNoteFormProps {
   patientId: string
   onCreated: (note: ConsultationNote) => void
+  /** When given, offers a "Cancel" button next to submit (e.g. to close the dialog it's in). */
+  onCancel?: () => void
 }
 
 /**
@@ -18,7 +21,7 @@ interface CreateConsultationNoteFormProps {
  * edit/delete for this resource. `appointmentId` is intentionally never collected here; this
  * slice doesn't wire a note to a specific turno.
  */
-export function CreateConsultationNoteForm({ patientId, onCreated }: CreateConsultationNoteFormProps) {
+export function CreateConsultationNoteForm({ patientId, onCreated, onCancel }: CreateConsultationNoteFormProps) {
   const { t } = useTranslation()
   const { createNote, isCreating, createError } = useCreateConsultationNote(patientId)
   const schema = useMemo(() => createConsultationNoteFormSchema(t), [t])
@@ -43,37 +46,24 @@ export function CreateConsultationNoteForm({ patientId, onCreated }: CreateConsu
   const topLevelErrorMessage = getClinicalRecordWriteErrorMessage(createError, t)
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="consultationNoteContent" className="text-sm font-medium text-text">
-          {t('clinicalRecords.consultationNotes.create.contentLabel')}
-        </label>
-        <textarea
-          id="consultationNoteContent"
-          rows={4}
-          className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          {...register('content')}
-        />
-        {errors.content && (
-          <p className="text-sm text-danger" role="alert">
-            {errors.content.message}
-          </p>
-        )}
-      </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+      <Field label={t('clinicalRecords.consultationNotes.create.contentLabel')} error={errors.content?.message}>
+        <Textarea rows={8} {...register('content')} />
+      </Field>
 
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
+      {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
 
-      <button
-        type="submit"
-        disabled={isCreating}
-        className="self-start rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isCreating ? t('clinicalRecords.consultationNotes.create.submitting') : t('clinicalRecords.consultationNotes.create.submit')}
-      </button>
+      <FormActions>
+        {onCancel && <Button onClick={onCancel}>{t('common.cancel')}</Button>}
+        <Button
+          type="submit"
+          variant="primary"
+          isLoading={isCreating}
+          loadingLabel={t('clinicalRecords.consultationNotes.create.submitting')}
+        >
+          {t('clinicalRecords.consultationNotes.create.submit')}
+        </Button>
+      </FormActions>
     </form>
   )
 }

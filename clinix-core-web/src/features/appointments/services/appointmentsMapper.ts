@@ -27,6 +27,13 @@ const STATUS_DTO_TO_VIEW_MODEL: Record<NonNullable<AppointmentStatusDto>, Appoin
   completed: 'completed',
 }
 
+const STATUS_VIEW_MODEL_TO_DTO: Record<AppointmentStatus, NonNullable<AppointmentStatusDto>> = {
+  scheduled: 'scheduled',
+  cancelled: 'cancelled',
+  inProgress: 'in_progress',
+  completed: 'completed',
+}
+
 export function mapCreateAppointmentInputToRequest(input: CreateAppointmentInput): CreateAppointmentRequestDto {
   return {
     patient_id: input.patientId,
@@ -50,8 +57,12 @@ export function mapAppointmentResponseToAppointment(response: AppointmentRespons
   return {
     id: response.appointment_id,
     patientId: response.patient_id,
+    patientFullName: response.patient_full_name,
     medicId: response.medic_id,
+    medicFirstName: response.medic_first_name,
+    medicLastName: response.medic_last_name,
     specialtyId: response.specialty_id,
+    specialtyName: response.specialty_name,
     date: response.date,
     startTime: response.start_time,
     endTime: response.end_time,
@@ -60,7 +71,7 @@ export function mapAppointmentResponseToAppointment(response: AppointmentRespons
 }
 
 export function mapAppointmentListResponseToPage(response: PagedAppointmentResponseDto) {
-  return mapPagedResponse(response, mapAppointmentResponseToAppointment)
+  return { ...mapPagedResponse(response, mapAppointmentResponseToAppointment), canManageAppointments: response.can_manage_appointments === true }
 }
 
 export function mapMedicSummaryResponseToMedicSummary(response: MedicSummaryResponseDto): MedicSummary {
@@ -93,6 +104,9 @@ export function buildAppointmentListQueryParams(
   const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) })
   if (filter.medicId) {
     params.set('medic_id', filter.medicId)
+  }
+  if (filter.status) {
+    params.set('status', STATUS_VIEW_MODEL_TO_DTO[filter.status])
   }
   if (filter.from) {
     params.set('from', filter.from)

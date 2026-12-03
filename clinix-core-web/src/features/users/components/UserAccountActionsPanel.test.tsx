@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserAccountActionsPanel } from './UserAccountActionsPanel'
@@ -154,11 +154,71 @@ describe('UserAccountActionsPanel', () => {
         // When
         await user.type(screen.getByLabelText(/tu contraseña actual/i), 'my-own-password')
         await user.click(screen.getByRole('button', { name: /desactivar cuenta/i }))
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /desactivar cuenta/i }))
 
         // Then
         await vi.waitFor(() =>
           expect(deactivateMock).toHaveBeenCalledWith(ACTIVE_ADMIN_ACCOUNT, 'my-own-password'),
         )
+      })
+    })
+
+    describe('when deactivate is clicked but the confirmation is dismissed', () => {
+      it('then it never deactivates the account', async () => {
+        // Given
+        canManageMock.mockReturnValue(true)
+        needsStepUpMock.mockReturnValue(true)
+        mockUseUserAccountActions()
+        render(
+          <UserAccountActionsPanel
+            account={ACTIVE_ADMIN_ACCOUNT}
+            lastPasswordReset={null}
+            onStatusChanged={vi.fn()}
+            onPasswordReset={vi.fn()}
+          />,
+        )
+        const user = userEvent.setup()
+        await user.type(screen.getByLabelText(/tu contraseña actual/i), 'my-own-password')
+        await user.click(screen.getByRole('button', { name: /desactivar cuenta/i }))
+
+        // When
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /cancelar/i }))
+
+        // Then
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+        expect(deactivateMock).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('when reset password is confirmed', () => {
+      it('then it forwards the entered password and reports the reset', async () => {
+        // Given
+        canManageMock.mockReturnValue(true)
+        needsStepUpMock.mockReturnValue(true)
+        const resetResult = { ...ACTIVE_ADMIN_ACCOUNT, passwordResetAt: '2026-12-02T10:00:00Z' }
+        resetPasswordMock.mockResolvedValue(resetResult)
+        mockUseUserAccountActions()
+        const onPasswordReset = vi.fn()
+        render(
+          <UserAccountActionsPanel
+            account={ACTIVE_ADMIN_ACCOUNT}
+            lastPasswordReset={null}
+            onStatusChanged={vi.fn()}
+            onPasswordReset={onPasswordReset}
+          />,
+        )
+        const user = userEvent.setup()
+
+        // When
+        await user.type(screen.getByLabelText(/tu contraseña actual/i), 'my-own-password')
+        await user.click(screen.getByRole('button', { name: /resetear contraseña/i }))
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /resetear contraseña/i }))
+
+        // Then
+        await vi.waitFor(() =>
+          expect(resetPasswordMock).toHaveBeenCalledWith(ACTIVE_ADMIN_ACCOUNT, 'my-own-password'),
+        )
+        await vi.waitFor(() => expect(onPasswordReset).toHaveBeenCalledWith(resetResult))
       })
     })
   })

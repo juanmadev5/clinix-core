@@ -16,8 +16,12 @@ vi.mock('../hooks/useAvailableSlots', () => ({ useAvailableSlots: useAvailableSl
 const APPOINTMENT: Appointment = {
   id: 'appointment-1',
   patientId: 'patient-1',
+  patientFullName: 'Ada Lovelace',
   medicId: 'medic-1',
+  medicFirstName: 'Grace',
+  medicLastName: 'Hopper',
   specialtyId: 'specialty-1',
+  specialtyName: 'Cardiología',
   date: '2026-03-10',
   startTime: '09:00:00',
   endTime: '09:30:00',
@@ -57,7 +61,8 @@ describe('RescheduleAppointmentForm', () => {
       render(<RescheduleAppointmentForm appointment={APPOINTMENT} onRescheduled={vi.fn()} onDismiss={vi.fn()} />)
 
       // Then
-      expect(screen.getByLabelText(/horario disponible/i)).toBeDisabled()
+      expect(screen.getByRole('group', { name: /horario disponible/i })).toBeDisabled()
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     })
   })
 
@@ -68,15 +73,18 @@ describe('RescheduleAppointmentForm', () => {
         render(<RescheduleAppointmentForm appointment={APPOINTMENT} onRescheduled={vi.fn()} onDismiss={vi.fn()} />)
         const user = userEvent.setup()
         await user.type(screen.getByLabelText(/^fecha$/i), FUTURE_DATE)
-        await user.selectOptions(screen.getByLabelText(/horario disponible/i), '09:00:00')
-        expect(screen.getByLabelText(/horario disponible/i)).toHaveValue('09:00:00')
+        await user.click(screen.getByRole('radio', { name: '09:00' }))
+        expect(screen.getByRole('radio', { name: '09:00' })).toBeChecked()
 
         // When
         await user.clear(screen.getByLabelText(/^fecha$/i))
         await user.type(screen.getByLabelText(/^fecha$/i), OTHER_FUTURE_DATE)
 
         // Then
-        expect(screen.getByLabelText(/horario disponible/i)).toHaveValue('')
+        expect(screen.getByRole('radio', { name: '10:00' })).not.toBeChecked()
+        await user.click(screen.getByRole('button', { name: /confirmar nuevo horario/i }))
+        expect(await screen.findByText(/seleccioná un horario disponible/i)).toBeInTheDocument()
+        expect(rescheduleAppointmentMock).not.toHaveBeenCalled()
       })
     })
   })
@@ -93,8 +101,8 @@ describe('RescheduleAppointmentForm', () => {
 
         // When
         await user.type(screen.getByLabelText(/^fecha$/i), FUTURE_DATE)
-        expect(screen.getByLabelText(/horario disponible/i)).toBeEnabled()
-        await user.selectOptions(screen.getByLabelText(/horario disponible/i), '09:00:00')
+        expect(screen.getByRole('group', { name: /horario disponible/i })).toBeEnabled()
+        await user.click(screen.getByRole('radio', { name: '09:00' }))
         await user.click(screen.getByRole('button', { name: /confirmar nuevo horario/i }))
 
         // Then

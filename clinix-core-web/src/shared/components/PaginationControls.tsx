@@ -1,4 +1,6 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '../ui'
 
 interface PaginationControlsProps {
   page: number
@@ -10,7 +12,8 @@ const FIRST_PAGE = 1
 
 /** Previous/next pagination controls for a paginated list - hidden entirely when there's only one
  * page, since there's nothing to paginate through. Shared across every feature's list screen
- * (users, specialties, ...) so the pagination markup/behavior lives in exactly one place. */
+ * (users, specialties, ...) so the pagination markup/behavior lives in exactly one place. Sits at
+ * the foot of a list's panel, separated from the rows by a top border. */
 export function PaginationControls({ page, totalPages, onPageChange }: PaginationControlsProps) {
   const { t } = useTranslation()
 
@@ -18,28 +21,23 @@ export function PaginationControls({ page, totalPages, onPageChange }: Paginatio
     return null
   }
 
-  const buttonClassName =
-    'rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-60'
-
   return (
-    <div className="flex items-center justify-between gap-3">
-      <button
-        type="button"
-        onClick={() => onPageChange(page - 1)}
-        disabled={page <= FIRST_PAGE}
-        className={buttonClassName}
-      >
+    <nav
+      aria-label={t('pagination.label')}
+      className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5"
+    >
+      <Button size="sm" icon={ChevronLeft} onClick={() => onPageChange(page - 1)} disabled={page <= FIRST_PAGE}>
         {t('pagination.previous')}
-      </button>
+      </Button>
       <span className="text-sm text-text-muted">{t('pagination.pageIndicator', { page, totalPages })}</span>
-      <button
-        type="button"
+      <Button
+        size="sm"
+        trailingIcon={ChevronRight}
         onClick={() => onPageChange(page + 1)}
         disabled={page >= totalPages}
-        className={buttonClassName}
       >
         {t('pagination.next')}
-      </button>
-    </div>
+      </Button>
+    </nav>
   )
 }

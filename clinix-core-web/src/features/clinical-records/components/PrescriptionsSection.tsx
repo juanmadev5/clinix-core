@@ -1,3 +1,4 @@
+import { Pill } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PaginationControls } from '../../../shared/components/PaginationControls'
 import { usePrescriptionList } from '../hooks/usePrescriptionList'
@@ -9,8 +10,8 @@ interface PrescriptionsSectionProps {
   patientId: string
 }
 
-/** The "recetas" tab: recording a new prescription and browsing this patient's existing ones,
- * most recently created first. */
+/** The "recetas" tab: this patient's prescriptions, most recently created first, and recording a
+ * new one. */
 export function PrescriptionsSection({ patientId }: PrescriptionsSectionProps) {
   const { t } = useTranslation()
   const { prescriptions, page, totalPages, isLoading, listError, setPage, refetchFromFirstPage } =
@@ -18,9 +19,15 @@ export function PrescriptionsSection({ patientId }: PrescriptionsSectionProps) {
 
   return (
     <PatientRecordSection
-      createTitle={t('clinicalRecords.prescriptions.create.title')}
-      createForm={<CreatePrescriptionForm patientId={patientId} onCreated={refetchFromFirstPage} />}
       listTitle={t('clinicalRecords.prescriptions.list.title')}
+      createActionLabel={t('clinicalRecords.prescriptions.create.openAction')}
+      createActionIcon={Pill}
+      createDialogTitle={t('clinicalRecords.prescriptions.create.title')}
+      createSuccessMessage={t('clinicalRecords.prescriptions.create.success')}
+      renderCreateForm={({ onCreated, onCancel }) => (
+        <CreatePrescriptionForm patientId={patientId} onCreated={onCreated} onCancel={onCancel} />
+      )}
+      onCreated={refetchFromFirstPage}
       listError={listError}
       genericListErrorMessage={t('clinicalRecords.prescriptions.list.errors.generic')}
       list={

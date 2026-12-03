@@ -1,4 +1,4 @@
-import type { CreatePatientInput, Patient, PatientListPage } from '../types/patients.types'
+import type { CreatePatientInput, Patient, PatientListFilter, PatientListPage } from '../types/patients.types'
 
 /**
  * One method per `clinix-core-server` `PatientsController` endpoint this feature needs.
@@ -10,9 +10,11 @@ import type { CreatePatientInput, Patient, PatientListPage } from '../types/pati
  * `SpecialtiesService`/`UsersService`.
  */
 export interface PatientsService {
-  /** Lists registered patients, paginated, most recently registered first. Same flat role gate
-   * as creation - see `patientAccessRules.ts`. */
-  listPatients(page: number, pageSize: number, accessToken: string): Promise<PatientListPage>
+  /** Lists registered patients, paginated, most recently registered first, optionally narrowed by
+   * `filter.search`. Same flat role gate as creation - see `patientAccessRules.ts`. */
+  listPatients(filter: PatientListFilter, page: number, pageSize: number, accessToken: string): Promise<PatientListPage>
+  /** One patient's identification by id - same role gate as the listing. */
+  getPatient(patientId: string, accessToken: string): Promise<Patient>
   /** Registers a new patient's basic identification. */
   createPatient(input: CreatePatientInput, accessToken: string): Promise<Patient>
 }

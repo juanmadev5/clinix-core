@@ -1,17 +1,21 @@
 import { apiRequest } from '../../../shared/api/httpClient'
 import type {
+  MedicConsultingRoomNumberResponseDto,
   MedicScheduleBlockResponseDto,
   MedicSpecialtyResponseDto,
   PagedMedicScheduleResponseDto,
   PagedMedicSpecialtyResponseDto,
 } from '../types/medicConfiguration.types'
 import type {
+  ConsultingRoomNumber,
   MedicScheduleBlockRecord,
   MedicSpecialtyEnablementRecord,
   ScheduleBlock,
   SpecialtyEnablement,
 } from '../types/medicConfiguration.types'
 import {
+  mapConsultingRoomNumberResponse,
+  mapConsultingRoomNumberToRequest,
   mapScheduleBlockResponseToRecord,
   mapScheduleBlockListResponseToPage,
   mapScheduleBlocksToReplaceRequest,
@@ -37,9 +41,14 @@ function buildSpecialtiesPath(medicId: string): string {
   return `/api/v1/medics/${medicId}/specialties`
 }
 
+function buildConsultingRoomNumberPath(medicId: string): string {
+  return `/api/v1/medics/${medicId}/consulting-room-number`
+}
+
 /**
  * Real implementation of {@link MedicConfigurationService} - calls clinix-core-server's
- * documented `MedicSchedulesController`/`MedicSpecialtiesController` endpoints through the
+ * documented `MedicSchedulesController`/`MedicSpecialtiesController`/consulting-room-number
+ * endpoints through the
  * shared API client, which already normalizes any non-2xx response into an `AppError`.
  */
 export class HttpMedicConfigurationService implements MedicConfigurationService {
@@ -89,5 +98,28 @@ export class HttpMedicConfigurationService implements MedicConfigurationService 
       accessToken,
     })
     return response.map(mapSpecialtyEnablementResponseToRecord)
+  }
+
+  async getConsultingRoomNumber(medicId: string, accessToken: string): Promise<ConsultingRoomNumber> {
+    const response = await apiRequest<MedicConsultingRoomNumberResponseDto>({
+      method: 'GET',
+      path: buildConsultingRoomNumberPath(medicId),
+      accessToken,
+    })
+    return mapConsultingRoomNumberResponse(response)
+  }
+
+  async assignConsultingRoomNumber(
+    medicId: string,
+    consultingRoomNumber: ConsultingRoomNumber,
+    accessToken: string,
+  ): Promise<ConsultingRoomNumber> {
+    const response = await apiRequest<MedicConsultingRoomNumberResponseDto>({
+      method: 'PUT',
+      path: buildConsultingRoomNumberPath(medicId),
+      body: mapConsultingRoomNumberToRequest(consultingRoomNumber),
+      accessToken,
+    })
+    return mapConsultingRoomNumberResponse(response)
   }
 }

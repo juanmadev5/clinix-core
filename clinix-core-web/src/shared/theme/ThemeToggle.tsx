@@ -1,17 +1,25 @@
+import { Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { getIconButtonClassName } from '../ui/buttonStyles'
 import { useTheme } from './useTheme'
 
 /**
- * Manual light/dark toggle - a real `switch`-role control with a visible, localized label
- * (never an icon-only control), so its accessible name never depends on an icon alone. Persists
- * the user's explicit choice via useTheme/themeStore; before that choice exists, the resolved
- * theme keeps following the OS preference.
+ * Manual light/dark toggle - a real `switch`-role control whose accessible name is a localized
+ * label (also its tooltip), never the icon alone. Persists the user's explicit choice via
+ * useTheme/themeStore; before that choice exists, the resolved theme keeps following the OS
+ * preference.
  */
 export function ThemeToggle() {
   const { t } = useTranslation()
   const { theme, toggleTheme } = useTheme()
   const isDarkMode = theme === 'dark'
-  const label = isDarkMode ? t('theme.switchToLight') : t('theme.switchToDark')
+
+  let label = t('theme.switchToDark')
+  let Icon = Moon
+  if (isDarkMode) {
+    label = t('theme.switchToLight')
+    Icon = Sun
+  }
 
   return (
     <button
@@ -19,10 +27,11 @@ export function ThemeToggle() {
       role="switch"
       aria-checked={isDarkMode}
       aria-label={label}
+      title={label}
       onClick={toggleTheme}
-      className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-background focus:outline-2 focus:outline-primary"
+      className={getIconButtonClassName({ variant: 'ghost', size: 'md' })}
     >
-      {label}
+      <Icon aria-hidden="true" className="size-4" />
     </button>
   )
 }

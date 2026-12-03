@@ -42,7 +42,7 @@ export function mapAppRoleToWireRole(role: Role): WireRole {
   return APP_ROLE_TO_WIRE_ROLE[role]
 }
 
-function mapWireRoleToAppRole(role: WireRole | null): Role {
+export function mapWireRoleToAppRole(role: WireRole | null): Role {
   if (role === null || !(role in WIRE_ROLE_TO_APP_ROLE)) {
     throw new Error(`Received an unrecognized role from the server: ${String(role)}.`)
   }

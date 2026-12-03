@@ -1,24 +1,14 @@
-/**
- * Wire-format DTOs for `POST /api/v1/auth/login` - the exact request/response shape
- * clinix-core-server's AuthController returns, snake_case field names included.
- *
- * Hand-written rather than imported from `shared/api/generated-types.ts`: clinix-core-server's
- * MVC controllers serialize with `JsonNamingPolicy.SnakeCaseLower` (configured via
- * `AddJsonOptions` in Program.cs), but `Microsoft.AspNetCore.OpenApi`'s schema generator reads a
- * separate `JsonSerializerOptions` instance that was never given that same policy, so the
- * generated `LoginResponse` schema comes out as `{ accessToken: string }` - camelCase,
- * contradicting the real runtime wire format, which is `{"access_token": "..."}`. Confirmed
- * directly against the backend's own startup configuration. This is a backend-side OpenAPI
- * generation gap, not a frontend choice.
- */
-export interface LoginRequestDto {
-  email: string
-  password: string
-}
+import type { components } from '../../../shared/api/generated-types'
 
-export interface LoginResponseDto {
-  access_token: string
-}
+/**
+ * Wire-format DTOs for `AuthController` - sourced from the generated OpenAPI schema
+ * (`shared/api/generated-types.ts`), never hand-written, now that clinix-core-server's schema
+ * generator shares the same snake_case policy the controllers actually serialize with.
+ * `LoginResponseDto` is shared by `POST /auth/login` and `POST /auth/refresh`.
+ */
+export type LoginRequestDto = components['schemas']['LoginRequest']
+export type LoginResponseDto = components['schemas']['LoginResponse']
+export type ChangePasswordRequestDto = components['schemas']['ChangePasswordRequest']
 
 /** The institution role names, exactly as clinix-core-server's `Role` enum serializes them in
  * the JWT's role claim (PascalCase - never the snake_case JSON bodies use). */
@@ -48,4 +38,15 @@ export interface LoginCredentials {
 export interface AuthSession {
   user: AuthenticatedUser
   accessToken: string
+  /** The account still has to replace a reset/temporary password before it may do anything else -
+   * every other authenticated call answers `403 PASSWORD_CHANGE_REQUIRED` until it does. Read
+   * fresh from the login/refresh response body, never from a JWT claim. */
+  mustChangePassword: boolean
+}
+
+/** The data the change-password form collects - mapped to `ChangePasswordRequestDto` at the
+ * service boundary. The form's own "confirm new password" field never leaves the form. */
+export interface ChangePasswordInput {
+  currentPassword: string
+  newPassword: string
 }

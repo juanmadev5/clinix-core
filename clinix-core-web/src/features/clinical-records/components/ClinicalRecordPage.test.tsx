@@ -1,8 +1,18 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { calculateAgeInYears } from '../../../shared/utils/dates'
 import { ClinicalRecordPage } from './ClinicalRecordPage'
+
+const { getPatientMock } = vi.hoisted(() => ({ getPatientMock: vi.fn() }))
+
+vi.mock('../../patients/services', () => ({
+  patientsService: { getPatient: getPatientMock },
+}))
+vi.mock('../../auth/hooks/useAuth', () => ({
+  useAuth: () => ({ accessToken: 'fake-token' }),
+}))
 
 vi.mock('./ConsultationNotesSection', () => ({
   ConsultationNotesSection: ({ patientId }: { patientId: string }) => <div>consultation-notes:{patientId}</div>,
@@ -18,6 +28,8 @@ vi.mock('./AttachmentsSection', () => ({
 }))
 
 const PATIENT_ID = '11111111-1111-1111-1111-111111111111'
+const PATIENT = { id: PATIENT_ID, fullName: 'Ada Lovelace', documentId: 'DNI-123', dateOfBirth: '1990-01-15', phone: null }
+const PATIENT_AGE = calculateAgeInYears(PATIENT.dateOfBirth)
 
 /** A crafted link whose `:patientId`, once the router decodes `%2F`/`%3F`, would otherwise turn
  * a note save into an authenticated `POST /api/v1/appointments/<id>/complete`. */
@@ -36,31 +48,49 @@ function renderAtPatientRoute(locationState?: unknown, patientSegment: string = 
 }
 
 describe('ClinicalRecordPage', () => {
-  describe('given router state carries the patient (navigated from the patient list)', () => {
-    it('then it shows the patient full name and document id in the header', () => {
-      // Given
-      const patient = { id: PATIENT_ID, fullName: 'Ada Lovelace', documentId: 'DNI-123', dateOfBirth: '1990-01-15', phone: null }
+  beforeEach(() => {
+    getPatientMock.mockReset()
+    getPatientMock.mockResolvedValue(PATIENT)
+  })
 
+  describe('given router state carries the patient (navigated from the patient list)', () => {
+    it('then it shows the patient full name, document id and age without fetching the patient', () => {
       // When
-      renderAtPatientRoute({ patient })
+      renderAtPatientRoute({ patient: PATIENT })
 
       // Then
-      expect(screen.getByText('Ada Lovelace (DNI-123)')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument()
+      expect(screen.getByText(`Documento DNI-123 · ${PATIENT_AGE} años`)).toBeInTheDocument()
+      expect(getPatientMock).not.toHaveBeenCalled()
     })
   })
 
   describe('given router state is missing (e.g. a page refresh or a directly-typed URL)', () => {
-    it('then it falls back to showing the raw patient id from the URL', () => {
+    it('then it loads the patient by the URL id and shows it in the header', async () => {
       // When
       renderAtPatientRoute(undefined)
 
       // Then
-      expect(screen.getByText(`Id de paciente: ${PATIENT_ID}`)).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument()
+      expect(getPatientMock).toHaveBeenCalledWith(PATIENT_ID, 'fake-token')
+    })
+  })
+
+  describe('given router state is missing and the patient does not exist', () => {
+    it('then it says the patient does not exist', async () => {
+      // Given
+      getPatientMock.mockRejectedValue({ code: 'PATIENT_NOT_FOUND', message: 'Not found.', status: 404 })
+
+      // When
+      renderAtPatientRoute(undefined)
+
+      // Then
+      expect(await screen.findByText('Este paciente no existe.')).toBeInTheDocument()
     })
   })
 
   describe('given router state carries a different patient than the URL names', () => {
-    it("then it never shows that other patient's name and falls back to the raw patient id", () => {
+    it("then it never shows that other patient's name and loads the URL's patient instead", async () => {
       // Given
       const otherPatient = {
         id: '33333333-3333-3333-3333-333333333333',
@@ -74,8 +104,9 @@ describe('ClinicalRecordPage', () => {
       renderAtPatientRoute({ patient: otherPatient })
 
       // Then
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ada Lovelace' })).toBeInTheDocument()
       expect(screen.queryByText(/Grace Hopper/)).not.toBeInTheDocument()
-      expect(screen.getByText(`Id de paciente: ${PATIENT_ID}`)).toBeInTheDocument()
+      expect(getPatientMock).toHaveBeenCalledWith(PATIENT_ID, 'fake-token')
     })
   })
 

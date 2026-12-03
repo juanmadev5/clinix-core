@@ -1,4 +1,23 @@
+import { useState } from 'react'
+import { Archive, HeartPulse } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { AppError } from '../../../shared/errors/AppError'
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  InlineAlert,
+  PanelBody,
+  StatusDot,
+  Table,
+  TableSkeleton,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
+  useShowToast,
+} from '../../../shared/ui'
 import { useDeactivateMedicalBackgroundEntry } from '../hooks/useDeactivateMedicalBackgroundEntry'
 import {
   MEDICAL_BACKGROUND_ENTRY_ALREADY_DEACTIVATED_CODE,
@@ -15,11 +34,35 @@ interface MedicalBackgroundEntryListTableProps {
   onChanged: () => void
 }
 
-/** The patient's allergy/history entries - a flat-bordered table, not a card kit. Unlike
+type TranslateFunction = ReturnType<typeof useTranslation>['t']
+
+const MEDICAL_BACKGROUND_COLUMN_COUNT = 4
+
+function getDeactivateErrorMessage(deactivateError: AppError | null, t: TranslateFunction): string | null {
+  if (!deactivateError) {
+    return null
+  }
+  if (deactivateError.code === MEDICAL_BACKGROUND_ENTRY_ALREADY_DEACTIVATED_CODE) {
+    return t('clinicalRecords.medicalBackground.list.errors.alreadyDeactivated')
+  }
+  if (deactivateError.code === MEDICAL_BACKGROUND_ENTRY_NOT_FOUND_CODE) {
+    return t('clinicalRecords.medicalBackground.list.errors.entryNotFound')
+  }
+  return t('clinicalRecords.medicalBackground.list.errors.deactivateFailed')
+}
+
+function getStatusLabel(entry: MedicalBackgroundEntry, t: TranslateFunction): string {
+  if (entry.isActive) {
+    return t('clinicalRecords.medicalBackground.list.statusActive')
+  }
+  return t('clinicalRecords.medicalBackground.list.statusInactive')
+}
+
+/** The patient's allergy/history entries - collapses into stacked cards on phones. Unlike
  * `ConsultationNoteListTable`/`PrescriptionListTable`, this resource isn't append-only: each
- * active row offers a "deactivate" action, disabled once the row is already inactive so a stale
- * list (e.g. after a double-click) can't trigger the backend's own already-deactivated conflict
- * through normal use. */
+ * active row offers a "deactivate" action, confirmed first and disabled while any deactivation is
+ * in flight, so a stale list (e.g. after a double-click) can't trigger the backend's own
+ * already-deactivated conflict through normal use. */
 export function MedicalBackgroundEntryListTable({
   patientId,
   entries,
@@ -27,88 +70,101 @@ export function MedicalBackgroundEntryListTable({
   onChanged,
 }: MedicalBackgroundEntryListTableProps) {
   const { t } = useTranslation()
+  const showToast = useShowToast()
   const { deactivateEntry, deactivatingEntryId, deactivateError } = useDeactivateMedicalBackgroundEntry(
     patientId,
     onChanged,
   )
+  const [entryPendingDeactivation, setEntryPendingDeactivation] = useState<MedicalBackgroundEntry | null>(null)
+
+  const handleConfirmDeactivate = async () => {
+    if (!entryPendingDeactivation) {
+      return
+    }
+    const deactivatedEntry = await deactivateEntry(entryPendingDeactivation.id)
+    setEntryPendingDeactivation(null)
+    if (deactivatedEntry) {
+      showToast(t('clinicalRecords.medicalBackground.list.deactivateSuccess'))
+    }
+  }
 
   if (isLoading) {
-    return <p className="text-sm text-text-muted">{t('clinicalRecords.medicalBackground.list.loading')}</p>
+    return (
+      <TableSkeleton
+        label={t('clinicalRecords.medicalBackground.list.loading')}
+        columnCount={MEDICAL_BACKGROUND_COLUMN_COUNT}
+      />
+    )
   }
 
   if (entries.length === 0) {
-    return <p className="text-sm text-text-muted">{t('clinicalRecords.medicalBackground.list.empty')}</p>
+    return <EmptyState icon={HeartPulse} title={t('clinicalRecords.medicalBackground.list.empty')} />
   }
 
-  const deactivateErrorMessage = (() => {
-    if (!deactivateError) {
-      return null
-    }
-    if (deactivateError.code === MEDICAL_BACKGROUND_ENTRY_ALREADY_DEACTIVATED_CODE) {
-      return t('clinicalRecords.medicalBackground.list.errors.alreadyDeactivated')
-    }
-    if (deactivateError.code === MEDICAL_BACKGROUND_ENTRY_NOT_FOUND_CODE) {
-      return t('clinicalRecords.medicalBackground.list.errors.entryNotFound')
-    }
-    return t('clinicalRecords.medicalBackground.list.errors.deactivateFailed')
-  })()
+  const deactivateErrorMessage = getDeactivateErrorMessage(deactivateError, t)
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {deactivateErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {deactivateErrorMessage}
-        </p>
+        <PanelBody>
+          <InlineAlert>{deactivateErrorMessage}</InlineAlert>
+        </PanelBody>
       )}
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-background text-text-muted">
-            <tr>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t('clinicalRecords.medicalBackground.list.columns.type')}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t('clinicalRecords.medicalBackground.list.columns.description')}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t('clinicalRecords.medicalBackground.list.columns.status')}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t('clinicalRecords.medicalBackground.list.columns.actions')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.id} className="border-t border-border">
-                <td className="whitespace-nowrap px-3 py-2 text-text">
-                  {t(`clinicalRecords.medicalBackground.types.${entry.type}`)}
-                </td>
-                <td className="px-3 py-2 text-text">{entry.description}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-text">
-                  {entry.isActive
-                    ? t('clinicalRecords.medicalBackground.list.statusActive')
-                    : t('clinicalRecords.medicalBackground.list.statusInactive')}
-                </td>
-                <td className="whitespace-nowrap px-3 py-2 text-text">
-                  {entry.isActive && (
-                    <button
-                      type="button"
-                      disabled={deactivatingEntryId !== null}
-                      onClick={() => deactivateEntry(entry.id)}
-                      className="rounded-md border border-border px-2 py-1 text-xs font-medium text-danger transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {deactivatingEntryId === entry.id
-                        ? t('clinicalRecords.medicalBackground.list.deactivating')
-                        : t('clinicalRecords.medicalBackground.list.deactivate')}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <Table isStackedOnMobile>
+        <THead>
+          <tr>
+            <TH>{t('clinicalRecords.medicalBackground.list.columns.type')}</TH>
+            <TH>{t('clinicalRecords.medicalBackground.list.columns.description')}</TH>
+            <TH>{t('clinicalRecords.medicalBackground.list.columns.status')}</TH>
+            <TH isLabelHidden align="end">
+              {t('clinicalRecords.medicalBackground.list.columns.actions')}
+            </TH>
+          </tr>
+        </THead>
+        <TBody>
+          {entries.map((entry) => (
+            <TR key={entry.id}>
+              <TD label={t('clinicalRecords.medicalBackground.list.columns.type')}>
+                <span className="font-medium">{t(`clinicalRecords.medicalBackground.types.${entry.type}`)}</span>
+              </TD>
+              <TD label={t('clinicalRecords.medicalBackground.list.columns.description')} isFullWidthOnMobile isWrapping>
+                {entry.description}
+              </TD>
+              <TD label={t('clinicalRecords.medicalBackground.list.columns.status')}>
+                <StatusDot tone={entry.isActive ? 'success' : 'neutral'} label={getStatusLabel(entry, t)} />
+              </TD>
+              <TD isFullWidthOnMobile align="end">
+                {entry.isActive && (
+                  <Button
+                    size="sm"
+                    variant="dangerGhost"
+                    icon={Archive}
+                    disabled={deactivatingEntryId !== null}
+                    onClick={() => setEntryPendingDeactivation(entry)}
+                  >
+                    {t('clinicalRecords.medicalBackground.list.deactivate')}
+                  </Button>
+                )}
+              </TD>
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+
+      <ConfirmDialog
+        isOpen={entryPendingDeactivation !== null}
+        onClose={() => setEntryPendingDeactivation(null)}
+        onConfirm={handleConfirmDeactivate}
+        title={t('clinicalRecords.medicalBackground.list.deactivateConfirm.title')}
+        description={t('clinicalRecords.medicalBackground.list.deactivateConfirm.description')}
+        confirmLabel={t('clinicalRecords.medicalBackground.list.deactivateConfirm.confirm')}
+        isConfirming={deactivatingEntryId !== null}
+        confirmingLabel={t('clinicalRecords.medicalBackground.list.deactivating')}
+      >
+        {entryPendingDeactivation && (
+          <p className="text-sm font-medium text-text">{entryPendingDeactivation.description}</p>
+        )}
+      </ConfirmDialog>
+    </>
   )
 }

@@ -13,6 +13,8 @@ interface UseAuthResult {
    * Zustand store directly, only this hook. */
   accessToken: string | null
   isAuthenticated: boolean
+  /** The signed-in account still has to replace a reset/temporary password before anything else. */
+  mustChangePassword: boolean
   isLoggingIn: boolean
   loginError: AppError | null
   login: (credentials: LoginCredentials) => Promise<boolean>
@@ -27,6 +29,7 @@ interface UseAuthResult {
 export function useAuth(): UseAuthResult {
   const user = useAuthStore((state) => state.user)
   const accessToken = useAuthStore((state) => state.accessToken)
+  const mustChangePassword = useAuthStore((state) => state.mustChangePassword)
   const setSession = useAuthStore((state) => state.setSession)
   const clearSession = useAuthStore((state) => state.clearSession)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
@@ -60,5 +63,14 @@ export function useAuth(): UseAuthResult {
     }
   }, [clearSession])
 
-  return { user, accessToken, isAuthenticated: user !== null, isLoggingIn, loginError, login, logout }
+  return {
+    user,
+    accessToken,
+    isAuthenticated: user !== null,
+    mustChangePassword,
+    isLoggingIn,
+    loginError,
+    login,
+    logout,
+  }
 }

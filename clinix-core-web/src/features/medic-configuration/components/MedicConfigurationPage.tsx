@@ -1,15 +1,20 @@
 import { useState } from 'react'
+import { UserCog } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState, PageContainer, PageHeader, Panel } from '../../../shared/ui'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { canSelectAnyMedic } from '../medicAccessRules'
+import { MedicConsultingRoomNumberEditor } from './MedicConsultingRoomNumberEditor'
 import { MedicScheduleEditor } from './MedicScheduleEditor'
 import { MedicSelector } from './MedicSelector'
 import { MedicSpecialtyEnablementEditor } from './MedicSpecialtyEnablementEditor'
 
 /**
- * The médico configuration screen: schedule and specialty-enablement editors for one médico. An
+ * The médico configuration screen: schedule, specialty-enablement and consulting-room-number
+ * editors for one médico. An
  * `admin` picks which médico to configure via `MedicSelector` (any médico, per
- * `canSelectAnyMedic`); a `medic` always configures themselves, with no picker shown.
+ * `canSelectAnyMedic`); a `medic` always configures themselves, with no picker shown. Every editor
+ * is keyed by the médico's id, so switching médico never carries unsaved edits across.
  */
 export function MedicConfigurationPage() {
   const { t } = useTranslation()
@@ -24,35 +29,45 @@ export function MedicConfigurationPage() {
   const targetMedicId = canPickAnyMedic ? selectedMedicId : actingUser.id
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 p-4 sm:p-6">
-      <div>
-        <h1 className="text-xl font-semibold text-text">{t('medicConfiguration.title')}</h1>
-        <p className="mt-1 text-sm text-text-muted">{t('medicConfiguration.subtitle')}</p>
-      </div>
+    <PageContainer width="narrow">
+      <PageHeader title={t('medicConfiguration.title')} description={t('medicConfiguration.subtitle')} />
 
-      {canPickAnyMedic && <MedicSelector selectedMedicId={selectedMedicId} onSelectMedic={setSelectedMedicId} />}
-
-      {targetMedicId ? (
-        <>
-          <section className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-text">{t('medicConfiguration.schedule.title')}</h2>
-              <p className="mt-1 text-sm text-text-muted">{t('medicConfiguration.schedule.subtitle')}</p>
-            </div>
-            <MedicScheduleEditor medicId={targetMedicId} />
-          </section>
-
-          <section className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-text">{t('medicConfiguration.specialties.title')}</h2>
-              <p className="mt-1 text-sm text-text-muted">{t('medicConfiguration.specialties.subtitle')}</p>
-            </div>
-            <MedicSpecialtyEnablementEditor medicId={targetMedicId} />
-          </section>
-        </>
-      ) : (
-        <p className="text-sm text-text-muted">{t('medicConfiguration.selector.noneSelected')}</p>
+      {canPickAnyMedic && (
+        <Panel>
+          <MedicSelector selectedMedicId={selectedMedicId} onSelectMedic={setSelectedMedicId} />
+        </Panel>
       )}
-    </div>
+
+      {targetMedicId && (
+        <>
+          <Panel
+            isFlush
+            title={t('medicConfiguration.schedule.title')}
+            description={t('medicConfiguration.schedule.subtitle')}
+          >
+            <MedicScheduleEditor key={targetMedicId} medicId={targetMedicId} />
+          </Panel>
+          <Panel
+            isFlush
+            title={t('medicConfiguration.specialties.title')}
+            description={t('medicConfiguration.specialties.subtitle')}
+          >
+            <MedicSpecialtyEnablementEditor key={targetMedicId} medicId={targetMedicId} />
+          </Panel>
+          <Panel
+            title={t('medicConfiguration.consultingRoom.title')}
+            description={t('medicConfiguration.consultingRoom.subtitle')}
+          >
+            <MedicConsultingRoomNumberEditor key={targetMedicId} medicId={targetMedicId} />
+          </Panel>
+        </>
+      )}
+
+      {!targetMedicId && (
+        <Panel>
+          <EmptyState icon={UserCog} title={t('medicConfiguration.selector.noneSelected')} />
+        </Panel>
+      )}
+    </PageContainer>
   )
 }

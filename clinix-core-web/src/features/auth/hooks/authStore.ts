@@ -4,8 +4,16 @@ import type { AuthSession, AuthenticatedUser } from '../types/auth.types'
 interface AuthStoreState {
   user: AuthenticatedUser | null
   accessToken: string | null
+  /** True while the signed-in account still has to replace a reset/temporary password - drives
+   * the route guard that confines the session to the change-password screen. */
+  mustChangePassword: boolean
   setSession: (session: AuthSession) => void
   clearSession: () => void
+  /** Raised by the API safety net when any call answers `403 PASSWORD_CHANGE_REQUIRED`, even
+   * though the session itself didn't report a pending change (e.g. a reset done mid-session). */
+  markPasswordChangeRequired: () => void
+  /** Cleared once the account's password was actually changed. */
+  markPasswordChanged: () => void
 }
 
 /**
@@ -19,6 +27,10 @@ interface AuthStoreState {
 export const useAuthStore = create<AuthStoreState>((set) => ({
   user: null,
   accessToken: null,
-  setSession: (session) => set({ user: session.user, accessToken: session.accessToken }),
-  clearSession: () => set({ user: null, accessToken: null }),
+  mustChangePassword: false,
+  setSession: (session) =>
+    set({ user: session.user, accessToken: session.accessToken, mustChangePassword: session.mustChangePassword }),
+  clearSession: () => set({ user: null, accessToken: null, mustChangePassword: false }),
+  markPasswordChangeRequired: () => set({ mustChangePassword: true }),
+  markPasswordChanged: () => set({ mustChangePassword: false }),
 }))

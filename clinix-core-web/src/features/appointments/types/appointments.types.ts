@@ -11,25 +11,27 @@ export type AppointmentResponseDto = components['schemas']['AppointmentResponse'
 export type AppointmentStatusDto = components['schemas']['AppointmentStatus']
 export type CreateAppointmentRequestDto = components['schemas']['CreateAppointmentRequest']
 export type RescheduleAppointmentRequestDto = components['schemas']['RescheduleAppointmentRequest']
-export type PagedAppointmentResponseDto = components['schemas']['PagedResponseOfAppointmentResponse']
+export type PagedAppointmentResponseDto = components['schemas']['AppointmentListResponse']
 export type MedicSummaryResponseDto = components['schemas']['MedicSummaryResponse']
 export type PagedMedicSummaryResponseDto = components['schemas']['PagedResponseOfMedicSummaryResponse']
 export type PagedAvailableSlotResponseDto = components['schemas']['PagedResponseOfTimeOnly']
 
 /** The booked-appointment lifecycle status - camelCase view model of the wire's snake_case enum.
- * `inProgress`/`completed` are unreachable through anything this slice builds (that's the later
- * sala-de-espera call-next/complete flow), but rendered anyway since the type allows them. */
+ * `inProgress`/`completed` are reached through the sala-de-espera call-next/complete flow, not
+ * through anything this slice does itself. */
 export type AppointmentStatus = 'scheduled' | 'cancelled' | 'inProgress' | 'completed'
 
-/** One booked appointment - the view model every appointments-feature response maps down to.
- * `patientId`/`medicId`/`specialtyId` are kept as raw ids rather than resolved names: there's no
- * batch name-lookup endpoint, and resolving each row's name with its own extra request doesn't
- * scale to a paginated list. */
+/** One booked appointment - the view model every appointments-feature response maps down to. The
+ * patient/médico/specialty names arrive already resolved in the same response, next to their ids. */
 export interface Appointment {
   id: string
   patientId: string
+  patientFullName: string
   medicId: string
+  medicFirstName: string
+  medicLastName: string
   specialtyId: string
+  specialtyName: string
   /** `YYYY-MM-DD`. */
   date: string
   /** `HH:mm:ss`. */
@@ -71,13 +73,18 @@ export interface RescheduleAppointmentInput {
 
 /** The appointment list's own filters - all optional. `medicId` is only meaningfully applied for
  * `reception` server-side; `medic`/`special` are auto-scoped to their own appointments regardless
- * of what's sent, per `AppointmentsController`'s own documented behavior. */
+ * of what's sent, per `AppointmentsController`'s own documented behavior. With `from`/`to` set the
+ * server orders the result as an agenda (date, then start time, earliest first). */
 export interface AppointmentListFilter {
   medicId?: string
+  status?: AppointmentStatus
   from?: string
   to?: string
 }
 
-export type AppointmentListPage = PagedResult<Appointment>
+/** Every status, in lifecycle order - the status filter's options. */
+export const APPOINTMENT_STATUSES: readonly AppointmentStatus[] = ['scheduled', 'inProgress', 'completed', 'cancelled']
+
+export type AppointmentListPage = PagedResult<Appointment> & { canManageAppointments: boolean }
 export type MedicSummaryListPage = PagedResult<MedicSummary>
 export type AvailableSlotListPage = PagedResult<AvailableSlot>

@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Ban, KeyRound, RotateCcw, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AppError } from '../../../shared/errors/AppError'
 import { RATE_LIMIT_EXCEEDED_CODE } from '../../../shared/errors/errorCodes'
+import { Button, ConfirmDialog, Field, InlineAlert, TextInput } from '../../../shared/ui'
 import { INVALID_CREDENTIALS_CODE } from '../../auth/services/authErrorCodes'
 import { useUserAccountActions } from '../hooks/useUserAccountActions'
 import {
@@ -52,11 +54,23 @@ function getActionErrorMessage(error: AppError | null, t: TranslateFunction): st
   return t('users.manage.errors.generic')
 }
 
+type PendingConfirmation = 'deactivate' | 'resetPassword'
+
+type LastCompletedAction = 'deactivated' | 'reactivated' | 'passwordReset'
+
+const COMPLETED_ACTION_MESSAGE_KEYS: Record<LastCompletedAction, string> = {
+  deactivated: 'users.manage.deactivatedConfirmation',
+  reactivated: 'users.manage.reactivatedConfirmation',
+  passwordReset: 'users.manage.passwordResetConfirmation',
+}
+
 /**
  * Deactivate/reactivate/reset-password actions for one target account - renders only when the
  * signed-in user may actually act on it (per `useUserAccountActions.canManage`), and only asks
  * for the acting user's own current password (step-up re-authentication) when both the signed-in
  * user and the target are `admin` accounts, per clinix-core-server's `UserActionTargetResolver`.
+ * Deactivating and resetting the password each go through a confirmation dialog first; the outcome
+ * is confirmed inline here rather than as a toast, since this panel stays open over the page.
  */
 export function UserAccountActionsPanel({
   account,
@@ -68,58 +82,70 @@ export function UserAccountActionsPanel({
   const { deactivate, reactivate, resetPassword, canManage, needsStepUpReauthentication, isSubmitting, actionError } =
     useUserAccountActions()
   const [stepUpPassword, setStepUpPassword] = useState('')
+  const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null)
+  const [lastCompletedAction, setLastCompletedAction] = useState<LastCompletedAction | null>(null)
 
   if (!canManage(account)) {
-    return <p className="text-text-muted">{t('users.manage.notAllowed')}</p>
+    return <InlineAlert tone="info">{t('users.manage.notAllowed')}</InlineAlert>
   }
 
   const needsStepUp = needsStepUpReauthentication(account)
   const currentPassword = needsStepUp ? stepUpPassword : undefined
+  const fullName = `${account.firstName} ${account.lastName}`
 
-  const handleDeactivate = async () => {
-    const updatedStatus = await deactivate(account, currentPassword)
-    if (updatedStatus) {
-      onStatusChanged(updatedStatus)
-      setStepUpPassword('')
+  const handleStatusUpdate = (updatedStatus: UserAccountStatus | null, completedAction: LastCompletedAction) => {
+    if (!updatedStatus) {
+      return
     }
+    onStatusChanged(updatedStatus)
+    setStepUpPassword('')
+    setLastCompletedAction(completedAction)
+  }
+
+  const handleConfirmDeactivate = async () => {
+    const updatedStatus = await deactivate(account, currentPassword)
+    setPendingConfirmation(null)
+    handleStatusUpdate(updatedStatus, 'deactivated')
   }
 
   const handleReactivate = async () => {
     const updatedStatus = await reactivate(account, currentPassword)
-    if (updatedStatus) {
-      onStatusChanged(updatedStatus)
-      setStepUpPassword('')
-    }
+    handleStatusUpdate(updatedStatus, 'reactivated')
   }
 
-  const handleResetPassword = async () => {
+  const handleConfirmResetPassword = async () => {
     const result = await resetPassword(account, currentPassword)
+    setPendingConfirmation(null)
     if (result) {
       onPasswordReset(result)
       setStepUpPassword('')
+      setLastCompletedAction('passwordReset')
     }
   }
 
   const actionErrorMessage = getActionErrorMessage(actionError, t)
+  const isPasswordResetConfirmed = lastPasswordReset !== null && lastPasswordReset.id === account.id
+  let completedActionMessage: string | null = null
+  if (lastCompletedAction && (lastCompletedAction !== 'passwordReset' || isPasswordResetConfirmed)) {
+    completedActionMessage = t(COMPLETED_ACTION_MESSAGE_KEYS[lastCompletedAction])
+  }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
-      <dl className="grid gap-1 text-sm sm:grid-cols-2">
-        <div>
+    <div className="flex flex-col gap-6">
+      <dl className="grid gap-4 rounded-lg border border-border p-4 text-sm sm:grid-cols-2">
+        <div className="flex flex-col gap-0.5">
           <dt className="text-text-muted">{t('users.manage.nameLabel')}</dt>
-          <dd className="text-text">
-            {account.firstName} {account.lastName}
-          </dd>
+          <dd className="font-medium text-text">{fullName}</dd>
         </div>
-        <div>
+        <div className="flex min-w-0 flex-col gap-0.5">
           <dt className="text-text-muted">{t('users.manage.emailLabel')}</dt>
-          <dd className="text-text">{account.email}</dd>
+          <dd className="truncate text-text">{account.email}</dd>
         </div>
-        <div>
+        <div className="flex flex-col gap-0.5">
           <dt className="text-text-muted">{t('users.manage.roleLabel')}</dt>
           <dd className="text-text">{getRoleLabel(t, account.role)}</dd>
         </div>
-        <div>
+        <div className="flex flex-col gap-0.5">
           <dt className="text-text-muted">{t('users.manage.statusLabel')}</dt>
           <dd>
             <AccountStatusIndicator isActive={account.isActive} />
@@ -128,63 +154,67 @@ export function UserAccountActionsPanel({
       </dl>
 
       {needsStepUp && (
-        <div className="flex flex-col gap-1 border-l-4 border-warning pl-4">
-          <label htmlFor="stepUpPassword" className="text-sm font-medium text-text">
-            {t('users.manage.stepUpPasswordLabel')}
-          </label>
-          <input
-            id="stepUpPassword"
-            type="password"
-            autoComplete="current-password"
-            value={stepUpPassword}
-            onChange={(event) => setStepUpPassword(event.target.value)}
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          />
-          <p className="text-sm text-warning">{t('users.manage.stepUpPasswordHint')}</p>
+        <div className="flex flex-col gap-3 border-l-4 border-warning bg-warning-subtle py-3 pr-3 pl-4">
+          <p className="flex items-start gap-2 text-sm text-text">
+            <ShieldAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+            {t('users.manage.stepUpPasswordHint')}
+          </p>
+          <Field label={t('users.manage.stepUpPasswordLabel')}>
+            <TextInput
+              type="password"
+              autoComplete="current-password"
+              value={stepUpPassword}
+              onChange={(event) => setStepUpPassword(event.target.value)}
+            />
+          </Field>
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {account.isActive ? (
-          <button
-            type="button"
-            onClick={handleDeactivate}
-            disabled={isSubmitting}
-            className="rounded-md border border-danger px-3 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-60"
-          >
+      <div className="flex flex-col gap-2 *:w-full sm:flex-row sm:flex-wrap sm:*:w-auto">
+        {account.isActive && (
+          <Button variant="danger" icon={Ban} onClick={() => setPendingConfirmation('deactivate')} disabled={isSubmitting}>
             {t('users.manage.deactivate')}
-          </button>
-        ) : (
-          <button
-            type="button"
+          </Button>
+        )}
+        {!account.isActive && (
+          <Button
+            variant="primary"
+            icon={RotateCcw}
             onClick={handleReactivate}
-            disabled={isSubmitting}
-            className="rounded-md border border-success px-3 py-1.5 text-sm font-medium text-success transition-colors hover:bg-success hover:text-on-accent disabled:cursor-not-allowed disabled:opacity-60"
+            isLoading={isSubmitting}
+            loadingLabel={t('users.manage.submitting')}
           >
             {t('users.manage.reactivate')}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          onClick={handleResetPassword}
-          disabled={isSubmitting}
-          className="rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Button icon={KeyRound} onClick={() => setPendingConfirmation('resetPassword')} disabled={isSubmitting}>
           {t('users.manage.resetPassword')}
-        </button>
+        </Button>
       </div>
 
-      {actionErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {actionErrorMessage}
-        </p>
-      )}
+      {actionErrorMessage && <InlineAlert>{actionErrorMessage}</InlineAlert>}
+      {completedActionMessage && <InlineAlert tone="success">{completedActionMessage}</InlineAlert>}
 
-      {lastPasswordReset && lastPasswordReset.id === account.id && (
-        <p className="text-sm text-success" role="status">
-          {t('users.manage.passwordResetConfirmation')}
-        </p>
-      )}
+      <ConfirmDialog
+        isOpen={pendingConfirmation === 'deactivate'}
+        onClose={() => setPendingConfirmation(null)}
+        onConfirm={handleConfirmDeactivate}
+        title={t('users.manage.deactivateConfirm.title')}
+        description={t('users.manage.deactivateConfirm.description', { name: fullName })}
+        confirmLabel={t('users.manage.deactivate')}
+        isConfirming={isSubmitting}
+        confirmingLabel={t('users.manage.submitting')}
+      />
+      <ConfirmDialog
+        isOpen={pendingConfirmation === 'resetPassword'}
+        onClose={() => setPendingConfirmation(null)}
+        onConfirm={handleConfirmResetPassword}
+        title={t('users.manage.resetPasswordConfirm.title')}
+        description={t('users.manage.resetPasswordConfirm.description', { name: fullName })}
+        confirmLabel={t('users.manage.resetPassword')}
+        isConfirming={isSubmitting}
+        confirmingLabel={t('users.manage.submitting')}
+      />
     </div>
   )
 }

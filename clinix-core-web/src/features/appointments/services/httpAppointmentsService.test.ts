@@ -19,8 +19,12 @@ const APPOINTMENTS_URL = `${API_BASE_URL}/api/v1/appointments`
 const APPOINTMENT_RESPONSE_DTO = {
   appointment_id: APPOINTMENT_ID,
   patient_id: PATIENT_ID,
+  patient_full_name: 'Ada Lovelace',
   medic_id: MEDIC_ID,
+  medic_first_name: 'Grace',
+  medic_last_name: 'Hopper',
   specialty_id: SPECIALTY_ID,
+  specialty_name: 'Cardiología',
   date: '2026-03-10',
   start_time: '09:00:00',
   end_time: '09:30:00',
@@ -64,8 +68,12 @@ describe('HttpAppointmentsService', () => {
         expect(appointment).toEqual({
           id: APPOINTMENT_ID,
           patientId: PATIENT_ID,
+          patientFullName: 'Ada Lovelace',
           medicId: MEDIC_ID,
+          medicFirstName: 'Grace',
+          medicLastName: 'Hopper',
           specialtyId: SPECIALTY_ID,
+          specialtyName: 'Cardiología',
           date: '2026-03-10',
           startTime: '09:00:00',
           endTime: '09:30:00',
@@ -116,6 +124,7 @@ describe('HttpAppointmentsService', () => {
               items: [APPOINTMENT_RESPONSE_DTO],
               page: 1,
               page_size: 20,
+              can_manage_appointments: true,
               total_count: 1,
               total_pages: 1,
             })
@@ -125,22 +134,28 @@ describe('HttpAppointmentsService', () => {
 
         // When
         const result = await service.listAppointments(
-          { medicId: MEDIC_ID, from: '2026-03-01', to: '2026-03-31' },
+          { medicId: MEDIC_ID, status: 'inProgress', from: '2026-03-01', to: '2026-03-31' },
           1,
           20,
           ACCESS_TOKEN,
         )
 
         // Then
+        expect(result.canManageAppointments).toBe(true)
         expect(capturedSearchParams?.get('medic_id')).toBe(MEDIC_ID)
+        expect(capturedSearchParams?.get('status')).toBe('in_progress')
         expect(capturedSearchParams?.get('from')).toBe('2026-03-01')
         expect(capturedSearchParams?.get('to')).toBe('2026-03-31')
         expect(result.items).toEqual([
           {
             id: APPOINTMENT_ID,
             patientId: PATIENT_ID,
+            patientFullName: 'Ada Lovelace',
             medicId: MEDIC_ID,
+            medicFirstName: 'Grace',
+            medicLastName: 'Hopper',
             specialtyId: SPECIALTY_ID,
+            specialtyName: 'Cardiología',
             date: '2026-03-10',
             startTime: '09:00:00',
             endTime: '09:30:00',

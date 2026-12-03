@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { usePatientList } from './usePatientList'
 
 const { listPatientsMock, useAuthMock } = vi.hoisted(() => ({
@@ -58,7 +58,7 @@ describe('usePatientList', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false))
       expect(result.current.patients).toEqual(ONE_PATIENT_PAGE.items)
       expect(result.current.totalPages).toBe(1)
-      expect(listPatientsMock).toHaveBeenCalledWith(1, 20, 'fake-token')
+      expect(listPatientsMock).toHaveBeenCalledWith({ search: '' }, 1, 20, 'fake-token')
     })
   })
 
@@ -88,7 +88,7 @@ describe('usePatientList', () => {
       })
 
       // Then
-      await waitFor(() => expect(listPatientsMock).toHaveBeenLastCalledWith(2, 20, 'fake-token'))
+      await waitFor(() => expect(listPatientsMock).toHaveBeenLastCalledWith({ search: '' }, 2, 20, 'fake-token'))
     })
   })
 
@@ -105,6 +105,40 @@ describe('usePatientList', () => {
 
       // Then
       await waitFor(() => expect(listPatientsMock).toHaveBeenCalledTimes(2))
+    })
+  })
+
+  describe('given the user types a search', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('then it waits for a pause in typing, then queries once with the final text from the first page', async () => {
+      // Given
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const { result } = renderHook(() => usePatientList())
+      await waitFor(() => expect(listPatientsMock).toHaveBeenCalledTimes(1))
+      act(() => {
+        result.current.setPage(2)
+      })
+      await waitFor(() => expect(listPatientsMock).toHaveBeenCalledTimes(2))
+
+      // When
+      act(() => {
+        result.current.setSearchText('Ad')
+      })
+      act(() => {
+        result.current.setSearchText('Ada')
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300)
+      })
+
+      // Then
+      await waitFor(() => expect(listPatientsMock).toHaveBeenLastCalledWith({ search: 'Ada' }, 1, 20, 'fake-token'))
+      expect(listPatientsMock).toHaveBeenCalledTimes(3)
+      expect(result.current.searchText).toBe('Ada')
+      expect(result.current.appliedSearch).toBe('Ada')
     })
   })
 })

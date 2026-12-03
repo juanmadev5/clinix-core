@@ -1,7 +1,8 @@
 import { apiRequest } from '../../../shared/api/httpClient'
 import type { PagedPatientResponseDto, PatientResponseDto } from '../types/patients.types'
-import type { CreatePatientInput, Patient, PatientListPage } from '../types/patients.types'
+import type { CreatePatientInput, Patient, PatientListFilter, PatientListPage } from '../types/patients.types'
 import {
+  buildPatientListQueryParams,
   mapCreatePatientInputToRequest,
   mapPatientListResponseToPage,
   mapPatientResponseToPatient,
@@ -16,14 +17,28 @@ const PATIENTS_PATH = '/api/v1/patients'
  * non-2xx response (permission denial, validation failure, conflict) into an `AppError`.
  */
 export class HttpPatientsService implements PatientsService {
-  async listPatients(page: number, pageSize: number, accessToken: string): Promise<PatientListPage> {
-    const queryString = new URLSearchParams({ page: String(page), page_size: String(pageSize) }).toString()
+  async listPatients(
+    filter: PatientListFilter,
+    page: number,
+    pageSize: number,
+    accessToken: string,
+  ): Promise<PatientListPage> {
+    const queryString = buildPatientListQueryParams(filter, page, pageSize).toString()
     const response = await apiRequest<PagedPatientResponseDto>({
       method: 'GET',
       path: `${PATIENTS_PATH}?${queryString}`,
       accessToken,
     })
     return mapPatientListResponseToPage(response)
+  }
+
+  async getPatient(patientId: string, accessToken: string): Promise<Patient> {
+    const response = await apiRequest<PatientResponseDto>({
+      method: 'GET',
+      path: `${PATIENTS_PATH}/${encodeURIComponent(patientId)}`,
+      accessToken,
+    })
+    return mapPatientResponseToPatient(response)
   }
 
   async createPatient(input: CreatePatientInput, accessToken: string): Promise<Patient> {

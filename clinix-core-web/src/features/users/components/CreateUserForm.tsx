@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/hooks/useAuth'
 import type { AppError } from '../../../shared/errors/AppError'
+import { Button, Field, FormActions, InlineAlert, Select, TextInput } from '../../../shared/ui'
 import { RATE_LIMIT_EXCEEDED_CODE, VALIDATION_FAILED_CODE } from '../../../shared/errors/errorCodes'
 import { useCreateUser } from '../hooks/useCreateUser'
 import { EMAIL_ALREADY_REGISTERED_CODE, USER_CREATION_NOT_ALLOWED_CODE } from '../services/userErrorCodes'
@@ -17,6 +18,8 @@ type TranslateFunction = ReturnType<typeof useTranslation>['t']
 
 interface CreateUserFormProps {
   onCreated: (account: UserAccount) => void
+  /** When given, offers a "Cancel" button next to submit (e.g. to close the dialog it's in). */
+  onCancel?: () => void
 }
 
 function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): string | null {
@@ -43,7 +46,7 @@ function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): 
  * signed-in user is actually allowed to create (per `userRoleHierarchy.ts`), since the backend
  * would reject any other role with `USER_CREATION_NOT_ALLOWED` anyway.
  */
-export function CreateUserForm({ onCreated }: CreateUserFormProps) {
+export function CreateUserForm({ onCreated, onCancel }: CreateUserFormProps) {
   const { t } = useTranslation()
   const { user: actingUser } = useAuth()
   const { createUser, isCreating, createError } = useCreateUser()
@@ -58,7 +61,7 @@ export function CreateUserForm({ onCreated }: CreateUserFormProps) {
   } = useForm<CreateUserFormValues>({ resolver: zodResolver(schema) })
 
   if (!actingUser || creatableRoles.length === 0) {
-    return <p className="text-text-muted">{t('users.create.noCreatableRoles')}</p>
+    return <InlineAlert tone="info">{t('users.create.noCreatableRoles')}</InlineAlert>
   }
 
   const onSubmit = async (values: CreateUserFormValues) => {
@@ -72,116 +75,41 @@ export function CreateUserForm({ onCreated }: CreateUserFormProps) {
   const topLevelErrorMessage = getTopLevelErrorMessage(createError, t)
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="firstName" className="text-sm font-medium text-text">
-            {t('users.create.firstNameLabel')}
-          </label>
-          <input
-            id="firstName"
-            type="text"
-            autoComplete="given-name"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('firstName')}
-          />
-          {errors.firstName && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.firstName.message}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="lastName" className="text-sm font-medium text-text">
-            {t('users.create.lastNameLabel')}
-          </label>
-          <input
-            id="lastName"
-            type="text"
-            autoComplete="family-name"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('lastName')}
-          />
-          {errors.lastName && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.lastName.message}
-            </p>
-          )}
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={t('users.create.firstNameLabel')} error={errors.firstName?.message}>
+          <TextInput type="text" autoComplete="given-name" {...register('firstName')} />
+        </Field>
+        <Field label={t('users.create.lastNameLabel')} error={errors.lastName?.message}>
+          <TextInput type="text" autoComplete="family-name" {...register('lastName')} />
+        </Field>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-medium text-text">
-          {t('users.create.emailLabel')}
-        </label>
-        <input
-          id="email"
-          type="email"
-          autoComplete="email"
-          className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          {...register('email')}
-        />
-        {errors.email && (
-          <p className="text-sm text-danger" role="alert">
-            {errors.email.message}
-          </p>
-        )}
-      </div>
+      <Field label={t('users.create.emailLabel')} error={errors.email?.message}>
+        <TextInput type="email" autoComplete="email" {...register('email')} />
+      </Field>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="text-sm font-medium text-text">
-          {t('users.create.passwordLabel')}
-        </label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          {...register('password')}
-        />
-        {errors.password && (
-          <p className="text-sm text-danger" role="alert">
-            {errors.password.message}
-          </p>
-        )}
-      </div>
+      <Field label={t('users.create.passwordLabel')} error={errors.password?.message}>
+        <TextInput type="password" autoComplete="new-password" {...register('password')} />
+      </Field>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="role" className="text-sm font-medium text-text">
-          {t('users.create.roleLabel')}
-        </label>
-        <select
-          id="role"
-          defaultValue=""
-          className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-          {...register('role')}
-        >
+      <Field label={t('users.create.roleLabel')} error={errors.role?.message}>
+        <Select defaultValue="" {...register('role')}>
           <option value="" disabled>
             {t('users.create.rolePlaceholder')}
           </option>
           <RoleSelectOptions roles={creatableRoles} />
-        </select>
-        {errors.role && (
-          <p className="text-sm text-danger" role="alert">
-            {errors.role.message}
-          </p>
-        )}
-      </div>
+        </Select>
+      </Field>
 
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
+      {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
 
-      <button
-        type="submit"
-        disabled={isCreating}
-        className="rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isCreating ? t('users.create.submitting') : t('users.create.submit')}
-      </button>
+      <FormActions>
+        {onCancel && <Button onClick={onCancel}>{t('common.cancel')}</Button>}
+        <Button type="submit" variant="primary" isLoading={isCreating} loadingLabel={t('users.create.submitting')}>
+          {t('users.create.submit')}
+        </Button>
+      </FormActions>
     </form>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { setUnauthorizedHandler } from '../../../shared/api/httpClient'
+import { setApiErrorListener, setUnauthorizedHandler } from '../../../shared/api/httpClient'
 import { decodeJwtPayload } from '../../../shared/lib/jwt'
+import { PASSWORD_CHANGE_REQUIRED_CODE } from '../services/authErrorCodes'
 import { extractExpClaim } from '../services/jwtClaims'
 import { refreshSessionOnce } from '../services/sessionRefresh'
 import { useAuthStore } from './authStore'
@@ -26,6 +27,9 @@ interface UseSessionLifecycleResult {
  *   session renews itself before the 15-minute access token actually expires.
  * - Registers the shared API client's reactive 401 handler, so any request that hits a stale
  *   token gets one refresh-and-retry attempt automatically.
+ * - Registers the shared API client's error listener as a safety net for a pending forced
+ *   password change the session didn't know about: any `403 PASSWORD_CHANGE_REQUIRED` flags the
+ *   session, which the route guard then confines to the change-password screen.
  *
  * Every refresh this hook triggers goes through `refreshSessionOnce`'s single-flight guard, so a
  * proactive refresh and a reactive one never race `clinix-core-server`'s one-shot refresh-token
@@ -35,6 +39,7 @@ export function useSessionLifecycle(): UseSessionLifecycleResult {
   const accessToken = useAuthStore((state) => state.accessToken)
   const setSession = useAuthStore((state) => state.setSession)
   const clearSession = useAuthStore((state) => state.clearSession)
+  const markPasswordChangeRequired = useAuthStore((state) => state.markPasswordChangeRequired)
   const [isRestoringSession, setIsRestoringSession] = useState(true)
 
   // Mount-time restore attempt - runs exactly once, regardless of how many times setSession's
@@ -96,6 +101,17 @@ export function useSessionLifecycle(): UseSessionLifecycleResult {
       setUnauthorizedHandler(null)
     }
   }, [])
+
+  useEffect(() => {
+    setApiErrorListener((appError) => {
+      if (appError.code === PASSWORD_CHANGE_REQUIRED_CODE) {
+        markPasswordChangeRequired()
+      }
+    })
+    return () => {
+      setApiErrorListener(null)
+    }
+  }, [markPasswordChangeRequired])
 
   return { isRestoringSession }
 }

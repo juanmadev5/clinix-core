@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AppError } from '../../../shared/errors/AppError'
+import { Button, Field, FormActions, InlineAlert, TextInput } from '../../../shared/ui'
 import { VALIDATION_FAILED_CODE } from '../../../shared/errors/errorCodes'
 import { useCreatePatient } from '../hooks/useCreatePatient'
 import { PATIENT_DOCUMENT_ID_ALREADY_REGISTERED_CODE } from '../services/patientErrorCodes'
@@ -14,6 +15,8 @@ type TranslateFunction = ReturnType<typeof useTranslation>['t']
 
 interface CreatePatientFormProps {
   onCreated: (patient: Patient) => void
+  /** When given, offers a "Cancel" button next to submit (e.g. to close the dialog it's in). */
+  onCancel?: () => void
 }
 
 function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): string | null {
@@ -34,7 +37,7 @@ function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): 
  * `medic`/`special` only, per `patientAccessRules.ts`'s flat role gate, already enforced by this
  * screen's route guard.
  */
-export function CreatePatientForm({ onCreated }: CreatePatientFormProps) {
+export function CreatePatientForm({ onCreated, onCancel }: CreatePatientFormProps) {
   const { t } = useTranslation()
   const { createPatient, isCreating, createError } = useCreatePatient()
   const schema = useMemo(() => createPatientFormSchema(t), [t])
@@ -59,92 +62,35 @@ export function CreatePatientForm({ onCreated }: CreatePatientFormProps) {
   const topLevelErrorMessage = getTopLevelErrorMessage(createError, t)
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="fullName" className="text-sm font-medium text-text">
-            {t('patients.create.fullNameLabel')}
-          </label>
-          <input
-            id="fullName"
-            type="text"
-            autoComplete="name"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('fullName')}
-          />
-          {errors.fullName && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.fullName.message}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="documentId" className="text-sm font-medium text-text">
-            {t('patients.create.documentIdLabel')}
-          </label>
-          <input
-            id="documentId"
-            type="text"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('documentId')}
-          />
-          {errors.documentId && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.documentId.message}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="dateOfBirth" className="text-sm font-medium text-text">
-            {t('patients.create.dateOfBirthLabel')}
-          </label>
-          <input
-            id="dateOfBirth"
-            type="date"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('dateOfBirth')}
-          />
-          {errors.dateOfBirth && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.dateOfBirth.message}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="phone" className="text-sm font-medium text-text">
-            {t('patients.create.phoneLabel')}
-          </label>
-          <input
-            id="phone"
-            type="tel"
-            autoComplete="tel"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('phone')}
-          />
-          {errors.phone && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.phone.message}
-            </p>
-          )}
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field
+          label={t('patients.create.fullNameLabel')}
+          error={errors.fullName?.message}
+          isRequired
+          className="sm:col-span-2"
+        >
+          <TextInput type="text" autoComplete="name" {...register('fullName')} />
+        </Field>
+        <Field label={t('patients.create.documentIdLabel')} error={errors.documentId?.message} isRequired>
+          <TextInput type="text" {...register('documentId')} />
+        </Field>
+        <Field label={t('patients.create.dateOfBirthLabel')} error={errors.dateOfBirth?.message} isRequired>
+          <TextInput type="date" {...register('dateOfBirth')} />
+        </Field>
+        <Field label={t('patients.create.phoneLabel')} error={errors.phone?.message} className="sm:col-span-2">
+          <TextInput type="tel" autoComplete="tel" {...register('phone')} />
+        </Field>
       </div>
 
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
+      {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
 
-      <button
-        type="submit"
-        disabled={isCreating}
-        className="self-start rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isCreating ? t('patients.create.submitting') : t('patients.create.submit')}
-      </button>
+      <FormActions>
+        {onCancel && <Button onClick={onCancel}>{t('common.cancel')}</Button>}
+        <Button type="submit" variant="primary" isLoading={isCreating} loadingLabel={t('patients.create.submitting')}>
+          {t('patients.create.submit')}
+        </Button>
+      </FormActions>
     </form>
   )
 }

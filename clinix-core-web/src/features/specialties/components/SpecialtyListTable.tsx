@@ -1,43 +1,46 @@
+import { ClipboardList } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyState, Table, TableSkeleton, TBody, TD, TH, THead, TR } from '../../../shared/ui'
 import type { Specialty } from '../types/specialties.types'
+
+const SPECIALTY_COLUMN_COUNT = 1
 
 interface SpecialtyListTableProps {
   specialties: Specialty[]
   isLoading: boolean
+  /** Shown in the empty state, for a role that may create the first specialty. */
+  emptyStateAction?: ReactNode
 }
 
-/** The institution's specialty list - a flat-bordered table, not a card kit. Wrapped in
- * `overflow-x-auto` so the table scrolls horizontally on narrow viewports instead of needing a
- * separate mobile layout. */
-export function SpecialtyListTable({ specialties, isLoading }: SpecialtyListTableProps) {
+/** The institution's specialty list - a single-column table, so it never needs a stacked mobile layout. */
+export function SpecialtyListTable({ specialties, isLoading, emptyStateAction }: SpecialtyListTableProps) {
   const { t } = useTranslation()
 
   if (isLoading) {
-    return <p className="text-sm text-text-muted">{t('specialties.list.loading')}</p>
+    return <TableSkeleton label={t('specialties.list.loading')} columnCount={SPECIALTY_COLUMN_COUNT} />
   }
 
   if (specialties.length === 0) {
-    return <p className="text-sm text-text-muted">{t('specialties.list.empty')}</p>
+    return <EmptyState icon={ClipboardList} title={t('specialties.list.empty')} action={emptyStateAction} />
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-background text-text-muted">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">
-              {t('specialties.list.columns.name')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {specialties.map((specialty) => (
-            <tr key={specialty.id} className="border-t border-border">
-              <td className="whitespace-nowrap px-3 py-2 text-text">{specialty.name}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <THead>
+        <tr>
+          <TH>{t('specialties.list.columns.name')}</TH>
+        </tr>
+      </THead>
+      <TBody>
+        {specialties.map((specialty) => (
+          <TR key={specialty.id}>
+            <TD>
+              <span className="font-medium">{specialty.name}</span>
+            </TD>
+          </TR>
+        ))}
+      </TBody>
+    </Table>
   )
 }

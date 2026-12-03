@@ -1,9 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
+import type { FieldArrayWithId } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import type { AppError } from '../../../shared/errors/AppError'
 import { VALIDATION_FAILED_CODE } from '../../../shared/errors/errorCodes'
+import {
+  Button,
+  FormActions,
+  IconButton,
+  InlineAlert,
+  PanelBody,
+  TableSkeleton,
+  TextInput,
+  useShowToast,
+} from '../../../shared/ui'
+import { toHourMinute } from '../../../shared/utils/dates'
 import { getDayOfWeekLabel } from '../dayOfWeekLabels'
 import { useMedicSchedule } from '../hooks/useMedicSchedule'
 import {
@@ -16,21 +29,16 @@ import type { DayOfWeek, MedicScheduleBlockRecord, ScheduleBlock } from '../type
 import { medicScheduleFormSchema } from './medicScheduleFormSchema'
 import type { MedicScheduleFormValues } from './medicScheduleFormSchema'
 
+const SCHEDULE_COLUMN_COUNT = 3
+
 type TranslateFunction = ReturnType<typeof useTranslation>['t']
 
 interface MedicScheduleEditorProps {
   medicId: string
 }
 
-const DEFAULT_DAY: DayOfWeek = DAYS_OF_WEEK[0]
-/** A native `<input type="time">` value is `HH:mm` - this slices off the wire format's seconds
- * (`HH:mm:ss`) to populate it, and `toWireTime` below adds them back on submit. */
-const NATIVE_TIME_VALUE_LENGTH = 5
-
-function toTimeInputValue(time: string): string {
-  return time.slice(0, NATIVE_TIME_VALUE_LENGTH)
-}
-
+/** A native `<input type="time">` value is `HH:mm` - `toHourMinute` slices off the wire format's
+ * seconds (`HH:mm:ss`) to populate it, and this adds them back on submit. */
 function toWireTime(time: string): string {
   return `${time}:00`
 }
@@ -38,8 +46,8 @@ function toWireTime(time: string): string {
 function toFormBlocks(records: MedicScheduleBlockRecord[]): MedicScheduleFormValues['blocks'] {
   return records.map((record) => ({
     dayOfWeek: record.dayOfWeek,
-    startTime: toTimeInputValue(record.startTime),
-    endTime: toTimeInputValue(record.endTime),
+    startTime: toHourMinute(record.startTime),
+    endTime: toHourMinute(record.endTime),
   }))
 }
 
@@ -70,13 +78,31 @@ function getTopLevelErrorMessage(error: AppError | null, t: TranslateFunction): 
   return t('medicConfiguration.schedule.errors.generic')
 }
 
+interface IndexedScheduleField {
+  field: FieldArrayWithId<MedicScheduleFormValues, 'blocks'>
+  index: number
+}
+
+/** The form's blocks for one day, each paired with its index in the flat field array - the form
+ * stays one flat list (the backend's full-replace payload shape), only the rendering is per day. */
+function getDayFields(
+  fields: FieldArrayWithId<MedicScheduleFormValues, 'blocks'>[],
+  dayOfWeek: DayOfWeek,
+): IndexedScheduleField[] {
+  return fields
+    .map((field, index) => ({ field, index }))
+    .filter((indexedField) => indexedField.field.dayOfWeek === dayOfWeek)
+}
+
 /**
- * Editable weekly schedule for one médico - full-replace, per the backend's own contract: saving
- * always sends the complete new set of blocks, never a single added/removed one. Validation
- * mirrors clinix-core-server's rules exactly (see `medicScheduleFormSchema.ts`).
+ * Editable weekly schedule for one médico, laid out as one row per day with that day's time
+ * ranges - full-replace, per the backend's own contract: saving always sends the complete new set
+ * of blocks, never a single added/removed one. Validation mirrors clinix-core-server's rules
+ * exactly (see `medicScheduleFormSchema.ts`).
  */
 export function MedicScheduleEditor({ medicId }: MedicScheduleEditorProps) {
   const { t } = useTranslation()
+  const showToast = useShowToast()
   const { blocks, isLoading, loadError, saveSchedule, isSaving, saveError } = useMedicSchedule(medicId)
   const schema = useMemo(() => medicScheduleFormSchema(t), [t])
   const {
@@ -93,113 +119,106 @@ export function MedicScheduleEditor({ medicId }: MedicScheduleEditorProps) {
   }, [blocks, reset])
 
   const onSubmit = async (values: MedicScheduleFormValues) => {
-    await saveSchedule(toScheduleBlocks(values.blocks))
+    const savedBlocks = await saveSchedule(toScheduleBlocks(values.blocks))
+    if (savedBlocks) {
+      showToast(t('medicConfiguration.schedule.saved'))
+    }
   }
 
   const topLevelErrorMessage = getTopLevelErrorMessage(saveError, t)
   const blocksErrorMessage = typeof errors.blocks?.message === 'string' ? errors.blocks.message : null
 
   if (isLoading) {
-    return <p className="text-sm text-text-muted">{t('medicConfiguration.schedule.loading')}</p>
+    return <TableSkeleton label={t('medicConfiguration.schedule.loading')} columnCount={SCHEDULE_COLUMN_COUNT} rowCount={DAYS_OF_WEEK.length} />
   }
 
   if (loadError) {
     return (
-      <p className="text-sm text-danger" role="alert">
-        {t('medicConfiguration.schedule.errors.loadFailed')}
-      </p>
+      <PanelBody>
+        <InlineAlert>{t('medicConfiguration.schedule.errors.loadFailed')}</InlineAlert>
+      </PanelBody>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="flex flex-col gap-3">
-        {fields.map((field, index) => (
-          <div key={field.id} className="flex flex-wrap items-end gap-3 rounded-md border border-border p-3">
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`blocks.${index}.dayOfWeek`} className="text-sm font-medium text-text">
-                {t('medicConfiguration.schedule.dayLabel')}
-              </label>
-              <select
-                id={`blocks.${index}.dayOfWeek`}
-                className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-                {...register(`blocks.${index}.dayOfWeek`)}
-              >
-                {DAYS_OF_WEEK.map((day) => (
-                  <option key={day} value={day}>
-                    {getDayOfWeekLabel(t, day)}
-                  </option>
-                ))}
-              </select>
-            </div>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <ul className="divide-y divide-border">
+        {DAYS_OF_WEEK.map((dayOfWeek) => {
+          const dayLabel = getDayOfWeekLabel(t, dayOfWeek)
+          const dayFields = getDayFields(fields, dayOfWeek)
+          return (
+            <li key={dayOfWeek} className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:gap-6 sm:px-5">
+              <div className="flex items-center justify-between gap-3 sm:h-10 sm:w-40 sm:shrink-0">
+                <span className="text-sm font-semibold text-text">{dayLabel}</span>
+                <IconButton
+                  icon={Plus}
+                  label={t('medicConfiguration.schedule.addBlockForDay', { day: dayLabel })}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => append({ dayOfWeek, startTime: '', endTime: '' })}
+                />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                {dayFields.length === 0 && (
+                  <p className="text-sm text-text-muted sm:flex sm:h-10 sm:items-center">
+                    {t('medicConfiguration.schedule.noBlocks')}
+                  </p>
+                )}
+                {dayFields.map(({ field, index }) => {
+                  const blockErrors = errors.blocks?.[index]
+                  const blockErrorMessage = blockErrors?.startTime?.message ?? blockErrors?.endTime?.message
+                  return (
+                    <div key={field.id} className="flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <input type="hidden" {...register(`blocks.${index}.dayOfWeek`)} />
+                        <TextInput
+                          type="time"
+                          aria-label={t('medicConfiguration.schedule.startTimeLabelForDay', { day: dayLabel })}
+                          aria-invalid={blockErrors?.startTime ? true : undefined}
+                          className="flex-1 sm:w-32 sm:flex-none"
+                          {...register(`blocks.${index}.startTime`)}
+                        />
+                        <span aria-hidden="true" className="text-text-muted">
+                          –
+                        </span>
+                        <TextInput
+                          type="time"
+                          aria-label={t('medicConfiguration.schedule.endTimeLabelForDay', { day: dayLabel })}
+                          aria-invalid={blockErrors?.endTime ? true : undefined}
+                          className="flex-1 sm:w-32 sm:flex-none"
+                          {...register(`blocks.${index}.endTime`)}
+                        />
+                        <IconButton
+                          icon={Trash2}
+                          label={t('medicConfiguration.schedule.removeBlockForDay', { day: dayLabel })}
+                          variant="dangerGhost"
+                          size="sm"
+                          onClick={() => remove(index)}
+                        />
+                      </div>
+                      {blockErrorMessage && (
+                        <p role="alert" className="text-sm text-danger">
+                          {blockErrorMessage}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`blocks.${index}.startTime`} className="text-sm font-medium text-text">
-                {t('medicConfiguration.schedule.startTimeLabel')}
-              </label>
-              <input
-                id={`blocks.${index}.startTime`}
-                type="time"
-                className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-                {...register(`blocks.${index}.startTime`)}
-              />
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label htmlFor={`blocks.${index}.endTime`} className="text-sm font-medium text-text">
-                {t('medicConfiguration.schedule.endTimeLabel')}
-              </label>
-              <input
-                id={`blocks.${index}.endTime`}
-                type="time"
-                className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-                {...register(`blocks.${index}.endTime`)}
-              />
-              {errors.blocks?.[index]?.endTime && (
-                <p className="text-sm text-danger" role="alert">
-                  {errors.blocks[index]?.endTime?.message}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => remove(index)}
-              className="rounded-md border border-danger px-3 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-danger hover:text-on-accent"
-            >
-              {t('medicConfiguration.schedule.removeBlock')}
-            </button>
-          </div>
-        ))}
+      <div className="flex flex-col gap-3 border-t border-border bg-surface-muted px-4 py-3 sm:px-5">
+        {blocksErrorMessage && <InlineAlert>{blocksErrorMessage}</InlineAlert>}
+        {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
+        <FormActions>
+          <Button type="submit" variant="primary" isLoading={isSaving} loadingLabel={t('medicConfiguration.schedule.saving')}>
+            {t('medicConfiguration.schedule.save')}
+          </Button>
+        </FormActions>
       </div>
-
-      <button
-        type="button"
-        onClick={() => append({ dayOfWeek: DEFAULT_DAY, startTime: '', endTime: '' })}
-        className="self-start rounded-md border border-border px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-background"
-      >
-        {t('medicConfiguration.schedule.addBlock')}
-      </button>
-
-      {blocksErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {blocksErrorMessage}
-        </p>
-      )}
-
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={isSaving}
-        className="self-start rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSaving ? t('medicConfiguration.schedule.saving') : t('medicConfiguration.schedule.save')}
-      </button>
     </form>
   )
 }

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Field, FieldSkeleton, InlineAlert, Select } from '../../../shared/ui'
 import { useMedicOptions } from '../hooks/useMedicOptions'
 
 interface MedicSelectorProps {
@@ -13,32 +14,20 @@ export function MedicSelector({ selectedMedicId, onSelectMedic }: MedicSelectorP
   const { medics, isLoading, loadError } = useMedicOptions()
 
   if (isLoading) {
-    return <p className="text-sm text-text-muted">{t('medicConfiguration.selector.loading')}</p>
+    return <FieldSkeleton label={t('medicConfiguration.selector.loading')} />
   }
 
   if (loadError) {
-    return (
-      <p className="text-sm text-danger" role="alert">
-        {t('medicConfiguration.selector.errors.loadFailed')}
-      </p>
-    )
+    return <InlineAlert>{t('medicConfiguration.selector.errors.loadFailed')}</InlineAlert>
   }
 
   if (medics.length === 0) {
-    return <p className="text-sm text-text-muted">{t('medicConfiguration.selector.noMedics')}</p>
+    return <InlineAlert tone="info">{t('medicConfiguration.selector.noMedics')}</InlineAlert>
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor="medicSelector" className="text-sm font-medium text-text">
-        {t('medicConfiguration.selector.label')}
-      </label>
-      <select
-        id="medicSelector"
-        value={selectedMedicId ?? ''}
-        onChange={(event) => onSelectMedic(event.target.value)}
-        className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-      >
+    <Field label={t('medicConfiguration.selector.label')} className="sm:max-w-sm">
+      <Select value={selectedMedicId ?? ''} onChange={(event) => onSelectMedic(event.target.value)}>
         <option value="" disabled>
           {t('medicConfiguration.selector.placeholder')}
         </option>
@@ -47,7 +36,7 @@ export function MedicSelector({ selectedMedicId, onSelectMedic }: MedicSelectorP
             {medic.firstName} {medic.lastName}
           </option>
         ))}
-      </select>
-    </div>
+      </Select>
+    </Field>
   )
 }

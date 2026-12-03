@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UNKNOWN_ERROR_CODE } from '../../../shared/errors/errorCodes'
 import { PATIENT_ACCESS_DENIED_CODE } from '../services/clinicalRecordErrorCodes'
@@ -27,7 +28,7 @@ describe('ConsultationNotesSection', () => {
   })
 
   describe('given the backend denies this médico access to the patient (403 PATIENT_ACCESS_DENIED)', () => {
-    it('then it shows the access-denied message and hides the create form', async () => {
+    it('then it shows the access-denied message and hides the new-note action', async () => {
       // Given
       listConsultationNotesMock.mockRejectedValue({
         code: PATIENT_ACCESS_DENIED_CODE,
@@ -40,12 +41,12 @@ describe('ConsultationNotesSection', () => {
 
       // Then
       expect(await screen.findByRole('alert')).toHaveTextContent(/no tenés acceso a la historia clínica/i)
-      expect(screen.queryByRole('button', { name: /guardar nota/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /nueva nota/i })).not.toBeInTheDocument()
     })
   })
 
   describe('given the list call fails for any other reason', () => {
-    it('then it shows the section-specific load error and keeps the create form available', async () => {
+    it('then it shows the section-specific load error and keeps the new-note action available', async () => {
       // Given
       listConsultationNotesMock.mockRejectedValue({ code: UNKNOWN_ERROR_CODE, message: 'Boom.', status: 500 })
 
@@ -54,7 +55,25 @@ describe('ConsultationNotesSection', () => {
 
       // Then
       expect(await screen.findByRole('alert')).toHaveTextContent(/no se pudieron cargar las notas de consulta/i)
-      expect(screen.getByRole('button', { name: /guardar nota/i })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /nueva nota/i })).toBeInTheDocument()
+    })
+  })
+
+  describe('given the list loaded', () => {
+    describe('when the new-note action is clicked', () => {
+      it('then it opens the create form in a dialog', async () => {
+        // Given
+        listConsultationNotesMock.mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 })
+        render(<ConsultationNotesSection patientId={PATIENT_ID} />)
+        const user = userEvent.setup()
+
+        // When
+        await user.click(await screen.findByRole('button', { name: /nueva nota/i }))
+
+        // Then
+        const dialog = screen.getByRole('dialog', { name: /registrar una nota de consulta/i })
+        expect(within(dialog).getByRole('button', { name: /guardar nota/i })).toBeInTheDocument()
+      })
     })
   })
 })

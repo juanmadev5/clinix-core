@@ -54,6 +54,21 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
   unauthorizedHandler = handler
 }
 
+/**
+ * Notified of every normalized non-2xx response, after the 401 refresh-and-retry dance - lets a
+ * feature react app-wide to a cross-cutting error code (e.g. the auth feature routing to the
+ * change-password screen on `PASSWORD_CHANGE_REQUIRED`) without `shared/` knowing any feature's
+ * codes. Purely an observer: the caller still receives the same rejected `AppError`.
+ */
+type ApiErrorListener = (appError: AppError) => void
+
+let apiErrorListener: ApiErrorListener | null = null
+
+/** Registers (or clears, via `null`) the single app-wide {@link ApiErrorListener}. */
+export function setApiErrorListener(listener: ApiErrorListener | null): void {
+  apiErrorListener = listener
+}
+
 function buildFieldErrors(problemDetails: ProblemDetailsBodyDto): AppErrorFieldError[] | undefined {
   if (!problemDetails.errors) {
     return undefined
@@ -150,7 +165,9 @@ async function resolveResponseBody<TResponseBody>(
   suppressErrorLog: boolean | undefined,
 ): Promise<TResponseBody> {
   if (!response.ok) {
-    throw await toAppErrorFromResponse(response, suppressErrorLog)
+    const appError = await toAppErrorFromResponse(response, suppressErrorLog)
+    apiErrorListener?.(appError)
+    throw appError
   }
 
   if (response.status === NO_CONTENT_STATUS) {

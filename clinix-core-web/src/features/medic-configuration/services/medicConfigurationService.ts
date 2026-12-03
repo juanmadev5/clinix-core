@@ -1,4 +1,5 @@
 import type {
+  ConsultingRoomNumber,
   MedicScheduleBlockRecord,
   MedicSpecialtyEnablementRecord,
   ScheduleBlock,
@@ -6,8 +7,8 @@ import type {
 } from '../types/medicConfiguration.types'
 
 /**
- * One method per `clinix-core-server` `MedicSchedulesController`/`MedicSpecialtiesController`
- * endpoint this feature needs. `HttpMedicConfigurationService` is the real `fetch`-based
+ * One method per `clinix-core-server` `MedicSchedulesController`/`MedicSpecialtiesController`/
+ * consulting-room-number endpoint this feature needs. `HttpMedicConfigurationService` is the real `fetch`-based
  * implementation; any future alternative implementation satisfies this exact same interface, so
  * swapping one for the other is a one-line change in `services/index.ts` - no hook or component
  * changes.
@@ -36,4 +37,14 @@ export interface MedicConfigurationService {
     enablements: SpecialtyEnablement[],
     accessToken: string,
   ): Promise<MedicSpecialtyEnablementRecord[]>
+  /** The médico's current consulting room number (`null` if unassigned). `admin` may read any
+   * médico's; a médico may read their own in either institution mode. */
+  getConsultingRoomNumber(medicId: string, accessToken: string): Promise<ConsultingRoomNumber>
+  /** Assigns the médico's consulting room number, or clears it with `null` - same
+   * institution-mode-derived rule as the schedule/specialties writes. */
+  assignConsultingRoomNumber(
+    medicId: string,
+    consultingRoomNumber: ConsultingRoomNumber,
+    accessToken: string,
+  ): Promise<ConsultingRoomNumber>
 }

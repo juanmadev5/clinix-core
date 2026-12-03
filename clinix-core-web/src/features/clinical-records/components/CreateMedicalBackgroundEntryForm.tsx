@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { Button, Field, FormActions, InlineAlert, Select, TextInput } from '../../../shared/ui'
 import { useCreateMedicalBackgroundEntry } from '../hooks/useCreateMedicalBackgroundEntry'
 import type { MedicalBackgroundEntry } from '../types/clinicalRecords.types'
 import { getClinicalRecordWriteErrorMessage } from './clinicalRecordErrorMessages'
@@ -14,6 +15,8 @@ import type { CreateMedicalBackgroundEntryFormValues } from './createMedicalBack
 interface CreateMedicalBackgroundEntryFormProps {
   patientId: string
   onCreated: (entry: MedicalBackgroundEntry) => void
+  /** When given, offers a "Cancel" button next to submit (e.g. to close the dialog it's in). */
+  onCancel?: () => void
 }
 
 /**
@@ -22,7 +25,7 @@ interface CreateMedicalBackgroundEntryFormProps {
  * (a wrong/resolved entry is later deactivated, see `MedicalBackgroundEntryListTable`), but this
  * form itself only ever creates.
  */
-export function CreateMedicalBackgroundEntryForm({ patientId, onCreated }: CreateMedicalBackgroundEntryFormProps) {
+export function CreateMedicalBackgroundEntryForm({ patientId, onCreated, onCancel }: CreateMedicalBackgroundEntryFormProps) {
   const { t } = useTranslation()
   const { createEntry, isCreating, createError } = useCreateMedicalBackgroundEntry(patientId)
   const schema = useMemo(() => createMedicalBackgroundEntryFormSchema(t), [t])
@@ -47,56 +50,36 @@ export function CreateMedicalBackgroundEntryForm({ patientId, onCreated }: Creat
   const topLevelErrorMessage = getClinicalRecordWriteErrorMessage(createError, t)
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="medicalBackgroundType" className="text-sm font-medium text-text">
-            {t('clinicalRecords.medicalBackground.create.typeLabel')}
-          </label>
-          <select
-            id="medicalBackgroundType"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('type')}
-          >
-            {MEDICAL_BACKGROUND_ENTRY_TYPES.map((entryType) => (
-              <option key={entryType} value={entryType}>
-                {t(`clinicalRecords.medicalBackground.types.${entryType}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="medicalBackgroundDescription" className="text-sm font-medium text-text">
-            {t('clinicalRecords.medicalBackground.create.descriptionLabel')}
-          </label>
-          <input
-            id="medicalBackgroundDescription"
-            type="text"
-            className="rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary"
-            {...register('description')}
-          />
-          {errors.description && (
-            <p className="text-sm text-danger" role="alert">
-              {errors.description.message}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {topLevelErrorMessage && (
-        <p className="text-sm text-danger" role="alert">
-          {topLevelErrorMessage}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={isCreating}
-        className="self-start rounded-md bg-primary px-4 py-2 font-medium text-on-accent transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5" noValidate>
+      <Field label={t('clinicalRecords.medicalBackground.create.typeLabel')} className="sm:max-w-xs">
+        <Select {...register('type')}>
+          {MEDICAL_BACKGROUND_ENTRY_TYPES.map((entryType) => (
+            <option key={entryType} value={entryType}>
+              {t(`clinicalRecords.medicalBackground.types.${entryType}`)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field
+        label={t('clinicalRecords.medicalBackground.create.descriptionLabel')}
+        error={errors.description?.message}
       >
-        {isCreating ? t('clinicalRecords.medicalBackground.create.submitting') : t('clinicalRecords.medicalBackground.create.submit')}
-      </button>
+        <TextInput type="text" {...register('description')} />
+      </Field>
+
+      {topLevelErrorMessage && <InlineAlert>{topLevelErrorMessage}</InlineAlert>}
+
+      <FormActions>
+        {onCancel && <Button onClick={onCancel}>{t('common.cancel')}</Button>}
+        <Button
+          type="submit"
+          variant="primary"
+          isLoading={isCreating}
+          loadingLabel={t('clinicalRecords.medicalBackground.create.submitting')}
+        >
+          {t('clinicalRecords.medicalBackground.create.submit')}
+        </Button>
+      </FormActions>
     </form>
   )
 }

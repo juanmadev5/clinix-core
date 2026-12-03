@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { isAppError } from '../errors/AppError'
 import { logger } from '../lib/logger'
 import { API_BASE_URL } from './apiConfig'
-import { apiRequest, setUnauthorizedHandler } from './httpClient'
+import { apiRequest, setApiErrorListener, setUnauthorizedHandler } from './httpClient'
 
 const TEST_PATH = '/api/v1/test-resource'
 const TEST_URL = `${API_BASE_URL}${TEST_PATH}`
@@ -22,6 +22,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => {
   server.resetHandlers()
   setUnauthorizedHandler(null)
+  setApiErrorListener(null)
 })
 afterAll(() => server.close())
 
@@ -310,6 +311,47 @@ describe('apiRequest - FormData body', () => {
       // Then
       expect(capturedContentType).toBe('application/json')
       expect(capturedBody).toEqual({ name: 'Ada' })
+    })
+  })
+})
+
+describe('apiRequest - API error listener', () => {
+  describe('given a registered API error listener', () => {
+    describe('when apiRequest gets a non-2xx response', () => {
+      it('then the listener receives the same AppError the caller is rejected with', async () => {
+        // Given
+        server.use(
+          http.get(TEST_URL, () =>
+            HttpResponse.json({ title: 'Change required.', status: 403, code: 'PASSWORD_CHANGE_REQUIRED' }, { status: 403 }),
+          ),
+        )
+        const listener = vi.fn()
+        setApiErrorListener(listener)
+
+        // When
+        const result = await apiRequest({ method: 'GET', path: TEST_PATH, suppressErrorLog: true }).catch(
+          (error: unknown) => error,
+        )
+
+        // Then
+        expect(listener).toHaveBeenCalledTimes(1)
+        expect(listener).toHaveBeenCalledWith(result)
+      })
+    })
+
+    describe('when apiRequest succeeds', () => {
+      it('then the listener is never called', async () => {
+        // Given
+        server.use(http.get(TEST_URL, () => HttpResponse.json({ ok: true })))
+        const listener = vi.fn()
+        setApiErrorListener(listener)
+
+        // When
+        await apiRequest({ method: 'GET', path: TEST_PATH })
+
+        // Then
+        expect(listener).not.toHaveBeenCalled()
+      })
     })
   })
 })

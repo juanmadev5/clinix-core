@@ -1,7 +1,7 @@
 /** clinix-core-server's documented error codes for the historia clínica endpoints - see
  * `ConsultationNotesController`/`PrescriptionsController`/`PatientMedicalBackgroundController`/
  * `PatientAttachmentsController` and their respective exception handlers for where each one is
- * raised - plus the one client-side-only code this feature raises itself, marked as such below. */
+ * raised - plus the client-side-only codes this feature raises itself, marked as such below. */
 
 /** 403 - `IPatientAccessGuard` denies access to this exact patient for the acting médico/special,
  * checked before resolving the patient so an unauthorized caller can't distinguish "denied" from

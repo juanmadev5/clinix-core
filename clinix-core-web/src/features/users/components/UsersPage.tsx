@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useAuth } from '../../auth/hooks/useAuth'
 import { PaginationControls } from '../../../shared/components/PaginationControls'
+import { Button, Dialog, Drawer, InlineAlert, PageContainer, PageHeader, Panel, PanelBody, useShowToast } from '../../../shared/ui'
+import { useAuth } from '../../auth/hooks/useAuth'
 import { useUserList } from '../hooks/useUserList'
-import { getListRoleFilterOptions } from '../userRoleHierarchy'
+import { getCreatableRoles, getListRoleFilterOptions } from '../userRoleHierarchy'
 import type { PasswordResetResult, UserAccount, UserAccountStatus } from '../types/users.types'
 import { CreateUserForm } from './CreateUserForm'
 import { UserAccountActionsPanel } from './UserAccountActionsPanel'
@@ -11,12 +13,13 @@ import { UserAccountsTable } from './UserAccountsTable'
 import { UserListFilters } from './UserListFilters'
 
 /**
- * The users-management screen: creating a new account, browsing the paginated list of accounts
- * the signed-in role is allowed to see, and managing whichever account the acting user selects
- * from that list (deactivate/reactivate, reset its password) - not just the one just created.
+ * The users-management screen: the paginated list of accounts the signed-in role is allowed to
+ * see, a "new account" dialog, and a side panel for managing whichever account the acting user
+ * selects from that list (deactivate/reactivate, reset its password).
  */
 export function UsersPage() {
   const { t } = useTranslation()
+  const showToast = useShowToast()
   const { user: actingUser } = useAuth()
   const {
     accounts,
@@ -31,14 +34,16 @@ export function UsersPage() {
     setPage,
     refetch,
   } = useUserList()
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [selectedAccount, setSelectedAccount] = useState<UserAccountStatus | null>(null)
   const [lastPasswordReset, setLastPasswordReset] = useState<PasswordResetResult | null>(null)
 
   const roleFilterOptions = actingUser ? getListRoleFilterOptions(actingUser.role) : []
+  const canCreateAccounts = actingUser !== null && getCreatableRoles(actingUser.role).length > 0
 
   const handleCreated = (account: UserAccount) => {
-    setSelectedAccount({ ...account, isActive: true })
-    setLastPasswordReset(null)
+    setIsCreateDialogOpen(false)
+    showToast(t('users.create.success', { email: account.email }))
     refetch()
   }
 
@@ -47,61 +52,80 @@ export function UsersPage() {
     refetch()
   }
 
+  const handleSelectAccount = (account: UserAccountStatus) => {
+    setSelectedAccount(account)
+    setLastPasswordReset(null)
+  }
+
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-8 p-4 sm:p-6">
-      <section className="flex flex-col gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-text">{t('users.create.title')}</h1>
-          <p className="mt-1 text-sm text-text-muted">{t('users.create.subtitle')}</p>
-        </div>
-        <CreateUserForm onCreated={handleCreated} />
-      </section>
+    <PageContainer>
+      <PageHeader
+        title={t('users.navLabel')}
+        description={t('users.list.subtitle')}
+        actions={
+          canCreateAccounts && (
+            <Button variant="primary" icon={UserPlus} onClick={() => setIsCreateDialogOpen(true)}>
+              {t('users.list.newAccount')}
+            </Button>
+          )
+        }
+      />
 
-      <section className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-text">{t('users.list.title')}</h2>
-          <p className="mt-1 text-sm text-text-muted">{t('users.list.subtitle')}</p>
-        </div>
-
-        <UserListFilters
-          roleOptions={roleFilterOptions}
-          roleValue={roleFilter}
-          onRoleChange={setRoleFilter}
-          isActiveValue={isActiveFilter}
-          onIsActiveChange={setIsActiveFilter}
-        />
-
-        {listError ? (
-          <p className="text-sm text-danger" role="alert">
-            {t('users.list.errors.generic')}
-          </p>
-        ) : (
+      <Panel
+        isFlush
+        toolbar={
+          <UserListFilters
+            roleOptions={roleFilterOptions}
+            roleValue={roleFilter}
+            onRoleChange={setRoleFilter}
+            isActiveValue={isActiveFilter}
+            onIsActiveChange={setIsActiveFilter}
+          />
+        }
+      >
+        {listError && (
+          <PanelBody>
+            <InlineAlert>{t('users.list.errors.generic')}</InlineAlert>
+          </PanelBody>
+        )}
+        {!listError && (
           <>
             <UserAccountsTable
               accounts={accounts}
               isLoading={isLoading}
               selectedAccountId={selectedAccount?.id ?? null}
-              onSelectAccount={setSelectedAccount}
+              onSelectAccount={handleSelectAccount}
             />
             <PaginationControls page={page} totalPages={totalPages} onPageChange={setPage} />
           </>
         )}
-      </section>
+      </Panel>
 
-      {selectedAccount && (
-        <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-text">{t('users.manage.title')}</h2>
-            <p className="mt-1 text-sm text-text-muted">{t('users.manage.subtitle')}</p>
-          </div>
+      <Dialog
+        isOpen={isCreateDialogOpen}
+        onClose={() => setIsCreateDialogOpen(false)}
+        title={t('users.create.title')}
+        description={t('users.create.subtitle')}
+      >
+        <CreateUserForm onCreated={handleCreated} onCancel={() => setIsCreateDialogOpen(false)} />
+      </Dialog>
+
+      <Drawer
+        isOpen={selectedAccount !== null}
+        onClose={() => setSelectedAccount(null)}
+        title={t('users.manage.title')}
+        description={t('users.manage.subtitle')}
+      >
+        {selectedAccount && (
           <UserAccountActionsPanel
+            key={selectedAccount.id}
             account={selectedAccount}
             lastPasswordReset={lastPasswordReset}
             onStatusChanged={handleStatusChanged}
             onPasswordReset={setLastPasswordReset}
           />
-        </section>
-      )}
-    </div>
+        )}
+      </Drawer>
+    </PageContainer>
   )
 }

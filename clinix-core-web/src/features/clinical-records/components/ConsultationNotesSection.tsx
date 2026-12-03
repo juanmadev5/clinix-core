@@ -1,3 +1,4 @@
+import { FilePlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PaginationControls } from '../../../shared/components/PaginationControls'
 import { useConsultationNoteList } from '../hooks/useConsultationNoteList'
@@ -9,8 +10,8 @@ interface ConsultationNotesSectionProps {
   patientId: string
 }
 
-/** The "diagnósticos y notas de consulta" tab: recording a new note and browsing this patient's
- * existing ones, most recently created first. */
+/** The "diagnósticos y notas de consulta" tab: this patient's notes, most recently created first,
+ * and recording a new one. */
 export function ConsultationNotesSection({ patientId }: ConsultationNotesSectionProps) {
   const { t } = useTranslation()
   const { notes, page, totalPages, isLoading, listError, setPage, refetchFromFirstPage } =
@@ -18,9 +19,15 @@ export function ConsultationNotesSection({ patientId }: ConsultationNotesSection
 
   return (
     <PatientRecordSection
-      createTitle={t('clinicalRecords.consultationNotes.create.title')}
-      createForm={<CreateConsultationNoteForm patientId={patientId} onCreated={refetchFromFirstPage} />}
       listTitle={t('clinicalRecords.consultationNotes.list.title')}
+      createActionLabel={t('clinicalRecords.consultationNotes.create.openAction')}
+      createActionIcon={FilePlus}
+      createDialogTitle={t('clinicalRecords.consultationNotes.create.title')}
+      createSuccessMessage={t('clinicalRecords.consultationNotes.create.success')}
+      renderCreateForm={({ onCreated, onCancel }) => (
+        <CreateConsultationNoteForm patientId={patientId} onCreated={onCreated} onCancel={onCancel} />
+      )}
+      onCreated={refetchFromFirstPage}
       listError={listError}
       genericListErrorMessage={t('clinicalRecords.consultationNotes.list.errors.generic')}
       list={

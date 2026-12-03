@@ -83,6 +83,7 @@ describe('useAuth', () => {
         useAuthStore.getState().setSession({
           user: { id: '1', email: 'medic@clinixcore.test', role: 'Medic' },
           accessToken: 'fake-token',
+          mustChangePassword: false,
         })
         const { result } = renderHook(() => useAuth())
 
@@ -107,6 +108,7 @@ describe('useAuth', () => {
         useAuthStore.getState().setSession({
           user: { id: '1', email: 'medic@clinixcore.test', role: 'Medic' },
           accessToken: 'fake-token',
+          mustChangePassword: false,
         })
         const { result } = renderHook(() => useAuth())
 

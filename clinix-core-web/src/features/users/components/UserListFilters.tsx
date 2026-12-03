@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Field, Select } from '../../../shared/ui'
 import type { Role } from '../../auth/types/auth.types'
 import { RoleSelectOptions } from './RoleSelectOptions'
 
@@ -31,6 +32,13 @@ function toActiveFilterOption(isActiveValue: boolean | undefined): ActiveFilterO
   return 'all'
 }
 
+function toRoleFilterValue(selectedValue: string): Role | undefined {
+  if (selectedValue === '') {
+    return undefined
+  }
+  return selectedValue as Role
+}
+
 /** The accounts list's filter bar - role (when meaningful for the signed-in user) and status. */
 export function UserListFilters({
   roleOptions,
@@ -40,43 +48,28 @@ export function UserListFilters({
   onIsActiveChange,
 }: UserListFiltersProps) {
   const { t } = useTranslation()
-  const selectClassName =
-    'rounded-md border border-border bg-surface px-3 py-2 text-text focus:outline-2 focus:outline-primary'
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
+    <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end sm:gap-4">
       {roleOptions.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor="userListRoleFilter" className="text-sm font-medium text-text">
-            {t('users.list.filters.roleLabel')}
-          </label>
-          <select
-            id="userListRoleFilter"
-            value={roleValue ?? ''}
-            onChange={(event) => onRoleChange(event.target.value === '' ? undefined : (event.target.value as Role))}
-            className={selectClassName}
-          >
+        <Field label={t('users.list.filters.roleLabel')} className="sm:w-56">
+          <Select value={roleValue ?? ''} onChange={(event) => onRoleChange(toRoleFilterValue(event.target.value))}>
             <option value="">{t('users.list.filters.allRoles')}</option>
             <RoleSelectOptions roles={roleOptions} />
-          </select>
-        </div>
+          </Select>
+        </Field>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="userListStatusFilter" className="text-sm font-medium text-text">
-          {t('users.list.filters.statusLabel')}
-        </label>
-        <select
-          id="userListStatusFilter"
+      <Field label={t('users.list.filters.statusLabel')} className="sm:w-56">
+        <Select
           value={toActiveFilterOption(isActiveValue)}
           onChange={(event) => onIsActiveChange(ACTIVE_FILTER_TO_VALUE[event.target.value as ActiveFilterOption])}
-          className={selectClassName}
         >
           <option value="all">{t('users.list.filters.allStatuses')}</option>
           <option value="active">{t('users.manage.statusActive')}</option>
           <option value="inactive">{t('users.manage.statusInactive')}</option>
-        </select>
-      </div>
+        </Select>
+      </Field>
     </div>
   )
 }

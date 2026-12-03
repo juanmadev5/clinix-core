@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MEDICAL_BACKGROUND_ENTRY_ALREADY_DEACTIVATED_CODE } from '../services/clinicalRecordErrorCodes'
@@ -74,6 +74,7 @@ describe('MedicalBackgroundEntryListTable', () => {
 
         // When
         await user.click(screen.getByRole('button', { name: /desactivar/i }))
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /^desactivar$/i }))
 
         // Then
         await vi.waitFor(() => expect(onChanged).toHaveBeenCalled())
@@ -102,10 +103,36 @@ describe('MedicalBackgroundEntryListTable', () => {
 
         // When
         await user.click(screen.getByRole('button', { name: /desactivar/i }))
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /^desactivar$/i }))
 
         // Then
         expect(await screen.findByText(/ya está desactivado/i)).toBeInTheDocument()
         expect(onChanged).toHaveBeenCalledTimes(1)
+      })
+    })
+
+    describe('when the confirmation is dismissed', () => {
+      it('then it never deactivates the entry', async () => {
+        // Given
+        const onChanged = vi.fn()
+        render(
+          <MedicalBackgroundEntryListTable
+            patientId={PATIENT_ID}
+            entries={[ACTIVE_ENTRY]}
+            isLoading={false}
+            onChanged={onChanged}
+          />,
+        )
+        const user = userEvent.setup()
+        await user.click(screen.getByRole('button', { name: /desactivar/i }))
+
+        // When
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /cancelar/i }))
+
+        // Then
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+        expect(deactivateMedicalBackgroundEntryMock).not.toHaveBeenCalled()
+        expect(onChanged).not.toHaveBeenCalled()
       })
     })
   })

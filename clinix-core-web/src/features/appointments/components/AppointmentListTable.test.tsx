@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppointmentListTable } from './AppointmentListTable'
@@ -22,8 +22,12 @@ function mockUseCancelAppointment(overrides: Partial<ReturnType<typeof useCancel
 const SCHEDULED_APPOINTMENT = {
   id: 'appointment-1',
   patientId: 'patient-1',
+  patientFullName: 'Ada Lovelace',
   medicId: 'medic-1',
+  medicFirstName: 'Grace',
+  medicLastName: 'Hopper',
   specialtyId: 'specialty-1',
+  specialtyName: 'Cardiología',
   date: '2026-03-10',
   startTime: '09:00:00',
   endTime: '09:30:00',
@@ -47,6 +51,7 @@ describe('AppointmentListTable', () => {
           appointments={[SCHEDULED_APPOINTMENT]}
           isLoading={false}
           onChanged={vi.fn()}
+          canManageAppointments
           onReschedule={vi.fn()}
         />,
       )
@@ -54,6 +59,42 @@ describe('AppointmentListTable', () => {
       // Then
       expect(screen.getByRole('button', { name: /cancelar/i })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /reprogramar/i })).toBeInTheDocument()
+    })
+  })
+
+  it('hides mutation actions for a read-only agenda with scheduled appointments', () => {
+    render(
+      <AppointmentListTable
+        appointments={[SCHEDULED_APPOINTMENT]}
+        isLoading={false}
+        canManageAppointments={false}
+        onChanged={vi.fn()}
+        onReschedule={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /cancelar|reprogramar/i })).not.toBeInTheDocument()
+  })
+
+  describe('given an appointment with resolved names', () => {
+    it('then it shows the patient, médico and specialty names instead of ids', () => {
+      // When
+      render(
+        <AppointmentListTable
+          appointments={[SCHEDULED_APPOINTMENT]}
+          isLoading={false}
+          onChanged={vi.fn()}
+          canManageAppointments
+          onReschedule={vi.fn()}
+        />,
+      )
+
+      // Then
+      expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
+      expect(screen.getByText('Grace Hopper')).toBeInTheDocument()
+      expect(screen.getByText('Cardiología')).toBeInTheDocument()
+      expect(screen.queryByText('patient-1')).not.toBeInTheDocument()
     })
   })
 
@@ -65,6 +106,7 @@ describe('AppointmentListTable', () => {
           appointments={[CANCELLED_APPOINTMENT]}
           isLoading={false}
           onChanged={vi.fn()}
+          canManageAppointments
           onReschedule={vi.fn()}
         />,
       )
@@ -86,6 +128,7 @@ describe('AppointmentListTable', () => {
             appointments={[SCHEDULED_APPOINTMENT]}
             isLoading={false}
             onChanged={onChanged}
+            canManageAppointments
             onReschedule={vi.fn()}
           />,
         )
@@ -93,10 +136,37 @@ describe('AppointmentListTable', () => {
 
         // When
         await user.click(screen.getByRole('button', { name: /cancelar/i }))
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /cancelar turno/i }))
 
         // Then
         await vi.waitFor(() => expect(cancelAppointmentMock).toHaveBeenCalledWith(SCHEDULED_APPOINTMENT.id))
         await vi.waitFor(() => expect(onChanged).toHaveBeenCalled())
+      })
+    })
+
+    describe('when the confirmation is dismissed', () => {
+      it('then it never cancels the appointment', async () => {
+        // Given
+        const onChanged = vi.fn()
+        render(
+          <AppointmentListTable
+            appointments={[SCHEDULED_APPOINTMENT]}
+            isLoading={false}
+            onChanged={onChanged}
+            canManageAppointments
+            onReschedule={vi.fn()}
+          />,
+        )
+        const user = userEvent.setup()
+        await user.click(screen.getByRole('button', { name: /cancelar/i }))
+
+        // When
+        await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /volver/i }))
+
+        // Then
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+        expect(cancelAppointmentMock).not.toHaveBeenCalled()
+        expect(onChanged).not.toHaveBeenCalled()
       })
     })
 
@@ -114,6 +184,7 @@ describe('AppointmentListTable', () => {
             appointments={[SCHEDULED_APPOINTMENT]}
             isLoading={false}
             onChanged={onChanged}
+            canManageAppointments
             onReschedule={vi.fn()}
           />,
         )
@@ -134,6 +205,7 @@ describe('AppointmentListTable', () => {
           appointments={[SCHEDULED_APPOINTMENT]}
           isLoading={false}
           onChanged={vi.fn()}
+          canManageAppointments
           onReschedule={onReschedule}
         />,
       )

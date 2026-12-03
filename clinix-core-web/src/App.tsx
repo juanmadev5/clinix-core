@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { RouterProvider } from 'react-router-dom'
 import { useSessionLifecycle } from './features/auth/hooks/useSessionLifecycle'
 import { ErrorBoundary } from './shared/components/ErrorBoundary'
+import { Spinner } from './shared/ui'
 import { router } from './app/routes'
 
 function App() {
@@ -13,13 +14,12 @@ function App() {
 
   return (
     <ErrorBoundary>
-      {isRestoringSession ? (
-        <div className="flex min-h-screen items-center justify-center bg-background text-text">
-          {t('app.restoringSession')}
+      {isRestoringSession && (
+        <div className="flex min-h-screen items-center justify-center bg-background text-text-muted">
+          <Spinner label={t('app.restoringSession')} />
         </div>
-      ) : (
-        <RouterProvider router={router} />
       )}
+      {!isRestoringSession && <RouterProvider router={router} />}
     </ErrorBoundary>
   )
 }

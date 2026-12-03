@@ -9,6 +9,7 @@ const FIRST_PAGE = 1
 const PAGE_SIZE = 20
 
 interface UseAppointmentListResult {
+  canManageAppointments: boolean
   appointments: Appointment[]
   page: number
   totalPages: number
@@ -30,9 +31,16 @@ interface UseAppointmentListResult {
  */
 export function useAppointmentList(filter: AppointmentListFilter): UseAppointmentListResult {
   const { accessToken } = useAuth()
-  const { medicId, from, to } = filter
+  const { medicId, status, from, to } = filter
+  const [canManageAppointments, setCanManageAppointments] = useState(false)
   const [appointments, setAppointments] = useState<Appointment[]>([])
-  const [page, setPage] = useState(FIRST_PAGE)
+  // The chosen page only holds for the filter it was chosen under - changing any filter starts
+  // back at the first page (the old page number may not exist in the new result), derived here
+  // rather than reset from an effect.
+  const filterKey = [medicId, status, from, to].join('|')
+  const [pageSelection, setPageSelection] = useState({ page: FIRST_PAGE, filterKey })
+  const page = pageSelection.filterKey === filterKey ? pageSelection.page : FIRST_PAGE
+  const setPage = useCallback((nextPage: number) => setPageSelection({ page: nextPage, filterKey }), [filterKey])
   const [totalPages, setTotalPages] = useState(0)
   const [totalCount, setTotalCount] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
@@ -54,10 +62,16 @@ export function useAppointmentList(filter: AppointmentListFilter): UseAppointmen
       setIsLoading(true)
       setListError(null)
       try {
-        const result = await appointmentsService.listAppointments({ medicId, from, to }, page, PAGE_SIZE, accessToken)
+        const result = await appointmentsService.listAppointments(
+          { medicId, status, from, to },
+          page,
+          PAGE_SIZE,
+          accessToken,
+        )
         if (!isLatestRequest) {
           return
         }
+        setCanManageAppointments(result.canManageAppointments)
         setAppointments(result.items)
         setTotalPages(result.totalPages)
         setTotalCount(result.totalCount)
@@ -78,7 +92,17 @@ export function useAppointmentList(filter: AppointmentListFilter): UseAppointmen
     return () => {
       isLatestRequest = false
     }
-  }, [accessToken, page, refetchCount, medicId, from, to])
+  }, [accessToken, page, refetchCount, medicId, status, from, to])
 
-  return { appointments, page, totalPages, totalCount, isLoading, listError, setPage, refetch }
+  return {
+    canManageAppointments: canManageAppointments && listError === null,
+    appointments,
+    page,
+    totalPages,
+    totalCount,
+    isLoading,
+    listError,
+    setPage,
+    refetch,
+  }
 }

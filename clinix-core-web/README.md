@@ -13,9 +13,13 @@ React + Tailwind CSS frontend for ClinixCore, scaffolded with Vite/TypeScript/pn
 
 ## Configuration
 
-Copy `.env.example` to `.env` and adjust if needed. `VITE_API_BASE_URL` is the only variable
-today — the base URL every API request is issued against, defaulting to
-`clinix-core-server`'s local dev port (`http://localhost:5002`) when unset.
+Copy `.env.example` to `.env` and adjust if needed.
+
+- `VITE_API_BASE_URL` — the base URL every API request is issued against, defaulting to
+  `clinix-core-server`'s local dev port (`http://localhost:5002`) when unset.
+- `VITE_GRAFANA_URL` — optional base URL of Grafana (the `observability/` stack serves it on
+  `http://localhost:3000`). When set, the audit-trail screen links to Grafana's dashboards and
+  Explore; when unset, those links are hidden.
 
 ## Real backend integration
 
@@ -40,10 +44,4 @@ never depends on a live backend being reachable. To regenerate it after a backen
 3. Run `pnpm generate:types`.
 4. Commit both `openapi/v1.json` and `src/shared/api/generated-types.ts`.
 
-**Known caveat**: `clinix-core-server`'s MVC controllers serialize JSON with
-`JsonNamingPolicy.SnakeCaseLower`, but its OpenAPI schema generation doesn't apply that same
-policy, so every generated schema's property names come out camelCase (e.g. `accessToken`)
-instead of the real wire format (`access_token`). A feature's hand-written DTO in its own
-`types/` folder is the place to correct a property name against the backend's actual documented
-contract when this happens — don't assume the generated schema's casing is correct without
-checking.
+The OpenAPI document and HTTP JSON bodies both use snake_case. Each feature maps its generated wire types to camelCase view models before rendering.

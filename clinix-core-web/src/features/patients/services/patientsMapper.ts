@@ -4,6 +4,7 @@ import type {
   CreatePatientRequestDto,
   PagedPatientResponseDto,
   Patient,
+  PatientListFilter,
   PatientListPage,
   PatientResponseDto,
 } from '../types/patients.types'
@@ -30,4 +31,15 @@ export function mapPatientResponseToPatient(response: PatientResponseDto): Patie
 
 export function mapPatientListResponseToPage(response: PagedPatientResponseDto): PatientListPage {
   return mapPagedResponse(response, mapPatientResponseToPatient)
+}
+
+/** Builds the patient-listing query string, omitting a blank `search` rather than sending an empty
+ * value. */
+export function buildPatientListQueryParams(filter: PatientListFilter, page: number, pageSize: number): URLSearchParams {
+  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize) })
+  const trimmedSearch = filter.search?.trim()
+  if (trimmedSearch) {
+    params.set('search', trimmedSearch)
+  }
+  return params
 }

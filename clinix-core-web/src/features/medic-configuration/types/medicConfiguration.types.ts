@@ -2,7 +2,8 @@ import type { components } from '../../../shared/api/generated-types'
 import type { PagedResult } from '../../../shared/api/pagedResponse'
 
 /**
- * Wire-format DTOs for `MedicSchedulesController`/`MedicSpecialtiesController` - sourced from
+ * Wire-format DTOs for `MedicSchedulesController`/`MedicSpecialtiesController`/the médico
+ * consulting-room-number endpoints - sourced from
  * the generated OpenAPI schema (`shared/api/generated-types.ts`), never hand-written, so they
  * can never drift from clinix-core-server's real contract.
  */
@@ -15,6 +16,8 @@ export type MedicSpecialtyEnablementRequestDto = components['schemas']['MedicSpe
 export type ReplaceMedicSpecialtiesRequestDto = components['schemas']['ReplaceMedicSpecialtiesRequest']
 export type MedicSpecialtyResponseDto = components['schemas']['MedicSpecialtyResponse']
 export type PagedMedicSpecialtyResponseDto = components['schemas']['PagedResponseOfMedicSpecialtyResponse']
+export type MedicConsultingRoomNumberResponseDto = components['schemas']['MedicConsultingRoomNumberResponse']
+export type AssignConsultingRoomNumberRequestDto = components['schemas']['AssignConsultingRoomNumberRequest']
 
 /** The `DayOfWeek` wire enum's values double as the view model's own representation - unlike
  * `Role`, the backend serializes this the same lowercase string both in the JWT-adjacent app code
@@ -62,3 +65,7 @@ export interface MedicSpecialtyEnablementRecord extends SpecialtyEnablement {
 }
 
 export type MedicSpecialtyEnablementListPage = PagedResult<MedicSpecialtyEnablementRecord>
+
+/** The number of the consulting room a médico attends in - what the waiting-room screens show
+ * next to their name. `null` while none is assigned. */
+export type ConsultingRoomNumber = number | null

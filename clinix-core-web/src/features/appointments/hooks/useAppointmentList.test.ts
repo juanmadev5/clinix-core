@@ -22,8 +22,12 @@ const ONE_APPOINTMENT_PAGE = {
     {
       id: 'appointment-1',
       patientId: 'patient-1',
+      patientFullName: 'Ada Lovelace',
       medicId: 'medic-1',
+      medicFirstName: 'Grace',
+      medicLastName: 'Hopper',
       specialtyId: 'specialty-1',
+      specialtyName: 'Cardiología',
       date: '2026-03-10',
       startTime: '09:00:00',
       endTime: '09:30:00',
@@ -90,7 +94,7 @@ describe('useAppointmentList', () => {
   describe('given a médico filter is provided', () => {
     it('then it forwards the filter fields to the service', async () => {
       // Given
-      const filter = { medicId: 'medic-1', from: '2026-03-01', to: '2026-03-31' }
+      const filter = { medicId: 'medic-1', status: 'scheduled' as const, from: '2026-03-01', to: '2026-03-31' }
 
       // When
       renderHook(() => useAppointmentList(filter))
@@ -129,6 +133,29 @@ describe('useAppointmentList', () => {
 
       // Then
       await waitFor(() => expect(listAppointmentsMock).toHaveBeenCalledTimes(2))
+    })
+  })
+
+  describe('given a later page was chosen and then a filter changes', () => {
+    it('then it queries the new filter from the first page', async () => {
+      // Given
+      const { result, rerender } = renderHook(({ filter }) => useAppointmentList(filter), {
+        initialProps: { filter: {} as { status?: 'cancelled' } },
+      })
+      await waitFor(() => expect(listAppointmentsMock).toHaveBeenCalledTimes(1))
+      act(() => {
+        result.current.setPage(3)
+      })
+      await waitFor(() => expect(listAppointmentsMock).toHaveBeenLastCalledWith({}, 3, 20, 'fake-token'))
+
+      // When
+      rerender({ filter: { status: 'cancelled' } })
+
+      // Then
+      await waitFor(() =>
+        expect(listAppointmentsMock).toHaveBeenLastCalledWith({ status: 'cancelled' }, 1, 20, 'fake-token'),
+      )
+      expect(result.current.page).toBe(1)
     })
   })
 })

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiRequest } from '../../../shared/api/httpClient'
 import type { Role } from '../types/auth.types'
 import { useAuthStore } from './authStore'
 import { useSessionLifecycle } from './useSessionLifecycle'
@@ -95,6 +96,7 @@ describe('useSessionLifecycle', () => {
         useAuthStore.getState().setSession({
           user: { id: '1', email: 'medic@clinixcore.test', role: FAKE_ROLE },
           accessToken: buildAccessTokenExpiringIn(expiresInSeconds),
+          mustChangePassword: false,
         })
         renderHook(() => useSessionLifecycle())
         await flushMountTimeRestore()
@@ -120,6 +122,7 @@ describe('useSessionLifecycle', () => {
         useAuthStore.getState().setSession({
           user: { id: '1', email: 'medic@clinixcore.test', role: FAKE_ROLE },
           accessToken: buildAccessTokenExpiringIn(expiresInSeconds),
+          mustChangePassword: false,
         })
         renderHook(() => useSessionLifecycle())
         await flushMountTimeRestore()
@@ -132,6 +135,36 @@ describe('useSessionLifecycle', () => {
         // Then
         expect(useAuthStore.getState().accessToken).toBeNull()
         expect(useAuthStore.getState().user).toBeNull()
+      })
+    })
+  })
+
+  describe('given the shared API client reports a 403 PASSWORD_CHANGE_REQUIRED', () => {
+    describe('when the error reaches the registered API error listener', () => {
+      it('then the session is flagged as requiring a password change', async () => {
+        // Given
+        refreshSessionOnceMock.mockResolvedValue(null)
+        useAuthStore.getState().setSession({
+          user: { id: '1', email: 'medic@clinixcore.test', role: FAKE_ROLE },
+          accessToken: buildAccessTokenExpiringIn(900),
+          mustChangePassword: false,
+        })
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+          new Response(JSON.stringify({ title: 'Change required.', status: 403, code: 'PASSWORD_CHANGE_REQUIRED' }), {
+            status: 403,
+          }),
+        )
+        renderHook(() => useSessionLifecycle())
+        await flushMountTimeRestore()
+
+        // When
+        await act(async () => {
+          await apiRequest({ method: 'GET', path: '/api/v1/patients', suppressErrorLog: true }).catch(() => undefined)
+        })
+
+        // Then
+        expect(useAuthStore.getState().mustChangePassword).toBe(true)
+        fetchSpy.mockRestore()
       })
     })
   })

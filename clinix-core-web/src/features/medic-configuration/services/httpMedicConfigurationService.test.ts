@@ -15,6 +15,7 @@ const MEDIC_ID = '33333333-3333-3333-3333-333333333333'
 const SPECIALTY_ID = '44444444-4444-4444-4444-444444444444'
 const SCHEDULE_URL = `${API_BASE_URL}/api/v1/medics/${MEDIC_ID}/schedule`
 const SPECIALTIES_URL = `${API_BASE_URL}/api/v1/medics/${MEDIC_ID}/specialties`
+const CONSULTING_ROOM_NUMBER_URL = `${API_BASE_URL}/api/v1/medics/${MEDIC_ID}/consulting-room-number`
 const ACCESS_TOKEN = 'fake-access-token'
 
 const server = setupServer()
@@ -232,6 +233,74 @@ describe('HttpMedicConfigurationService', () => {
         if (isAppError(result)) {
           expect(result.code).toBe(UNKNOWN_SPECIALTY_CODE)
         }
+      })
+    })
+  })
+
+  describe('getConsultingRoomNumber', () => {
+    describe('given the médico has a number assigned', () => {
+      it('then it resolves with that number', async () => {
+        // Given
+        server.use(http.get(CONSULTING_ROOM_NUMBER_URL, () => HttpResponse.json({ medic_id: MEDIC_ID, consulting_room_number: 12 })))
+        const service = new HttpMedicConfigurationService()
+
+        // When / Then
+        await expect(service.getConsultingRoomNumber(MEDIC_ID, ACCESS_TOKEN)).resolves.toBe(12)
+      })
+    })
+
+    describe('given the médico has no number assigned', () => {
+      it('then it resolves with null', async () => {
+        // Given
+        server.use(http.get(CONSULTING_ROOM_NUMBER_URL, () => HttpResponse.json({ medic_id: MEDIC_ID, consulting_room_number: null })))
+        const service = new HttpMedicConfigurationService()
+
+        // When / Then
+        await expect(service.getConsultingRoomNumber(MEDIC_ID, ACCESS_TOKEN)).resolves.toBeNull()
+      })
+    })
+  })
+
+  describe('assignConsultingRoomNumber', () => {
+    describe('given a null number (clearing the assignment)', () => {
+      it('then it sends an explicit null and resolves with the cleared value', async () => {
+        // Given
+        let capturedBody: unknown
+        server.use(
+          http.put(CONSULTING_ROOM_NUMBER_URL, async ({ request }) => {
+            capturedBody = await request.json()
+            return HttpResponse.json({ medic_id: MEDIC_ID, consulting_room_number: null })
+          }),
+        )
+        const service = new HttpMedicConfigurationService()
+
+        // When
+        const result = await service.assignConsultingRoomNumber(MEDIC_ID, null, ACCESS_TOKEN)
+
+        // Then
+        expect(capturedBody).toEqual({ consulting_room_number: null })
+        expect(result).toBeNull()
+      })
+    })
+
+    describe('given the backend returns 403 MEDIC_CONFIGURATION_NOT_ALLOWED', () => {
+      it('then it rejects with that AppError code', async () => {
+        // Given
+        server.use(
+          http.put(CONSULTING_ROOM_NUMBER_URL, () =>
+            HttpResponse.json(
+              { title: 'Not allowed.', status: 403, code: MEDIC_CONFIGURATION_NOT_ALLOWED_CODE },
+              { status: 403 },
+            ),
+          ),
+        )
+        const service = new HttpMedicConfigurationService()
+
+        // When
+        const result = await service.assignConsultingRoomNumber(MEDIC_ID, 4, ACCESS_TOKEN).catch((error: unknown) => error)
+
+        // Then
+        expect(isAppError(result) && result.code).toBe(MEDIC_CONFIGURATION_NOT_ALLOWED_CODE)
       })
     })
   })

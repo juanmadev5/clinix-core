@@ -1,6 +1,9 @@
 import { toOpenApiInteger } from '../../../shared/api/openApiInteger'
 import { mapPagedResponse } from '../../../shared/api/pagedResponse'
 import type {
+  AssignConsultingRoomNumberRequestDto,
+  ConsultingRoomNumber,
+  MedicConsultingRoomNumberResponseDto,
   MedicScheduleBlockRecord,
   MedicScheduleBlockResponseDto,
   MedicSpecialtyEnablementRecord,
@@ -59,4 +62,17 @@ export function mapSpecialtyEnablementResponseToRecord(
 
 export function mapSpecialtyEnablementListResponseToPage(response: PagedMedicSpecialtyResponseDto) {
   return mapPagedResponse(response, mapSpecialtyEnablementResponseToRecord)
+}
+
+export function mapConsultingRoomNumberToRequest(
+  consultingRoomNumber: ConsultingRoomNumber,
+): AssignConsultingRoomNumberRequestDto {
+  return { consulting_room_number: consultingRoomNumber }
+}
+
+export function mapConsultingRoomNumberResponse(response: MedicConsultingRoomNumberResponseDto): ConsultingRoomNumber {
+  if (response.consulting_room_number === null) {
+    return null
+  }
+  return toOpenApiInteger(response.consulting_room_number)
 }

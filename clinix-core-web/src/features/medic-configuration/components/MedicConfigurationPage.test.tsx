@@ -8,7 +8,9 @@ const {
   useMedicScheduleMock,
   useMedicSpecialtyEnablementsMock,
   useAvailableSpecialtiesMock,
+  useMedicConsultingRoomNumberMock,
 } = vi.hoisted(() => ({
+  useMedicConsultingRoomNumberMock: vi.fn(),
   useAuthMock: vi.fn(),
   useMedicOptionsMock: vi.fn(),
   useMedicScheduleMock: vi.fn(),
@@ -23,6 +25,9 @@ vi.mock('../hooks/useMedicSpecialtyEnablements', () => ({
   useMedicSpecialtyEnablements: useMedicSpecialtyEnablementsMock,
 }))
 vi.mock('../hooks/useAvailableSpecialties', () => ({ useAvailableSpecialties: useAvailableSpecialtiesMock }))
+vi.mock('../hooks/useMedicConsultingRoomNumber', () => ({
+  useMedicConsultingRoomNumber: useMedicConsultingRoomNumberMock,
+}))
 
 function mockDependentHooks() {
   useMedicOptionsMock.mockReturnValue({
@@ -47,6 +52,14 @@ function mockDependentHooks() {
     saveError: null,
   })
   useAvailableSpecialtiesMock.mockReturnValue({ specialties: [], isLoading: false, loadError: null })
+  useMedicConsultingRoomNumberMock.mockReturnValue({
+    consultingRoomNumber: 12,
+    isLoading: false,
+    loadError: null,
+    saveConsultingRoomNumber: vi.fn(),
+    isSaving: false,
+    saveError: null,
+  })
 }
 
 describe('MedicConfigurationPage', () => {
@@ -56,6 +69,7 @@ describe('MedicConfigurationPage', () => {
     useMedicScheduleMock.mockReset()
     useMedicSpecialtyEnablementsMock.mockReset()
     useAvailableSpecialtiesMock.mockReset()
+    useMedicConsultingRoomNumberMock.mockReset()
     mockDependentHooks()
   })
 
@@ -85,6 +99,20 @@ describe('MedicConfigurationPage', () => {
       expect(screen.queryByLabelText(/^médico$/i)).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: /guardar horario/i })).toBeInTheDocument()
       expect(useMedicScheduleMock).toHaveBeenCalledWith('medic-1')
+    })
+
+    it('then it shows the consulting room section with the current number and a clear action', () => {
+      // Given
+      useAuthMock.mockReturnValue({ user: { id: 'medic-1', email: 'medic1@clinixcore.test', role: 'Medic' } })
+
+      // When
+      render(<MedicConfigurationPage />)
+
+      // Then
+      expect(screen.getByRole('heading', { name: /consultorio/i })).toBeInTheDocument()
+      expect(screen.getByText('Consultorio 12')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /quitar consultorio/i })).toBeInTheDocument()
+      expect(useMedicConsultingRoomNumberMock).toHaveBeenCalledWith('medic-1')
     })
   })
 })
