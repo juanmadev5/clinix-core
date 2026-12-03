@@ -22,6 +22,7 @@ public sealed class AppointmentServiceTests
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IMedicCorridorAssignmentRepository> _medicCorridorAssignmentRepositoryMock = new();
     private readonly Mock<IAppointmentAccessGuard> _appointmentAccessGuardMock = new();
+    private readonly Mock<IAppointmentResponseBuilder> _appointmentResponseBuilderMock = new();
     private readonly Mock<IQueueNotifier> _queueNotifierMock = new();
     private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly FakeTimeProvider _timeProvider = new();
@@ -37,6 +38,7 @@ public sealed class AppointmentServiceTests
             _userRepositoryMock.Object,
             _medicCorridorAssignmentRepositoryMock.Object,
             _appointmentAccessGuardMock.Object,
+            _appointmentResponseBuilderMock.Object,
             _queueNotifierMock.Object,
             _auditLoggerMock.Object,
             _timeProvider);
@@ -46,7 +48,30 @@ public sealed class AppointmentServiceTests
         _medicCorridorAssignmentRepositoryMock
             .Setup(repository => repository.FindByMedicAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((MedicCorridorAssignment?)null);
+
+        // Name resolution is AppointmentResponseBuilder's own concern (covered by its own tests);
+        // here it just maps each appointment through with placeholder names, so this suite's
+        // assertions on ids/dates/status keep reflecting what AppointmentService itself produced.
+        _appointmentResponseBuilderMock
+            .Setup(builder => builder.BuildAsync(It.IsAny<IReadOnlyList<Appointment>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyList<Appointment> appointments, CancellationToken _) =>
+                appointments.Select(PlaceholderNamedResponse).ToList());
     }
+
+    private static AppointmentResponse PlaceholderNamedResponse(Appointment appointment) =>
+        new(
+            appointment.Id,
+            appointment.PatientId,
+            "Patient Name",
+            appointment.MedicId,
+            "Medic First",
+            "Medic Last",
+            appointment.SpecialtyId,
+            "Specialty Name",
+            appointment.Date,
+            appointment.StartTime,
+            appointment.EndTime,
+            appointment.Status);
 
     // A Monday far enough in the future that "must not be in the past" never trips in this suite.
     private static readonly DateOnly FutureMonday = NextMonday();
@@ -436,7 +461,7 @@ public sealed class AppointmentServiceTests
         _appointmentRepositoryMock
             .Setup(repository => repository.ListAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        var request = new AppointmentListRequest(someoneElsesMedicId, From: null, To: null);
+        var request = new AppointmentListRequest(someoneElsesMedicId, PatientId: null, Status: null, From: null, To: null);
 
         // When
         await _sut.ListAppointmentsAsync(request, actingMedicId, Role.Medic, page: 1, pageSize: 20, CancellationToken.None);
@@ -463,7 +488,7 @@ public sealed class AppointmentServiceTests
         _appointmentRepositoryMock
             .Setup(repository => repository.ListAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        var request = new AppointmentListRequest(MedicId: null, From: null, To: null);
+        var request = new AppointmentListRequest(MedicId: null, PatientId: null, Status: null, From: null, To: null);
 
         // When
         await _sut.ListAppointmentsAsync(request, actingSpecialId, Role.Special, page: 1, pageSize: 20, CancellationToken.None);
@@ -486,7 +511,7 @@ public sealed class AppointmentServiceTests
         _appointmentRepositoryMock
             .Setup(repository => repository.ListAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        var request = new AppointmentListRequest(requestedMedicId, From: null, To: null);
+        var request = new AppointmentListRequest(requestedMedicId, PatientId: null, Status: null, From: null, To: null);
 
         // When
         await _sut.ListAppointmentsAsync(request, Guid.NewGuid(), Role.Reception, page: 1, pageSize: 20, CancellationToken.None);
@@ -497,6 +522,104 @@ public sealed class AppointmentServiceTests
                 It.Is<AppointmentListFilter>(filter => filter.MedicId == requestedMedicId),
                 It.IsAny<int>(),
                 It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_ActingRoleIsMedicFilteringByPatientAndStatus_When_ListAppointmentsAsync_Then_BothFiltersNarrowTheOwnMedicScopeRatherThanReplacingIt()
+    {
+        // Given
+        var actingMedicId = Guid.NewGuid();
+        var patientId = Guid.NewGuid();
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var request = new AppointmentListRequest(MedicId: null, patientId, AppointmentStatus.InProgress, From: null, To: null);
+
+        // When
+        await _sut.ListAppointmentsAsync(request, actingMedicId, Role.Medic, page: 1, pageSize: 20, CancellationToken.None);
+
+        // Then
+        _appointmentRepositoryMock.Verify(
+            repository => repository.ListAsync(
+                It.Is<AppointmentListFilter>(filter =>
+                    filter.MedicId == actingMedicId
+                    && filter.PatientId == patientId
+                    && filter.Status == AppointmentStatus.InProgress),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        _appointmentRepositoryMock.Verify(
+            repository => repository.CountAsync(
+                It.Is<AppointmentListFilter>(filter =>
+                    filter.MedicId == actingMedicId
+                    && filter.PatientId == patientId
+                    && filter.Status == AppointmentStatus.InProgress),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    public static TheoryData<DateOnly?, DateOnly?, AppointmentListOrder> ListOrderCases => new()
+    {
+        { null, null, AppointmentListOrder.MostRecentlyCreatedFirst },
+        { new DateOnly(2026, 12, 2), null, AppointmentListOrder.EarliestScheduledFirst },
+        { null, new DateOnly(2026, 12, 2), AppointmentListOrder.EarliestScheduledFirst },
+        { new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 2), AppointmentListOrder.EarliestScheduledFirst }
+    };
+
+    [Theory]
+    [MemberData(nameof(ListOrderCases))]
+    public async Task Given_DateBounds_When_ListAppointmentsAsync_Then_OrdersChronologicallyOnlyWhenEitherBoundIsGiven(
+        DateOnly? from, DateOnly? to, AppointmentListOrder expectedOrder)
+    {
+        // Given
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        var request = new AppointmentListRequest(MedicId: null, PatientId: null, Status: null, from, to);
+
+        // When
+        await _sut.ListAppointmentsAsync(request, Guid.NewGuid(), Role.Reception, page: 1, pageSize: 20, CancellationToken.None);
+
+        // Then
+        _appointmentRepositoryMock.Verify(
+            repository => repository.ListAsync(
+                It.Is<AppointmentListFilter>(filter => filter.Order == expectedOrder && filter.From == from && filter.To == to),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_APageOfAppointments_When_ListAppointmentsAsync_Then_ReturnsTheBuildersNameResolvedResponsesForThatWholePageAtOnce()
+    {
+        // Given
+        var firstAppointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:00"), TimeOnly.Parse("09:30"),
+            AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        var secondAppointment = new Appointment(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), FutureMonday, TimeOnly.Parse("09:30"), TimeOnly.Parse("10:00"),
+            AppointmentStatus.Scheduled, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([firstAppointment, secondAppointment]);
+        _appointmentRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<AppointmentListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(2);
+        var request = new AppointmentListRequest(MedicId: null, PatientId: null, Status: null, From: null, To: null);
+
+        // When
+        var response = await _sut.ListAppointmentsAsync(request, Guid.NewGuid(), Role.Reception, page: 1, pageSize: 20, CancellationToken.None);
+
+        // Then
+        Assert.Equal([firstAppointment.Id, secondAppointment.Id], response.Items.Select(item => item.AppointmentId));
+        Assert.All(response.Items, item => Assert.Equal("Patient Name", item.PatientFullName));
+        _appointmentResponseBuilderMock.Verify(
+            builder => builder.BuildAsync(
+                It.Is<IReadOnlyList<Appointment>>(appointments => appointments.Count == 2),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

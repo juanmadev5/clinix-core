@@ -62,6 +62,113 @@ public sealed class PatientRepositoryTests : IAsyncLifetime
         await Assert.ThrowsAsync<PatientDocumentIdAlreadyRegisteredException>(act);
     }
 
+    [Fact]
+    public async Task Given_PatientRegisteredWithMixedCaseDocumentId_When_FindByNormalizedDocumentIdAsync_Then_FindsThatPatientAndNoOther()
+    {
+        // Given
+        var creatingUser = new User(Guid.NewGuid(), "Rita", "Reception", "lookup-creator@example.com", "hash", Role.Reception, createdBy: null);
+        await CreateUserRepository().AddAsync(creatingUser, CancellationToken.None);
+
+        var dateOfBirth = new DateOnly(1990, 1, 1);
+        var targetPatient = new Patient(Guid.NewGuid(), "Ana García", "Xy-98765", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        var otherPatient = new Patient(Guid.NewGuid(), "Bruno Díaz", "XY-98766", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        await CreatePatientRepository().AddAsync(targetPatient, CancellationToken.None);
+        await CreatePatientRepository().AddAsync(otherPatient, CancellationToken.None);
+
+        // When
+        var foundPatient = await CreatePatientRepository().FindByNormalizedDocumentIdAsync(
+            PatientDocumentIdNormalizer.Normalize("XY-98765"), CancellationToken.None);
+
+        // Then
+        Assert.NotNull(foundPatient);
+        Assert.Equal(targetPatient.Id, foundPatient.Id);
+    }
+
+    [Fact]
+    public async Task Given_NoPatientWithThatDocumentId_When_FindByNormalizedDocumentIdAsync_Then_ReturnsNull()
+    {
+        // Given - an empty registry for this exact document id; the container is shared with the
+        // other tests in this class, so a random id guarantees no accidental match.
+        var unregisteredDocumentId = PatientDocumentIdNormalizer.Normalize(Guid.NewGuid().ToString());
+
+        // When
+        var foundPatient = await CreatePatientRepository().FindByNormalizedDocumentIdAsync(unregisteredDocumentId, CancellationToken.None);
+
+        // Then
+        Assert.Null(foundPatient);
+    }
+
+    [Theory]
+    [InlineData("garc")]
+    [InlineData("GARCÍA")]
+    [InlineData("ab-12")]
+    [InlineData("B-123")]
+    public async Task Given_PatientsRegistered_When_ListAndCountWithASearchTermContainedInNameOrDocumentIdInAnyCase_Then_OnlyThatPatientMatches(string searchTerm)
+    {
+        // Given
+        var creatingUser = new User(Guid.NewGuid(), "Rita", "Reception", "search-creator@example.com", "hash", Role.Reception, createdBy: null);
+        await CreateUserRepository().AddAsync(creatingUser, CancellationToken.None);
+        var dateOfBirth = new DateOnly(1990, 1, 1);
+        var targetPatient = new Patient(Guid.NewGuid(), "Ana García", "AB-12345", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        var otherPatient = new Patient(Guid.NewGuid(), "Bruno Díaz", "ZZ-99999", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        await CreatePatientRepository().AddAsync(targetPatient, CancellationToken.None);
+        await CreatePatientRepository().AddAsync(otherPatient, CancellationToken.None);
+        var filter = new PatientListFilter(searchTerm);
+
+        // When
+        var matchingPatients = await CreatePatientRepository().ListAsync(filter, page: 1, pageSize: 20, CancellationToken.None);
+        var matchingCount = await CreatePatientRepository().CountAsync(filter, CancellationToken.None);
+
+        // Then
+        var matchingPatient = Assert.Single(matchingPatients);
+        Assert.Equal(targetPatient.Id, matchingPatient.Id);
+        Assert.Equal(1, matchingCount);
+    }
+
+    [Theory]
+    [InlineData("b_1")]
+    [InlineData("b%1")]
+    public async Task Given_ASearchTermContainingALikeWildcard_When_ListAsync_Then_TheWildcardIsMatchedLiterally(string searchTerm)
+    {
+        // Given - "ABX12" would match an unescaped "b_1"/"b%1" pattern too; only the document id
+        // that literally contains the wildcard character may match.
+        var creatingUser = new User(Guid.NewGuid(), "Rita", "Reception", "wildcard-creator@example.com", "hash", Role.Reception, createdBy: null);
+        await CreateUserRepository().AddAsync(creatingUser, CancellationToken.None);
+        var dateOfBirth = new DateOnly(1990, 1, 1);
+        var literalUnderscorePatient = new Patient(Guid.NewGuid(), "Carla Ruiz", "AB_12", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        var literalPercentPatient = new Patient(Guid.NewGuid(), "Diego Sosa", "AB%12", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        var wildcardOnlyPatient = new Patient(Guid.NewGuid(), "Elena Paz", "ABX12", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        await CreatePatientRepository().AddAsync(literalUnderscorePatient, CancellationToken.None);
+        await CreatePatientRepository().AddAsync(literalPercentPatient, CancellationToken.None);
+        await CreatePatientRepository().AddAsync(wildcardOnlyPatient, CancellationToken.None);
+
+        // When
+        var matchingPatients = await CreatePatientRepository().ListAsync(new PatientListFilter(searchTerm), page: 1, pageSize: 20, CancellationToken.None);
+
+        // Then
+        var matchingPatient = Assert.Single(matchingPatients);
+        Assert.Contains(searchTerm[1], matchingPatient.DocumentId);
+    }
+
+    [Fact]
+    public async Task Given_NoSearchTerm_When_ListAsync_Then_ReturnsEveryPatientMostRecentlyRegisteredFirst()
+    {
+        // Given
+        var creatingUser = new User(Guid.NewGuid(), "Rita", "Reception", "nosearch-creator@example.com", "hash", Role.Reception, createdBy: null);
+        await CreateUserRepository().AddAsync(creatingUser, CancellationToken.None);
+        var dateOfBirth = new DateOnly(1990, 1, 1);
+        var olderPatient = new Patient(Guid.NewGuid(), "Ana García", "OLD-1", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow.AddMinutes(-5));
+        var newerPatient = new Patient(Guid.NewGuid(), "Bruno Díaz", "NEW-1", dateOfBirth, phone: null, creatingUser.Id, DateTimeOffset.UtcNow);
+        await CreatePatientRepository().AddAsync(olderPatient, CancellationToken.None);
+        await CreatePatientRepository().AddAsync(newerPatient, CancellationToken.None);
+
+        // When
+        var listedPatients = await CreatePatientRepository().ListAsync(new PatientListFilter(SearchTerm: null), page: 1, pageSize: 20, CancellationToken.None);
+
+        // Then
+        Assert.Equal([newerPatient.Id, olderPatient.Id], listedPatients.Select(patient => patient.Id));
+    }
+
     private PatientRepository CreatePatientRepository() => new(CreateDbContext());
 
     private UserRepository CreateUserRepository() => new(CreateDbContext());

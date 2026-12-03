@@ -42,7 +42,7 @@ public sealed class RefreshTokenService(
         }
 
         var accessToken = tokenIssuer.Issue(user);
-        return new AuthenticationResult(accessToken, rotated.Token, rotated.ExpiresAt);
+        return new AuthenticationResult(accessToken, rotated.Token, rotated.ExpiresAt, user.MustChangePassword);
     }
 
     public async Task LogoutAsync(string refreshToken, CancellationToken cancellationToken)

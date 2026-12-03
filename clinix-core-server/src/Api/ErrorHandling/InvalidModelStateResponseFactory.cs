@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ClinixCore.Api.ModelBinding;
 using ClinixCore.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -33,15 +34,17 @@ public static class InvalidModelStateResponseFactory
             Extensions =
             {
                 ["code"] = ValidationExceptionHandler.ValidationFailedCode,
-                ["errors"] = BuildFieldErrors(context.ModelState)
+                ["errors"] = BuildFieldErrors(context)
             }
         };
 
         return new BadRequestObjectResult(problemDetails);
     }
 
-    private static List<ValidationFieldError> BuildFieldErrors(ModelStateDictionary modelState)
+    private static List<ValidationFieldError> BuildFieldErrors(ActionContext context)
     {
+        var modelState = context.ModelState;
+
         // System.Text.Json reports a body-deserialization failure as a model-state entry keyed by
         // JSON path (e.g. "$.role"). The framework also adds a separate, unrelated entry for the
         // whole body parameter itself ("The request field is required.") - that one is only kept
@@ -56,6 +59,12 @@ public static class InvalidModelStateResponseFactory
             return pathErrors;
         }
 
+        var wireFormatEnumErrors = BuildWireFormatEnumParameterErrors(context);
+        if (wireFormatEnumErrors.Count > 0)
+        {
+            return wireFormatEnumErrors;
+        }
+
         if (modelState.Values.Any(HasErrors))
         {
             return new List<ValidationFieldError>
@@ -66,6 +75,20 @@ public static class InvalidModelStateResponseFactory
 
         return new List<ValidationFieldError>();
     }
+
+    /// <summary>
+    /// A query parameter bound through <see cref="WireFormatEnumModelBinder"/> reports its own
+    /// error message - built by that binder from the parameter name and the accepted wire names,
+    /// never from the rejected value - so it's surfaced as is, instead of falling through to the
+    /// misleading "request body is missing or malformed" fallback below on a request with no body.
+    /// </summary>
+    private static List<ValidationFieldError> BuildWireFormatEnumParameterErrors(ActionContext context) =>
+        context.ActionDescriptor.Parameters
+            .Where(parameter => parameter.BindingInfo?.BinderType == typeof(WireFormatEnumModelBinder))
+            .Select(parameter => parameter.BindingInfo!.BinderModelName ?? parameter.Name)
+            .Where(modelName => HasErrors(context.ModelState[modelName]))
+            .Select(modelName => new ValidationFieldError(modelName, context.ModelState[modelName]!.Errors[0].ErrorMessage))
+            .ToList();
 
     private static bool HasErrors(ModelStateEntry? entry) => entry is { Errors.Count: > 0 };
 

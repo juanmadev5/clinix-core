@@ -49,14 +49,14 @@ public sealed class PatientAccessGrantService(
         var existingGrant = await patientAccessGrantRepository.FindAsync(patient.Id, grantee.Id, cancellationToken);
         if (existingGrant is not null)
         {
-            return ToResponse(existingGrant);
+            return ToResponse(existingGrant, grantee);
         }
 
         var persistedGrant = await PersistGrantAsync(patient.Id, grantee.Id, actingUserId, cancellationToken);
 
         auditLogger.LogAction(new AuditEvent(AuditActions.PatientAccessGranted, actingUserId, actingUserRole, patient.Id, AuditTargetTypes.PatientAccessGrant));
 
-        return ToResponse(persistedGrant);
+        return ToResponse(persistedGrant, grantee);
     }
 
     private async Task<PatientAccessGrant> PersistGrantAsync(Guid patientId, Guid granteeId, Guid actingUserId, CancellationToken cancellationToken)
@@ -105,7 +105,17 @@ public sealed class PatientAccessGrantService(
         var grants = await patientAccessGrantRepository.ListByPatientAsync(patient.Id, safePage, safePageSize, cancellationToken);
         var totalCount = await patientAccessGrantRepository.CountByPatientAsync(patient.Id, cancellationToken);
 
-        var items = grants.Select(ToResponse).ToList();
+        if (grants.Count == 0)
+        {
+            return new PagedResponse<PatientAccessGrantResponse>([], safePage, safePageSize, totalCount);
+        }
+
+        var granteeIds = grants.Select(grant => grant.GranteeUserId).Distinct().ToList();
+        var granteesById = (await userRepository.FindByIdsAsync(granteeIds, cancellationToken)).ToDictionary(grantee => grantee.Id);
+
+        // grantee_user_id is a foreign key to users and accounts are never hard-deleted, so every
+        // grant's grantee is guaranteed to resolve.
+        var items = grants.Select(grant => ToResponse(grant, granteesById[grant.GranteeUserId])).ToList();
 
         return new PagedResponse<PatientAccessGrantResponse>(items, safePage, safePageSize, totalCount);
     }
@@ -119,6 +129,6 @@ public sealed class PatientAccessGrantService(
         }
     }
 
-    private static PatientAccessGrantResponse ToResponse(PatientAccessGrant grant) =>
-        new(grant.PatientId, grant.GranteeUserId, grant.GrantedBy, grant.GrantedAt);
+    private static PatientAccessGrantResponse ToResponse(PatientAccessGrant grant, User grantee) =>
+        new(grant.PatientId, grant.GranteeUserId, grantee.FirstName, grantee.LastName, grantee.Role, grant.GrantedBy, grant.GrantedAt);
 }

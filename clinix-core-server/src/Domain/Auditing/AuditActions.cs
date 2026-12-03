@@ -29,6 +29,8 @@ public static class AuditActions
     public const string MedicCorridorAssignmentCreated = "medic_corridor_assignment.created";
 
     public const string PatientCreated = "patient.created";
+    public const string PatientLookedUpByAdmin = "patient.looked_up_by_admin";
+    public const string PatientLookupMissedByAdmin = "patient.lookup_missed_by_admin";
 
     public const string PatientAccessGranted = "patient_access.granted";
     public const string PatientAccessRevoked = "patient_access.revoked";

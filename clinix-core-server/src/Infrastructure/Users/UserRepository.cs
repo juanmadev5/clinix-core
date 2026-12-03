@@ -88,6 +88,11 @@ public sealed class UserRepository(ClinixCoreDbContext dbContext) : IUserReposit
             users = users.Where(user => user.CreatedBy == createdBy);
         }
 
+        if (filter.HasConsultingRoomNumber is { } hasConsultingRoomNumber)
+        {
+            users = users.Where(user => (user.ConsultingRoomNumber != null) == hasConsultingRoomNumber);
+        }
+
         return users;
     }
 }

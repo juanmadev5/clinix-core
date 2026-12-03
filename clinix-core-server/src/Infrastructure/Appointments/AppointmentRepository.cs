@@ -52,8 +52,7 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<Appointment>> ListAsync(AppointmentListFilter filter, int page, int pageSize, CancellationToken cancellationToken) =>
-        await ApplyFilter(dbContext.Appointments, filter)
-            .OrderByDescending(appointment => appointment.CreatedAt)
+        await ApplyOrder(ApplyFilter(dbContext.Appointments, filter), filter.Order)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -90,6 +89,16 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
             appointments = appointments.Where(appointment => appointment.MedicId == medicId);
         }
 
+        if (filter.PatientId is { } patientId)
+        {
+            appointments = appointments.Where(appointment => appointment.PatientId == patientId);
+        }
+
+        if (filter.Status is { } status)
+        {
+            appointments = appointments.Where(appointment => appointment.Status == status);
+        }
+
         if (filter.From is { } from)
         {
             appointments = appointments.Where(appointment => appointment.Date >= from);
@@ -101,6 +110,25 @@ public sealed class AppointmentRepository(ClinixCoreDbContext dbContext) : IAppo
         }
 
         return appointments;
+    }
+
+    /// <summary>
+    /// Id is the final tie-breaker in both orders so paging stays stable when several appointments
+    /// share the same creation instant or the same date/start time (different médicos).
+    /// </summary>
+    private static IOrderedQueryable<Appointment> ApplyOrder(IQueryable<Appointment> appointments, AppointmentListOrder order)
+    {
+        if (order == AppointmentListOrder.EarliestScheduledFirst)
+        {
+            return appointments
+                .OrderBy(appointment => appointment.Date)
+                .ThenBy(appointment => appointment.StartTime)
+                .ThenBy(appointment => appointment.Id);
+        }
+
+        return appointments
+            .OrderByDescending(appointment => appointment.CreatedAt)
+            .ThenBy(appointment => appointment.Id);
     }
 
     private static bool IsUniqueViolationOn(DbUpdateException exception, string constraintName) =>

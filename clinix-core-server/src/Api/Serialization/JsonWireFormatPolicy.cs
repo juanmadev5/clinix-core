@@ -12,9 +12,11 @@ namespace ClinixCore.Api.Serialization;
 /// </summary>
 public static class JsonWireFormatPolicy
 {
+    public static JsonNamingPolicy NamingPolicy => JsonNamingPolicy.SnakeCaseLower;
+
     public static void Apply(JsonSerializerOptions options)
     {
-        options.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-        options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
+        options.PropertyNamingPolicy = NamingPolicy;
+        options.Converters.Add(new JsonStringEnumConverter(NamingPolicy, allowIntegerValues: false));
     }
 }

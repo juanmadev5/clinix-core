@@ -1,4 +1,5 @@
 using ClinixCore.Api.ErrorHandling;
+using ClinixCore.Api.ModelBinding;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -80,5 +81,39 @@ public sealed class InvalidModelStateResponseFactoryTests
         var fieldErrors = Assert.IsAssignableFrom<List<ValidationFieldError>>(problemDetails.Extensions["errors"]);
         var bodyError = Assert.Single(fieldErrors);
         Assert.Equal("body", bodyError.Field);
+    }
+
+    [Fact]
+    public void Given_WireFormatEnumQueryParameterFailedToBind_When_Create_Then_ReturnsThatParametersOwnBinderMessage()
+    {
+        // Given - a GET with no body at all, whose only model-state error comes from
+        // WireFormatEnumModelBinder rejecting the "status" query parameter.
+        var modelState = new ModelStateDictionary();
+        modelState.AddModelError("status", "status must be one of: scheduled, cancelled, in_progress, completed");
+        var actionDescriptor = new ActionDescriptor
+        {
+            Parameters =
+            [
+                new ParameterDescriptor
+                {
+                    Name = "status",
+                    ParameterType = typeof(string),
+                    BindingInfo = new BindingInfo { BinderType = typeof(WireFormatEnumModelBinder), BinderModelName = "status" }
+                }
+            ]
+        };
+        var actionContext = new ActionContext(new DefaultHttpContext(), new RouteData(), actionDescriptor, modelState);
+
+        // When
+        var result = InvalidModelStateResponseFactory.Create(actionContext);
+
+        // Then
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        var problemDetails = Assert.IsType<ProblemDetails>(badRequestResult.Value);
+        Assert.Equal(ValidationFailedCode, problemDetails.Extensions["code"]);
+        var fieldErrors = Assert.IsAssignableFrom<List<ValidationFieldError>>(problemDetails.Extensions["errors"]);
+        var statusError = Assert.Single(fieldErrors);
+        Assert.Equal("status", statusError.Field);
+        Assert.Equal("status must be one of: scheduled, cancelled, in_progress, completed", statusError.Message);
     }
 }

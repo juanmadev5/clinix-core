@@ -63,7 +63,7 @@ public sealed class AuthenticationService(
         var accessToken = tokenIssuer.Issue(user);
         var refreshToken = await refreshTokenStore.IssueAsync(user.Id, cancellationToken);
         auditLogger.LogAction(new AuditEvent(AuditActions.LoginSucceeded, user.Id, user.Role, TargetId: null, TargetType: null));
-        return new AuthenticationResult(accessToken, refreshToken.Token, refreshToken.ExpiresAt);
+        return new AuthenticationResult(accessToken, refreshToken.Token, refreshToken.ExpiresAt, user.MustChangePassword);
     }
 
     // Only ever evaluated once the real password hash already matched - a wrong password never

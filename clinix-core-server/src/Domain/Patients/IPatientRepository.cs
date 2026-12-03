@@ -21,9 +21,14 @@ public interface IPatientRepository
     Task<bool> ExistsByNormalizedDocumentIdAsync(string normalizedDocumentId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Finds a patient by id, or null if none exists. Nothing in this feature's own scope calls
-    /// this yet - it is the trivial, obviously-needed lookup turno booking will use later to
-    /// validate that a patient id it was given actually exists.
+    /// Finds the patient whose document id normalizes (see <see cref="PatientDocumentIdNormalizer"/>)
+    /// to <paramref name="normalizedDocumentId"/>, or null if none exists - at most one can, given
+    /// the case-insensitive unique index on document id.
+    /// </summary>
+    Task<Patient?> FindByNormalizedDocumentIdAsync(string normalizedDocumentId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Finds a patient by id, or null if none exists.
     /// </summary>
     Task<Patient?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
 
@@ -35,12 +40,14 @@ public interface IPatientRepository
     Task<IReadOnlyList<Patient>> FindByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns one page of patients, most recently registered first.
+    /// Returns one page of patients matching <paramref name="filter"/>, most recently registered
+    /// first.
     /// </summary>
-    Task<IReadOnlyList<Patient>> ListAsync(int page, int pageSize, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Patient>> ListAsync(PatientListFilter filter, int page, int pageSize, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Total number of patients, backing the paginated list's total-count/total-pages.
+    /// Total number of patients matching <paramref name="filter"/>, backing the paginated list's
+    /// total-count/total-pages.
     /// </summary>
-    Task<int> CountAsync(CancellationToken cancellationToken);
+    Task<int> CountAsync(PatientListFilter filter, CancellationToken cancellationToken);
 }

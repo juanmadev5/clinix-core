@@ -50,4 +50,24 @@ public sealed class MedicConsultingRoomNumberController(
 
         return Ok(response);
     }
+
+    /// <summary>
+    /// Returns a médico's current consulting room number (null if unassigned). Which acting role
+    /// may view which médico's number is enforced by <see cref="IMedicConsultingRoomNumberService"/>.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(MedicConsultingRoomNumberResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<MedicConsultingRoomNumberResponse>> Get(Guid medicId, CancellationToken cancellationToken)
+    {
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        var response = await medicConsultingRoomNumberService.GetConsultingRoomNumberAsync(
+            medicId, actingUserId, actingUserRole, cancellationToken);
+
+        return Ok(response);
+    }
 }

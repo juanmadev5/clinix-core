@@ -119,4 +119,70 @@ public sealed class MedicCorridorAssignmentServiceTests
                 && auditEvent.TargetType == AuditTargetTypes.MedicCorridorAssignment)),
             Times.Once);
     }
+
+    [Fact]
+    public async Task Given_EligibleMedicsListing_When_ListEligibleMedicsAsync_Then_QueriesOnlyActiveMedicsWithAConsultingRoomNumber()
+    {
+        // Given
+        _userRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<UserListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _medicCorridorAssignmentRepositoryMock
+            .Setup(repository => repository.FindByMedicsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // When
+        await _sut.ListEligibleMedicsAsync(1, 20, CancellationToken.None);
+
+        // Then
+        _userRepositoryMock.Verify(
+            repository => repository.ListAsync(
+                It.Is<UserListFilter>(filter =>
+                    filter.Role == Role.Medic && filter.IsActive == true && filter.HasConsultingRoomNumber == true && filter.CreatedBy == null),
+                1,
+                20,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        _userRepositoryMock.Verify(
+            repository => repository.CountAsync(
+                It.Is<UserListFilter>(filter =>
+                    filter.Role == Role.Medic && filter.IsActive == true && filter.HasConsultingRoomNumber == true && filter.CreatedBy == null),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_OneEligibleMedicAssignedAndOneNot_When_ListEligibleMedicsAsync_Then_EachCarriesItsOwnCurrentCorridorOrNull()
+    {
+        // Given
+        var assignedMedic = new User(
+            Guid.NewGuid(), "Ana", "Alvarez", "ana@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 3);
+        var unassignedMedic = new User(
+            Guid.NewGuid(), "Bruno", "Benitez", "bruno@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 5);
+        var corridorId = Guid.NewGuid();
+        var assignment = new MedicCorridorAssignment(Guid.NewGuid(), assignedMedic.Id, corridorId, Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _userRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<UserListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([assignedMedic, unassignedMedic]);
+        _userRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<UserListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(2);
+        _medicCorridorAssignmentRepositoryMock
+            .Setup(repository => repository.FindByMedicsAsync(
+                It.Is<IReadOnlyList<Guid>>(medicIds => medicIds.SequenceEqual(new[] { assignedMedic.Id, unassignedMedic.Id })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([assignment]);
+
+        // When
+        var response = await _sut.ListEligibleMedicsAsync(1, 20, CancellationToken.None);
+
+        // Then
+        Assert.Equal(2, response.TotalCount);
+        Assert.Equal(
+            [
+                new CorridorEligibleMedicResponse(assignedMedic.Id, "Ana", "Alvarez", 3, corridorId),
+                new CorridorEligibleMedicResponse(unassignedMedic.Id, "Bruno", "Benitez", 5, null),
+            ],
+            response.Items);
+    }
 }

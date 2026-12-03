@@ -139,6 +139,7 @@ public sealed class PatientAccessGrantServiceTests
         // Then
         Assert.Equal(patientId, response.PatientId);
         Assert.Equal(granteeId, response.GranteeUserId);
+        Assert.Equal(("Mel", "Medic", granteeRole), (response.GranteeFirstName, response.GranteeLastName, response.GranteeRole));
         Assert.Equal(actingUserId, response.GrantedBy);
         _patientAccessGrantRepositoryMock.Verify(
             repository => repository.AddAsync(It.Is<PatientAccessGrant>(grant => grant.PatientId == patientId && grant.GranteeUserId == granteeId), It.IsAny<CancellationToken>()),
@@ -360,20 +361,25 @@ public sealed class PatientAccessGrantServiceTests
     }
 
     [Fact]
-    public async Task Given_PatientWithGrants_When_ListGrantsAsync_Then_ReturnsPagedGrantsWithTotals()
+    public async Task Given_PatientWithGrants_When_ListGrantsAsync_Then_ReturnsPagedGrantsWithTotalsAndEachGranteesNameAndRole()
     {
         // Given
         var patientId = Guid.NewGuid();
+        var medicGrantee = new User(Guid.NewGuid(), "Mel", "Medic", "mel@example.com", "hash", Role.Medic, Guid.NewGuid());
+        var specialGrantee = new User(Guid.NewGuid(), "Sol", "Special", "sol@example.com", "hash", Role.Special, Guid.NewGuid());
         var grants = new List<PatientAccessGrant>
         {
-            new(Guid.NewGuid(), patientId, Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow),
-            new(Guid.NewGuid(), patientId, Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.UtcNow)
+            new(Guid.NewGuid(), patientId, medicGrantee.Id, Guid.NewGuid(), DateTimeOffset.UtcNow),
+            new(Guid.NewGuid(), patientId, specialGrantee.Id, Guid.NewGuid(), DateTimeOffset.UtcNow)
         };
         _patientRepositoryMock.Setup(repository => repository.FindByIdAsync(patientId, It.IsAny<CancellationToken>())).ReturnsAsync(ExistingPatient(patientId));
         _patientAccessGrantRepositoryMock
             .Setup(repository => repository.ListByPatientAsync(patientId, 2, 10, It.IsAny<CancellationToken>()))
             .ReturnsAsync(grants);
         _patientAccessGrantRepositoryMock.Setup(repository => repository.CountByPatientAsync(patientId, It.IsAny<CancellationToken>())).ReturnsAsync(12);
+        _userRepositoryMock
+            .Setup(repository => repository.FindByIdsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([specialGrantee, medicGrantee]);
 
         // When
         var response = await _sut.ListGrantsAsync(patientId, 2, 10, CancellationToken.None);
@@ -383,5 +389,10 @@ public sealed class PatientAccessGrantServiceTests
         Assert.Equal(2, response.Page);
         Assert.Equal(10, response.PageSize);
         Assert.Equal(12, response.TotalCount);
+        Assert.Equal(("Mel", "Medic", Role.Medic), (response.Items[0].GranteeFirstName, response.Items[0].GranteeLastName, response.Items[0].GranteeRole));
+        Assert.Equal(("Sol", "Special", Role.Special), (response.Items[1].GranteeFirstName, response.Items[1].GranteeLastName, response.Items[1].GranteeRole));
+        _userRepositoryMock.Verify(
+            repository => repository.FindByIdsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

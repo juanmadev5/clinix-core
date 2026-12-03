@@ -69,6 +69,7 @@ public sealed class AuthenticationServiceTests
 
         // Then
         Assert.Equal("issued-access-token", response.AccessToken);
+        Assert.False(response.MustChangePassword);
         _auditLoggerMock.Verify(
             logger => logger.LogAction(It.Is<AuditEvent>(auditEvent =>
                 auditEvent.Action == AuditActions.LoginSucceeded && auditEvent.ActorId == storedUser.Id && auditEvent.ActorRole == storedUser.Role)),
@@ -224,7 +225,7 @@ public sealed class AuthenticationServiceTests
     }
 
     [Fact]
-    public async Task Given_PendingPasswordChangeAndWithinResetWindow_When_LoginAsync_Then_ReturnsIssuedAccessToken()
+    public async Task Given_PendingPasswordChangeAndWithinResetWindow_When_LoginAsync_Then_ReturnsIssuedAccessTokenFlaggedAsMustChangePassword()
     {
         // Given - the fixed temporary password, entered within the 3-minute reset window.
         var storedUser = UserPendingPasswordChange(passwordResetAt: UtcNow - TimeSpan.FromMinutes(2));
@@ -245,6 +246,7 @@ public sealed class AuthenticationServiceTests
 
         // Then
         Assert.Equal("issued-access-token", response.AccessToken);
+        Assert.True(response.MustChangePassword);
     }
 
     [Fact]

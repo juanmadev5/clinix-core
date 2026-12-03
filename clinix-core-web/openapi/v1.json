@@ -164,21 +164,38 @@
         "tags": [
           "Appointments"
         ],
-        "summary": "Lists appointments, paginated, most recently created first. Which médico(s) a caller may\nfilter by (or is restricted to) is enforced by .",
+        "summary": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
         "parameters": [
           {
             "name": "medic_id",
             "in": "query",
-            "description": "Lists appointments, paginated, most recently created first. Which médico(s) a caller may\nfilter by (or is restricted to) is enforced by .",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
             "schema": {
               "type": "string",
               "format": "uuid"
             }
           },
           {
+            "name": "patient_id",
+            "in": "query",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
+            "schema": {
+              "$ref": "#/components/schemas/AppointmentStatus"
+            }
+          },
+          {
             "name": "from",
             "in": "query",
-            "description": "Lists appointments, paginated, most recently created first. Which médico(s) a caller may\nfilter by (or is restricted to) is enforced by .",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
             "schema": {
               "type": "string",
               "format": "date"
@@ -187,7 +204,7 @@
           {
             "name": "to",
             "in": "query",
-            "description": "Lists appointments, paginated, most recently created first. Which médico(s) a caller may\nfilter by (or is restricted to) is enforced by .",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
             "schema": {
               "type": "string",
               "format": "date"
@@ -196,7 +213,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "Lists appointments, paginated, most recently created first. Which médico(s) a caller may\nfilter by (or is restricted to) is enforced by .",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": [
@@ -210,7 +227,7 @@
           {
             "name": "page_size",
             "in": "query",
-            "description": "Lists appointments, paginated, most recently created first. Which médico(s) a caller may\nfilter by (or is restricted to) is enforced by .",
+            "description": "Lists appointments, paginated. Ordered by date then start time, earliest first, whenever\n`from` or `to` is given (an agenda read); otherwise most\nrecently created first. Which médico(s) a caller may filter by (or is restricted to) is\nenforced by .",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": [
@@ -239,6 +256,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PagedResponseOfAppointmentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -832,7 +869,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Authenticates a user with an email and password and issues a JWT access token.",
+        "summary": "Authenticates a user with an email and password, issues a JWT access token in the response\nbody, and starts a refresh-token session carried in an httpOnly cookie.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -893,6 +930,129 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Mints a fresh access token from the refresh-token cookie, rotating it to a new one in the\nsame response. Deliberately : the whole point of this\nendpoint is to work with an access token that has already expired, so it can't require one\nvia the normal JWT-bearer pipeline - the cookie alone is this request's credential.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Ends the refresh-token session carried in the cookie and clears it. Deliberately\n so it keeps working whether or not the caller's\naccess token has already expired - the cookie's mere presence is this request's only real\nprecondition, not a still-valid bearer token.",
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "401": {
             "description": "Unauthorized",
@@ -1590,6 +1750,106 @@
         }
       }
     },
+    "/api/v1/medics/corridor-eligible": {
+      "get": {
+        "tags": [
+          "CorridorEligibleMedics"
+        ],
+        "summary": "Lists active médicos with a consulting room number assigned, paginated, alphabetically by\nlast/first name, each with their current corridor assignment if any.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Lists active médicos with a consulting room number assigned, paginated, alphabetically by\nlast/first name, each with their current corridor assignment if any.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "Lists active médicos with a consulting room number assigned, paginated, alphabetically by\nlast/first name, each with their current corridor assignment if any.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfCorridorEligibleMedicResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfCorridorEligibleMedicResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResponseOfCorridorEligibleMedicResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/corridors/{corridorId}/queue": {
       "get": {
         "tags": [
@@ -2208,6 +2468,106 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "MedicConsultingRoomNumber"
+        ],
+        "summary": "Returns a médico's current consulting room number (null if unassigned). Which acting role\nmay view which médico's number is enforced by .",
+        "parameters": [
+          {
+            "name": "medicId",
+            "in": "path",
+            "description": "Returns a médico's current consulting room number (null if unassigned). Which acting role\nmay view which médico's number is enforced by .",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicConsultingRoomNumberResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicConsultingRoomNumberResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicConsultingRoomNumberResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/corridors/{corridorId}/medic-assignments": {
@@ -2439,6 +2799,108 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/medics/{medicId}/queue": {
+      "get": {
+        "tags": [
+          "MedicQueue"
+        ],
+        "summary": "Returns the médico's own current state for today: who they're attending (if anyone) and\ntheir remaining waiting queue in strict turno order, with patient names - whether or not\nthey're assigned to a corridor or have a consulting room number. The acting médico must\nequal `medicId`.",
+        "parameters": [
+          {
+            "name": "medicId",
+            "in": "path",
+            "description": "Returns the médico's own current state for today: who they're attending (if anyone) and\ntheir remaining waiting queue in strict turno order, with patient names - whether or not\nthey're assigned to a corridor or have a consulting room number. The acting médico must\nequal `medicId`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicQueueResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicQueueResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicQueueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3902,6 +4364,156 @@
         }
       }
     },
+    "/api/v1/patients/lookup": {
+      "post": {
+        "tags": [
+          "PatientLookup"
+        ],
+        "summary": "Finds the patient whose document id matches exactly (case-insensitively), returning only\ntheir id and full name. A POST with the document id in the body rather than a GET with it in\nthe query string, so the identifier never lands in reverse-proxy access logs or browser\nhistory the way a URL does.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientLookupRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientLookupRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientLookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLookupResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLookupResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientLookupResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/patients/{patientId}/medical-background": {
       "post": {
         "tags": [
@@ -4446,12 +5058,20 @@
         "tags": [
           "Patients"
         ],
-        "summary": "Lists registered patients, paginated, most recently registered first.",
+        "summary": "Lists registered patients, paginated, most recently registered first. `search`,\nwhen given, narrows to patients whose full name or document id contains it\n(case-insensitively, after trimming).",
         "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Lists registered patients, paginated, most recently registered first. `search`,\nwhen given, narrows to patients whose full name or document id contains it\n(case-insensitively, after trimming).",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "page",
             "in": "query",
-            "description": "Lists registered patients, paginated, most recently registered first.",
+            "description": "Lists registered patients, paginated, most recently registered first. `search`,\nwhen given, narrows to patients whose full name or document id contains it\n(case-insensitively, after trimming).",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": [
@@ -4465,7 +5085,7 @@
           {
             "name": "page_size",
             "in": "query",
-            "description": "Lists registered patients, paginated, most recently registered first.",
+            "description": "Lists registered patients, paginated, most recently registered first. `search`,\nwhen given, narrows to patients whose full name or document id contains it\n(case-insensitively, after trimming).",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
               "type": [
@@ -4498,6 +5118,26 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Unauthorized",
             "content": {
@@ -4520,6 +5160,108 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/patients/{patientId}": {
+      "get": {
+        "tags": [
+          "Patients"
+        ],
+        "summary": "Returns one registered patient's identification, in the same shape as a list item.",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "description": "Returns one registered patient's identification, in the same shape as a list item.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5966,8 +6708,12 @@
         "required": [
           "appointment_id",
           "patient_id",
+          "patient_full_name",
           "medic_id",
+          "medic_first_name",
+          "medic_last_name",
           "specialty_id",
+          "specialty_name",
           "date",
           "start_time",
           "end_time",
@@ -5983,13 +6729,25 @@
             "type": "string",
             "format": "uuid"
           },
+          "patient_full_name": {
+            "type": "string"
+          },
           "medic_id": {
             "type": "string",
             "format": "uuid"
           },
+          "medic_first_name": {
+            "type": "string"
+          },
+          "medic_last_name": {
+            "type": "string"
+          },
           "specialty_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "specialty_name": {
+            "type": "string"
           },
           "date": {
             "type": "string",
@@ -6055,6 +6813,7 @@
           "id",
           "action",
           "actor_id",
+          "actor_email",
           "actor_role",
           "target_id",
           "target_type",
@@ -6075,6 +6834,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "actor_email": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "actor_role": {
             "oneOf": [
@@ -6182,6 +6947,43 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CorridorEligibleMedicResponse": {
+        "required": [
+          "medic_id",
+          "first_name",
+          "last_name",
+          "consulting_room_number",
+          "corridor_id"
+        ],
+        "type": "object",
+        "properties": {
+          "medic_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "consulting_room_number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "corridor_id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -6519,12 +7321,16 @@
       },
       "LoginResponse": {
         "required": [
-          "access_token"
+          "access_token",
+          "must_change_password"
         ],
         "type": "object",
         "properties": {
           "access_token": {
             "type": "string"
+          },
+          "must_change_password": {
+            "type": "boolean"
           }
         }
       },
@@ -6885,6 +7691,55 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ConsultingRoomResponse"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "page_size": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total_count": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total_pages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResponseOfCorridorEligibleMedicResponse": {
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total_count"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorridorEligibleMedicResponse"
             }
           },
           "page": {
@@ -7596,6 +8451,9 @@
         "required": [
           "patient_id",
           "grantee_user_id",
+          "grantee_first_name",
+          "grantee_last_name",
+          "grantee_role",
           "granted_by",
           "granted_at"
         ],
@@ -7608,6 +8466,15 @@
           "grantee_user_id": {
             "type": "string",
             "format": "uuid"
+          },
+          "grantee_first_name": {
+            "type": "string"
+          },
+          "grantee_last_name": {
+            "type": "string"
+          },
+          "grantee_role": {
+            "$ref": "#/components/schemas/Role"
           },
           "granted_by": {
             "type": "string",
@@ -7660,6 +8527,36 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PatientLookupRequest": {
+        "required": [
+          "document_id"
+        ],
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PatientLookupResponse": {
+        "required": [
+          "patient_id",
+          "full_name"
+        ],
+        "type": "object",
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "full_name": {
+            "type": "string"
           }
         }
       },
@@ -8055,6 +8952,9 @@
       "name": "ConsultingRooms"
     },
     {
+      "name": "CorridorEligibleMedics"
+    },
+    {
       "name": "CorridorQueue"
     },
     {
@@ -8083,6 +8983,9 @@
     },
     {
       "name": "PatientAttachments"
+    },
+    {
+      "name": "PatientLookup"
     },
     {
       "name": "PatientMedicalBackground"

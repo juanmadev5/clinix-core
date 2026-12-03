@@ -46,9 +46,9 @@ public sealed class UserListingService(IUserRepository userRepository) : IUserLi
         Guid actingUserId, Role actingUserRole, Role? roleFilter, bool? isActiveFilter) =>
         actingUserRole switch
         {
-            Role.Admin => new UserListFilter(roleFilter, isActiveFilter, CreatedBy: null),
-            Role.SysAdmin => new UserListFilter(roleFilter, isActiveFilter, CreatedBy: actingUserId),
-            Role.Medic => new UserListFilter(Role.Special, isActiveFilter, CreatedBy: actingUserId),
+            Role.Admin => new UserListFilter(roleFilter, isActiveFilter, CreatedBy: null, HasConsultingRoomNumber: null),
+            Role.SysAdmin => new UserListFilter(roleFilter, isActiveFilter, CreatedBy: actingUserId, HasConsultingRoomNumber: null),
+            Role.Medic => new UserListFilter(Role.Special, isActiveFilter, CreatedBy: actingUserId, HasConsultingRoomNumber: null),
             _ => throw new InvalidOperationException(
                 $"Role '{actingUserRole}' is never allowed to list user accounts - UsersController's own [Authorize] should have already rejected this request.")
         };

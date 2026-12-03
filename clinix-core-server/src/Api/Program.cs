@@ -200,7 +200,9 @@ try
     builder.Services.AddScoped<IMedicScheduleService, MedicScheduleService>();
     builder.Services.AddScoped<IMedicSpecialtyService, MedicSpecialtyService>();
     builder.Services.AddScoped<IPatientService, PatientService>();
+    builder.Services.AddScoped<IPatientLookupService, PatientLookupService>();
     builder.Services.AddScoped<IAppointmentAccessGuard, AppointmentAccessGuard>();
+    builder.Services.AddScoped<IAppointmentResponseBuilder, AppointmentResponseBuilder>();
     builder.Services.AddScoped<IAppointmentService, AppointmentService>();
     builder.Services.AddScoped<IPatientAccessGuard, PatientAccessGuard>();
     builder.Services.AddScoped<IPatientAccessGrantService, PatientAccessGrantService>();
@@ -212,7 +214,9 @@ try
     builder.Services.AddScoped<ICorridorService, CorridorService>();
     builder.Services.AddScoped<IConsultingRoomService, ConsultingRoomService>();
     builder.Services.AddScoped<IMedicCorridorAssignmentService, MedicCorridorAssignmentService>();
+    builder.Services.AddScoped<IMedicQueueSnapshotBuilder, MedicQueueSnapshotBuilder>();
     builder.Services.AddScoped<ICorridorQueueService, CorridorQueueService>();
+    builder.Services.AddScoped<IMedicQueueService, MedicQueueService>();
     builder.Services.AddScoped<IAuditEventService, AuditEventService>();
     builder.Services.AddSingleton<IQueueNotifier, SignalRQueueNotifier>();
     builder.Services.AddObservabilityMetrics(LokiApplicationLabel);

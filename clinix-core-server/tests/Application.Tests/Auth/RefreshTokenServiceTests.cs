@@ -48,7 +48,34 @@ public sealed class RefreshTokenServiceTests
         Assert.Equal("issued-access-token", result.AccessToken);
         Assert.Equal(rotated.Token, result.RefreshToken);
         Assert.Equal(rotated.ExpiresAt, result.RefreshTokenExpiresAt);
+        Assert.False(result.MustChangePassword);
         _auditLoggerMock.Verify(logger => logger.LogAction(It.IsAny<AuditEvent>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Given_ActiveUserWithAPendingPasswordChange_When_RefreshAsync_Then_ResultIsFlaggedAsMustChangePassword()
+    {
+        // Given
+        var storedUser = new User(
+            Guid.NewGuid(), "Mary", "Medic", "medic@example.com", "stored-hash", Role.Medic, createdBy: null,
+            isActive: true, mustChangePassword: true, passwordResetAt: DateTimeOffset.UtcNow);
+        var rotated = new RefreshTokenIssuedToken(storedUser.Id, "rotated-refresh-token", DateTimeOffset.UtcNow.AddDays(7));
+
+        _refreshTokenStoreMock
+            .Setup(store => store.RotateAsync("presented-refresh-token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rotated);
+        _userRepositoryMock
+            .Setup(repository => repository.FindByIdAsync(storedUser.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(storedUser);
+        _tokenIssuerMock
+            .Setup(issuer => issuer.Issue(storedUser))
+            .Returns("issued-access-token");
+
+        // When
+        var result = await _sut.RefreshAsync("presented-refresh-token", CancellationToken.None);
+
+        // Then
+        Assert.True(result.MustChangePassword);
     }
 
     [Fact]

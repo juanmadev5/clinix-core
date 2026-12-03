@@ -5,10 +5,11 @@ namespace ClinixCore.Api.RateLimiting;
 
 /// <summary>
 /// Rate limiting for the authentication-sensitive endpoints that accept unauthenticated credential
-/// guesses (login, account creation), plus other mutating endpoints that reuse the same per-IP
-/// throttling rather than each defining its own rate limiter from scratch. BCrypt's hashing cost
-/// alone is not real throttling against a parallelized brute-force attempt, so this adds actual
-/// per-IP request throttling in front of it.
+/// guesses (login, account creation), plus other mutating or enumeration-shaped endpoints (admin's
+/// exact patient lookup by document id) that reuse the same per-IP throttling rather than each
+/// defining its own rate limiter from scratch. BCrypt's hashing cost alone is not real throttling
+/// against a parallelized brute-force attempt, so this adds actual per-IP request throttling in
+/// front of it.
 /// </summary>
 public static class AuthRateLimitingServiceCollectionExtensions
 {
@@ -38,14 +39,16 @@ public static class AuthRateLimitingServiceCollectionExtensions
             options.OnRejected = RateLimitRejectionHandler.WriteRejectionAsync;
 
             // Independent named policies, each counted under its own Redis key prefix: a caller's
-            // login attempts, account-creation attempts, and specialty-creation attempts draw down
-            // separate 10-requests/minute budgets rather than sharing one counter - the same
-            // per-policy isolation the previous in-memory limiters had, now shared across every
-            // instance of this API instead of being kept independently by each one.
+            // login attempts, account-creation attempts, specialty-creation attempts, and patient
+            // lookups draw down separate 10-requests/minute budgets rather than sharing one
+            // counter - the same per-policy isolation the previous in-memory limiters had, now
+            // shared across every instance of this API instead of being kept independently by
+            // each one.
             options.AddPolicy(RateLimitPolicyNames.Login, CreatePerIpRedisFixedWindowLimiter(RateLimitPolicyNames.Login, PermitLimit));
             options.AddPolicy(RateLimitPolicyNames.UserCreation, CreatePerIpRedisFixedWindowLimiter(RateLimitPolicyNames.UserCreation, PermitLimit));
             options.AddPolicy(RateLimitPolicyNames.SpecialtyCreation, CreatePerIpRedisFixedWindowLimiter(RateLimitPolicyNames.SpecialtyCreation, PermitLimit));
             options.AddPolicy(RateLimitPolicyNames.Refresh, CreatePerIpRedisFixedWindowLimiter(RateLimitPolicyNames.Refresh, RefreshPermitLimit));
+            options.AddPolicy(RateLimitPolicyNames.PatientLookup, CreatePerIpRedisFixedWindowLimiter(RateLimitPolicyNames.PatientLookup, PermitLimit));
         });
 
         return services;

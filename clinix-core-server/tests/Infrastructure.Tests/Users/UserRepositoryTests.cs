@@ -76,6 +76,37 @@ public sealed class UserRepositoryTests : IAsyncLifetime
         Assert.False(storedUser!.IsActive);
     }
 
+    [Fact]
+    public async Task Given_MedicsWithAndWithoutConsultingRoomNumbersAndOneDeactivated_When_ListAsyncFiltersActiveMedicsWithARoomNumber_Then_ReturnsOnlyThoseOrderedByLastThenFirstName()
+    {
+        // Given - every account here uses its own distinctive last-name prefix, since this
+        // container is shared with the other tests in this class.
+        var zetaMedic = new User(Guid.NewGuid(), "Ana", "RoomZeta", "room-zeta@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 1);
+        var alphaMedicBruno = new User(Guid.NewGuid(), "Bruno", "RoomAlpha", "room-alpha-b@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 2);
+        var alphaMedicAna = new User(Guid.NewGuid(), "Ana", "RoomAlpha", "room-alpha-a@example.com", "hash", Role.Medic, createdBy: null, consultingRoomNumber: 3);
+        var medicWithoutRoom = new User(Guid.NewGuid(), "Carla", "RoomNone", "room-none@example.com", "hash", Role.Medic, createdBy: null);
+        var deactivatedMedicWithRoom = new User(
+            Guid.NewGuid(), "Dario", "RoomInactive", "room-inactive@example.com", "hash", Role.Medic, createdBy: null, isActive: false, consultingRoomNumber: 4);
+        foreach (var user in new[] { zetaMedic, alphaMedicBruno, alphaMedicAna, medicWithoutRoom, deactivatedMedicWithRoom })
+        {
+            await CreateRepository().AddAsync(user, CancellationToken.None);
+        }
+
+        var eligibleMedicsFilter = new UserListFilter(Role.Medic, IsActive: true, CreatedBy: null, HasConsultingRoomNumber: true);
+
+        // When
+        var listedMedics = await CreateRepository().ListAsync(eligibleMedicsFilter, page: 1, pageSize: 100, CancellationToken.None);
+        var totalCount = await CreateRepository().CountAsync(eligibleMedicsFilter, CancellationToken.None);
+
+        // Then
+        var listedRoomTestMedicIds = listedMedics
+            .Where(medic => medic.LastName.StartsWith("Room", StringComparison.Ordinal))
+            .Select(medic => medic.Id)
+            .ToList();
+        Assert.Equal([alphaMedicAna.Id, alphaMedicBruno.Id, zetaMedic.Id], listedRoomTestMedicIds);
+        Assert.Equal(listedMedics.Count, totalCount);
+    }
+
     private ClinixCoreDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<ClinixCoreDbContext>()

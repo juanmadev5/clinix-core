@@ -141,14 +141,14 @@ public sealed class PatientServiceTests
             new(Guid.NewGuid(), "Luis Pérez", "22222222", DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-40)), "123456789", Guid.NewGuid(), DateTimeOffset.UtcNow)
         };
         _patientRepositoryMock
-            .Setup(repository => repository.ListAsync(2, 10, It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.ListAsync(It.IsAny<PatientListFilter>(), 2, 10, It.IsAny<CancellationToken>()))
             .ReturnsAsync(patients);
         _patientRepositoryMock
-            .Setup(repository => repository.CountAsync(It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.CountAsync(It.IsAny<PatientListFilter>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(12);
 
         // When
-        var response = await _sut.ListPatientsAsync(2, 10, CancellationToken.None);
+        var response = await _sut.ListPatientsAsync(null, 2, 10, CancellationToken.None);
 
         // Then
         Assert.Equal(2, response.Items.Count);
@@ -165,14 +165,14 @@ public sealed class PatientServiceTests
     {
         // Given
         _patientRepositoryMock
-            .Setup(repository => repository.ListAsync(expectedPage, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.ListAsync(It.IsAny<PatientListFilter>(), expectedPage, It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         _patientRepositoryMock
-            .Setup(repository => repository.CountAsync(It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.CountAsync(It.IsAny<PatientListFilter>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
 
         // When
-        var response = await _sut.ListPatientsAsync(requestedPage, 20, CancellationToken.None);
+        var response = await _sut.ListPatientsAsync(null, requestedPage, 20, CancellationToken.None);
 
         // Then
         Assert.Equal(expectedPage, response.Page);
@@ -186,16 +186,82 @@ public sealed class PatientServiceTests
     {
         // Given
         _patientRepositoryMock
-            .Setup(repository => repository.ListAsync(It.IsAny<int>(), expectedPageSize, It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.ListAsync(It.IsAny<PatientListFilter>(), It.IsAny<int>(), expectedPageSize, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         _patientRepositoryMock
-            .Setup(repository => repository.CountAsync(It.IsAny<CancellationToken>()))
+            .Setup(repository => repository.CountAsync(It.IsAny<PatientListFilter>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
 
         // When
-        var response = await _sut.ListPatientsAsync(1, requestedPageSize, CancellationToken.None);
+        var response = await _sut.ListPatientsAsync(null, 1, requestedPageSize, CancellationToken.None);
 
         // Then
         Assert.Equal(expectedPageSize, response.PageSize);
+    }
+
+    [Fact]
+    public async Task Given_SearchWithSurroundingWhitespace_When_ListPatientsAsync_Then_FiltersListAndCountByTheTrimmedTerm()
+    {
+        // Given
+        _patientRepositoryMock
+            .Setup(repository => repository.ListAsync(new PatientListFilter("garcía"), 1, 20, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _patientRepositoryMock
+            .Setup(repository => repository.CountAsync(new PatientListFilter("garcía"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        // When
+        await _sut.ListPatientsAsync("  garcía ", 1, 20, CancellationToken.None);
+
+        // Then
+        _patientRepositoryMock.VerifyAll();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Given_NoOrBlankSearch_When_ListPatientsAsync_Then_ListsWithoutAnySearchFilter(string? search)
+    {
+        // Given
+        _patientRepositoryMock
+            .Setup(repository => repository.ListAsync(new PatientListFilter(null), 1, 20, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _patientRepositoryMock
+            .Setup(repository => repository.CountAsync(new PatientListFilter(null), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+
+        // When
+        await _sut.ListPatientsAsync(search, 1, 20, CancellationToken.None);
+
+        // Then
+        _patientRepositoryMock.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Given_ExistingPatient_When_GetPatientAsync_Then_ReturnsItsIdentification()
+    {
+        // Given
+        var patient = new Patient(Guid.NewGuid(), "Ana García", "11111111", new DateOnly(1990, 1, 1), "123456789", Guid.NewGuid(), DateTimeOffset.UtcNow);
+        _patientRepositoryMock.Setup(repository => repository.FindByIdAsync(patient.Id, It.IsAny<CancellationToken>())).ReturnsAsync(patient);
+
+        // When
+        var response = await _sut.GetPatientAsync(patient.Id, CancellationToken.None);
+
+        // Then
+        Assert.Equal(new PatientResponse(patient.Id, patient.FullName, patient.DocumentId, patient.DateOfBirth, patient.Phone), response);
+    }
+
+    [Fact]
+    public async Task Given_NoPatientWithThatId_When_GetPatientAsync_Then_ThrowsPatientNotFoundException()
+    {
+        // Given
+        _patientRepositoryMock.Setup(repository => repository.FindByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((Patient?)null);
+
+        // When
+        var act = () => _sut.GetPatientAsync(Guid.NewGuid(), CancellationToken.None);
+
+        // Then
+        await Assert.ThrowsAsync<PatientNotFoundException>(act);
     }
 }

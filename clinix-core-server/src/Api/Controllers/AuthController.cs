@@ -44,7 +44,7 @@ public sealed class AuthController(
         await loginRequestValidator.ValidateAndThrowAsync(request, cancellationToken);
         var result = await authenticationService.LoginAsync(request, cancellationToken);
         RefreshTokenCookie.Append(Response, result.RefreshToken, result.RefreshTokenExpiresAt);
-        return Ok(new LoginResponse(result.AccessToken));
+        return Ok(new LoginResponse(result.AccessToken, result.MustChangePassword));
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ public sealed class AuthController(
         var presentedRefreshToken = GetPresentedRefreshTokenOrThrow();
         var result = await refreshTokenService.RefreshAsync(presentedRefreshToken, cancellationToken);
         RefreshTokenCookie.Append(Response, result.RefreshToken, result.RefreshTokenExpiresAt);
-        return Ok(new LoginResponse(result.AccessToken));
+        return Ok(new LoginResponse(result.AccessToken, result.MustChangePassword));
     }
 
     /// <summary>

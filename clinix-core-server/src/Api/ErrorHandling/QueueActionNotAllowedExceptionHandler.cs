@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ClinixCore.Api.ErrorHandling;
 
 /// <summary>
-/// Maps a call-next/complete attempt against a different médico's queue/appointment to a 403
+/// Maps a read/call-next/complete attempt against a different médico's queue/appointment to a 403
 /// ProblemDetails response. Registered before <see cref="GlobalExceptionHandler"/> so it gets
 /// first refusal.
 /// </summary>

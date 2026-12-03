@@ -1,3 +1,5 @@
+using ClinixCore.Domain.Appointments;
+
 namespace ClinixCore.Application.Appointments;
 
 /// <summary>
@@ -5,4 +7,9 @@ namespace ClinixCore.Application.Appointments;
 /// role-scoped visibility rule (a Medic/Special-supplied MedicId is overridden, not merely
 /// checked, since each may only ever see their own médico's appointments).
 /// </summary>
-public sealed record AppointmentListRequest(Guid? MedicId, DateOnly? From, DateOnly? To);
+public sealed record AppointmentListRequest(
+    Guid? MedicId,
+    Guid? PatientId,
+    AppointmentStatus? Status,
+    DateOnly? From,
+    DateOnly? To);
