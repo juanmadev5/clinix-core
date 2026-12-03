@@ -62,11 +62,11 @@ public sealed class AppointmentsController(
     /// enforced by <see cref="IAppointmentService"/>.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResponse<AppointmentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AppointmentListResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<PagedResponse<AppointmentResponse>>> List(
+    public async Task<ActionResult<AppointmentListResponse>> List(
         [FromQuery(Name = "medic_id")] Guid? medicId = null,
         [FromQuery(Name = "patient_id")] Guid? patientId = null,
         [FromQueryWireFormatEnum(Name = "status")] AppointmentStatus? status = null,

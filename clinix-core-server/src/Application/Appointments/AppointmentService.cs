@@ -71,7 +71,7 @@ public sealed class AppointmentService(
         return await BuildResponseAsync(newAppointment, cancellationToken);
     }
 
-    public async Task<PagedResponse<AppointmentResponse>> ListAppointmentsAsync(
+    public async Task<AppointmentListResponse> ListAppointmentsAsync(
         AppointmentListRequest request,
         Guid actingUserId,
         Role actingUserRole,
@@ -96,7 +96,8 @@ public sealed class AppointmentService(
 
         var items = await appointmentResponseBuilder.BuildAsync(appointments, cancellationToken);
 
-        return new PagedResponse<AppointmentResponse>(items, safePage, safePageSize, totalCount);
+        var canManage = await appointmentAccessGuard.CanManageAsync(actingUserRole, cancellationToken);
+        return new AppointmentListResponse(items, safePage, safePageSize, totalCount, canManage);
     }
 
     public async Task<AppointmentResponse> CancelAppointmentAsync(

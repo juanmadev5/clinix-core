@@ -611,10 +611,14 @@ public sealed class AppointmentServiceTests
             .ReturnsAsync(2);
         var request = new AppointmentListRequest(MedicId: null, PatientId: null, Status: null, From: null, To: null);
 
+        _appointmentAccessGuardMock.Setup(guard => guard.CanManageAsync(Role.Reception, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
         // When
         var response = await _sut.ListAppointmentsAsync(request, Guid.NewGuid(), Role.Reception, page: 1, pageSize: 20, CancellationToken.None);
 
         // Then
+        Assert.True(response.CanManageAppointments);
         Assert.Equal([firstAppointment.Id, secondAppointment.Id], response.Items.Select(item => item.AppointmentId));
         Assert.All(response.Items, item => Assert.Equal("Patient Name", item.PatientFullName));
         _appointmentResponseBuilderMock.Verify(

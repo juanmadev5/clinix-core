@@ -12,35 +12,61 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-         *     filter by (or is restricted to) is enforced by .
+         * Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+         *     `from` or `to` is given (an agenda read); otherwise most
+         *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+         *     enforced by .
          */
         get: {
             parameters: {
                 query?: {
                     /**
-                     * @description Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-                     *     filter by (or is restricted to) is enforced by .
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
                      */
                     medic_id?: string;
                     /**
-                     * @description Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-                     *     filter by (or is restricted to) is enforced by .
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
+                     */
+                    patient_id?: string;
+                    /**
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
+                     */
+                    status?: components["schemas"]["AppointmentStatus"];
+                    /**
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
                      */
                     from?: string;
                     /**
-                     * @description Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-                     *     filter by (or is restricted to) is enforced by .
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
                      */
                     to?: string;
                     /**
-                     * @description Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-                     *     filter by (or is restricted to) is enforced by .
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
                      */
                     page?: number | string;
                     /**
-                     * @description Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-                     *     filter by (or is restricted to) is enforced by .
+                     * @description Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+                     *     `from` or `to` is given (an agenda read); otherwise most
+                     *     recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+                     *     enforced by .
                      */
                     page_size?: number | string;
                 };
@@ -56,9 +82,20 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["PagedResponseOfAppointmentResponse"];
-                        "application/json": components["schemas"]["PagedResponseOfAppointmentResponse"];
-                        "text/json": components["schemas"]["PagedResponseOfAppointmentResponse"];
+                        "text/plain": components["schemas"]["AppointmentListResponse"];
+                        "application/json": components["schemas"]["AppointmentListResponse"];
+                        "text/json": components["schemas"]["AppointmentListResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -575,7 +612,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Authenticates a user with an email and password and issues a JWT access token. */
+        /**
+         * Authenticates a user with an email and password, issues a JWT access token in the response
+         *     body, and starts a refresh-token session carried in an httpOnly cookie.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -612,6 +652,132 @@ export interface paths {
                         "application/json": components["schemas"]["ProblemDetails"];
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mints a fresh access token from the refresh-token cookie, rotating it to a new one in the
+         *     same response. Deliberately : the whole point of this
+         *     endpoint is to work with an access token that has already expired, so it can't require one
+         *     via the normal JWT-bearer pipeline - the cookie alone is this request's credential.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["LoginResponse"];
+                        "application/json": components["schemas"]["LoginResponse"];
+                        "text/json": components["schemas"]["LoginResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ends the refresh-token session carried in the cookie and clears it. Deliberately
+         *      so it keeps working whether or not the caller's
+         *     access token has already expired - the cookie's mere presence is this request's only real
+         *     precondition, not a still-valid bearer token.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Unauthorized */
                 401: {
@@ -1069,6 +1235,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medics/corridor-eligible": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists active médicos with a consulting room number assigned, paginated, alphabetically by
+         *     last/first name, each with their current corridor assignment if any.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /**
+                     * @description Lists active médicos with a consulting room number assigned, paginated, alphabetically by
+                     *     last/first name, each with their current corridor assignment if any.
+                     */
+                    page?: number | string;
+                    /**
+                     * @description Lists active médicos with a consulting room number assigned, paginated, alphabetically by
+                     *     last/first name, each with their current corridor assignment if any.
+                     */
+                    page_size?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PagedResponseOfCorridorEligibleMedicResponse"];
+                        "application/json": components["schemas"]["PagedResponseOfCorridorEligibleMedicResponse"];
+                        "text/json": components["schemas"]["PagedResponseOfCorridorEligibleMedicResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/corridors/{corridorId}/queue": {
         parameters: {
             query?: never;
@@ -1376,7 +1616,71 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Returns a médico's current consulting room number (null if unassigned). Which acting role
+         *     may view which médico's number is enforced by .
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /**
+                     * @description Returns a médico's current consulting room number (null if unassigned). Which acting role
+                     *     may view which médico's number is enforced by .
+                     */
+                    medicId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MedicConsultingRoomNumberResponse"];
+                        "application/json": components["schemas"]["MedicConsultingRoomNumberResponse"];
+                        "text/json": components["schemas"]["MedicConsultingRoomNumberResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         /**
          * Assigns or clears (via a null body value) a médico's consulting room number. Which acting
          *     role may do so for which médico depends on the current institution mode; see
@@ -1611,6 +1915,90 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medics/{medicId}/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns the médico's own current state for today: who they're attending (if anyone) and
+         *     their remaining waiting queue in strict turno order, with patient names - whether or not
+         *     they're assigned to a corridor or have a consulting room number. The acting médico must
+         *     equal `medicId`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /**
+                     * @description Returns the médico's own current state for today: who they're attending (if anyone) and
+                     *     their remaining waiting queue in strict turno order, with patient names - whether or not
+                     *     they're assigned to a corridor or have a consulting room number. The acting médico must
+                     *     equal `medicId`.
+                     */
+                    medicId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["MedicQueueResponse"];
+                        "application/json": components["schemas"]["MedicQueueResponse"];
+                        "text/json": components["schemas"]["MedicQueueResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2573,6 +2961,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finds the patient whose document id matches exactly (case-insensitively), returning only
+         *     their id and full name. A POST with the document id in the body rather than a GET with it in
+         *     the query string, so the identifier never lands in reverse-proxy access logs or browser
+         *     history the way a URL does.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PatientLookupRequest"];
+                    "text/json": components["schemas"]["PatientLookupRequest"];
+                    "application/*+json": components["schemas"]["PatientLookupRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PatientLookupResponse"];
+                        "application/json": components["schemas"]["PatientLookupResponse"];
+                        "text/json": components["schemas"]["PatientLookupResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/medical-background": {
         parameters: {
             query?: never;
@@ -2863,13 +3355,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists registered patients, paginated, most recently registered first. */
+        /**
+         * Lists registered patients, paginated, most recently registered first. `search`,
+         *     when given, narrows to patients whose full name or document id contains it
+         *     (case-insensitively, after trimming).
+         */
         get: {
             parameters: {
                 query?: {
-                    /** @description Lists registered patients, paginated, most recently registered first. */
+                    /**
+                     * @description Lists registered patients, paginated, most recently registered first. `search`,
+                     *     when given, narrows to patients whose full name or document id contains it
+                     *     (case-insensitively, after trimming).
+                     */
+                    search?: string;
+                    /**
+                     * @description Lists registered patients, paginated, most recently registered first. `search`,
+                     *     when given, narrows to patients whose full name or document id contains it
+                     *     (case-insensitively, after trimming).
+                     */
                     page?: number | string;
-                    /** @description Lists registered patients, paginated, most recently registered first. */
+                    /**
+                     * @description Lists registered patients, paginated, most recently registered first. `search`,
+                     *     when given, narrows to patients whose full name or document id contains it
+                     *     (case-insensitively, after trimming).
+                     */
                     page_size?: number | string;
                 };
                 header?: never;
@@ -2887,6 +3397,17 @@ export interface paths {
                         "text/plain": components["schemas"]["PagedResponseOfPatientResponse"];
                         "application/json": components["schemas"]["PagedResponseOfPatientResponse"];
                         "text/json": components["schemas"]["PagedResponseOfPatientResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2987,6 +3508,80 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns one registered patient's identification, in the same shape as a list item. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Returns one registered patient's identification, in the same shape as a list item. */
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PatientResponse"];
+                        "application/json": components["schemas"]["PatientResponse"];
+                        "text/json": components["schemas"]["PatientResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3905,15 +4500,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AppointmentListResponse: {
+            can_manage_appointments: boolean;
+            items: components["schemas"]["AppointmentResponse"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            page_size: number | string;
+            /** Format: int32 */
+            total_count: number | string;
+            /** Format: int32 */
+            total_pages?: number | string;
+        };
         AppointmentResponse: {
             /** Format: uuid */
             appointment_id: string;
             /** Format: uuid */
             patient_id: string;
+            patient_full_name: string;
             /** Format: uuid */
             medic_id: string;
+            medic_first_name: string;
+            medic_last_name: string;
             /** Format: uuid */
             specialty_id: string;
+            specialty_name: string;
             /** Format: date */
             date: string;
             /** Format: time */
@@ -3940,6 +4551,7 @@ export interface components {
             action: string;
             /** Format: uuid */
             actor_id: null | string;
+            actor_email: null | string;
             actor_role: null | components["schemas"]["Role"];
             /** Format: uuid */
             target_id: null | string;
@@ -3971,6 +4583,16 @@ export interface components {
             corridor_id: string;
             /** Format: int32 */
             number: number | string;
+        };
+        CorridorEligibleMedicResponse: {
+            /** Format: uuid */
+            medic_id: string;
+            first_name: string;
+            last_name: string;
+            /** Format: int32 */
+            consulting_room_number: number | string;
+            /** Format: uuid */
+            corridor_id: null | string;
         };
         CorridorQueueResponse: {
             /** Format: uuid */
@@ -4067,6 +4689,7 @@ export interface components {
         };
         LoginResponse: {
             access_token: string;
+            must_change_password: boolean;
         };
         MedicConsultingRoomNumberResponse: {
             /** Format: uuid */
@@ -4124,17 +4747,6 @@ export interface components {
             first_name: string;
             last_name: string;
         };
-        PagedResponseOfAppointmentResponse: {
-            items: components["schemas"]["AppointmentResponse"][];
-            /** Format: int32 */
-            page: number | string;
-            /** Format: int32 */
-            page_size: number | string;
-            /** Format: int32 */
-            total_count: number | string;
-            /** Format: int32 */
-            total_pages?: number | string;
-        };
         PagedResponseOfAuditEventResponse: {
             items: components["schemas"]["AuditEventResponse"][];
             /** Format: int32 */
@@ -4159,6 +4771,17 @@ export interface components {
         };
         PagedResponseOfConsultingRoomResponse: {
             items: components["schemas"]["ConsultingRoomResponse"][];
+            /** Format: int32 */
+            page: number | string;
+            /** Format: int32 */
+            page_size: number | string;
+            /** Format: int32 */
+            total_count: number | string;
+            /** Format: int32 */
+            total_pages?: number | string;
+        };
+        PagedResponseOfCorridorEligibleMedicResponse: {
+            items: components["schemas"]["CorridorEligibleMedicResponse"][];
             /** Format: int32 */
             page: number | string;
             /** Format: int32 */
@@ -4326,6 +4949,9 @@ export interface components {
             patient_id: string;
             /** Format: uuid */
             grantee_user_id: string;
+            grantee_first_name: string;
+            grantee_last_name: string;
+            grantee_role: components["schemas"]["Role"];
             /** Format: uuid */
             granted_by: string;
             /** Format: date-time */
@@ -4344,6 +4970,14 @@ export interface components {
             file_size_bytes: number | string;
             /** Format: date-time */
             created_at: string;
+        };
+        PatientLookupRequest: {
+            document_id: null | string;
+        };
+        PatientLookupResponse: {
+            /** Format: uuid */
+            patient_id: string;
+            full_name: string;
         };
         PatientMedicalBackgroundEntryResponse: {
             /** Format: uuid */
