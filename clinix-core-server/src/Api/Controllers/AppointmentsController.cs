@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Asp.Versioning;
+using ClinixCore.Api.ModelBinding;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Pagination;
 using ClinixCore.Domain;
+using ClinixCore.Domain.Appointments;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,15 +56,20 @@ public sealed class AppointmentsController(
     }
 
     /// <summary>
-    /// Lists appointments, paginated, most recently created first. Which médico(s) a caller may
-    /// filter by (or is restricted to) is enforced by <see cref="IAppointmentService"/>.
+    /// Lists appointments, paginated. Ordered by date then start time, earliest first, whenever
+    /// <paramref name="from"/> or <paramref name="to"/> is given (an agenda read); otherwise most
+    /// recently created first. Which médico(s) a caller may filter by (or is restricted to) is
+    /// enforced by <see cref="IAppointmentService"/>.
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(PagedResponse<AppointmentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AppointmentListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<PagedResponse<AppointmentResponse>>> List(
+    public async Task<ActionResult<AppointmentListResponse>> List(
         [FromQuery(Name = "medic_id")] Guid? medicId = null,
+        [FromQuery(Name = "patient_id")] Guid? patientId = null,
+        [FromQueryWireFormatEnum(Name = "status")] AppointmentStatus? status = null,
         [FromQuery(Name = "from")] DateOnly? from = null,
         [FromQuery(Name = "to")] DateOnly? to = null,
         [FromQuery(Name = "page")] int page = 1,
@@ -72,7 +79,7 @@ public sealed class AppointmentsController(
         var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
 
-        var request = new AppointmentListRequest(medicId, from, to);
+        var request = new AppointmentListRequest(medicId, patientId, status, from, to);
         var response = await appointmentService.ListAppointmentsAsync(request, actingUserId, actingUserRole, page, pageSize, cancellationToken);
 
         return Ok(response);

@@ -20,6 +20,7 @@ public sealed class AppointmentService(
     IUserRepository userRepository,
     IMedicCorridorAssignmentRepository medicCorridorAssignmentRepository,
     IAppointmentAccessGuard appointmentAccessGuard,
+    IAppointmentResponseBuilder appointmentResponseBuilder,
     IQueueNotifier queueNotifier,
     IAuditLogger auditLogger,
     TimeProvider timeProvider) : IAppointmentService
@@ -67,10 +68,10 @@ public sealed class AppointmentService(
 
         auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentBooked, actingUserId, actingUserRole, newAppointment.Id, AuditTargetTypes.Appointment));
 
-        return ToResponse(newAppointment);
+        return await BuildResponseAsync(newAppointment, cancellationToken);
     }
 
-    public async Task<PagedResponse<AppointmentResponse>> ListAppointmentsAsync(
+    public async Task<AppointmentListResponse> ListAppointmentsAsync(
         AppointmentListRequest request,
         Guid actingUserId,
         Role actingUserRole,
@@ -79,7 +80,13 @@ public sealed class AppointmentService(
         CancellationToken cancellationToken)
     {
         var effectiveMedicId = await ResolveEffectiveMedicIdAsync(request.MedicId, actingUserId, actingUserRole, cancellationToken);
-        var filter = new AppointmentListFilter(effectiveMedicId, request.From, request.To);
+        var filter = new AppointmentListFilter(
+            effectiveMedicId,
+            request.PatientId,
+            request.Status,
+            request.From,
+            request.To,
+            ChooseListOrder(request));
 
         var safePage = Math.Max(page, 1);
         var safePageSize = Math.Clamp(pageSize, 1, PaginationDefaults.MaxPageSize);
@@ -87,9 +94,10 @@ public sealed class AppointmentService(
         var appointments = await appointmentRepository.ListAsync(filter, safePage, safePageSize, cancellationToken);
         var totalCount = await appointmentRepository.CountAsync(filter, cancellationToken);
 
-        var items = appointments.Select(ToResponse).ToList();
+        var items = await appointmentResponseBuilder.BuildAsync(appointments, cancellationToken);
 
-        return new PagedResponse<AppointmentResponse>(items, safePage, safePageSize, totalCount);
+        var canManage = await appointmentAccessGuard.CanManageAsync(actingUserRole, cancellationToken);
+        return new AppointmentListResponse(items, safePage, safePageSize, totalCount, canManage);
     }
 
     public async Task<AppointmentResponse> CancelAppointmentAsync(
@@ -113,7 +121,7 @@ public sealed class AppointmentService(
 
         auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentCancelled, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
 
-        return ToResponse(appointment);
+        return await BuildResponseAsync(appointment, cancellationToken);
     }
 
     public async Task<AppointmentResponse> RescheduleAppointmentAsync(
@@ -152,7 +160,7 @@ public sealed class AppointmentService(
 
         auditLogger.LogAction(new AuditEvent(AuditActions.AppointmentRescheduled, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
 
-        return ToResponse(appointment);
+        return await BuildResponseAsync(appointment, cancellationToken);
     }
 
     public async Task<AppointmentResponse> CallNextPatientAsync(Guid medicId, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
@@ -179,7 +187,7 @@ public sealed class AppointmentService(
         auditLogger.LogAction(new AuditEvent(AuditActions.QueuePatientCalled, actingUserId, actingUserRole, nextAppointment.Id, AuditTargetTypes.Appointment));
         await PublishQueueEventAsync(nextAppointment, QueueEventType.PatientCalled, cancellationToken);
 
-        return ToResponse(nextAppointment);
+        return await BuildResponseAsync(nextAppointment, cancellationToken);
     }
 
     public async Task<AppointmentResponse> CompleteAppointmentAsync(Guid appointmentId, Guid actingUserId, Role actingUserRole, CancellationToken cancellationToken)
@@ -203,7 +211,7 @@ public sealed class AppointmentService(
         auditLogger.LogAction(new AuditEvent(AuditActions.QueueAppointmentCompleted, actingUserId, actingUserRole, appointment.Id, AuditTargetTypes.Appointment));
         await PublishQueueEventAsync(appointment, QueueEventType.AppointmentCompleted, cancellationToken);
 
-        return ToResponse(appointment);
+        return await BuildResponseAsync(appointment, cancellationToken);
     }
 
     /// <summary>
@@ -379,6 +387,24 @@ public sealed class AppointmentService(
         return requestedMedicId;
     }
 
-    private static AppointmentResponse ToResponse(Appointment appointment) =>
-        new(appointment.Id, appointment.PatientId, appointment.MedicId, appointment.SpecialtyId, appointment.Date, appointment.StartTime, appointment.EndTime, appointment.Status);
+    /// <summary>
+    /// A caller that bounds the list by date (either end) is reading an agenda, so it gets
+    /// date/start-time order; a caller with no date bound keeps the original newest-booking-first
+    /// order, where chronological order would bury recent bookings behind the oldest history.
+    /// </summary>
+    private static AppointmentListOrder ChooseListOrder(AppointmentListRequest request)
+    {
+        if (request.From is null && request.To is null)
+        {
+            return AppointmentListOrder.MostRecentlyCreatedFirst;
+        }
+
+        return AppointmentListOrder.EarliestScheduledFirst;
+    }
+
+    private async Task<AppointmentResponse> BuildResponseAsync(Appointment appointment, CancellationToken cancellationToken)
+    {
+        var responses = await appointmentResponseBuilder.BuildAsync([appointment], cancellationToken);
+        return responses.Single();
+    }
 }

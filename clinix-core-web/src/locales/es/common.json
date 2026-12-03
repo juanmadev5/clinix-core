@@ -1,6 +1,12 @@
 {
   "app": {
-    "name": "ClinixCore"
+    "name": "ClinixCore",
+    "loadingPage": "Cargando página...",
+    "restoringSession": "Restaurando tu sesión..."
+  },
+  "theme": {
+    "switchToDark": "Cambiar a modo oscuro",
+    "switchToLight": "Cambiar a modo claro"
   },
   "auth": {
     "login": {
@@ -18,18 +24,877 @@
         "invalidCredentials": "Correo electrónico o contraseña incorrectos.",
         "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
         "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "brand": {
+        "tagline": "La gestión clínica diaria, en un solo lugar.",
+        "highlights": {
+          "patients": "Registro de pacientes",
+          "appointments": "Turnos y agenda de cada médico",
+          "records": "Historia clínica completa"
+        },
+        "footer": "Acceso exclusivo para personal autorizado."
       }
     },
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "passwordInput": {
+      "show": "Mostrar contraseña",
+      "hide": "Ocultar contraseña"
+    },
+    "changePassword": {
+      "forced": {
+        "title": "Elegí una contraseña nueva",
+        "subtitle": "Tu cuenta usa una contraseña temporal. Reemplazala para continuar.",
+        "notice": "Sesión iniciada como {{email}}. Hasta que definas una contraseña nueva, no podés usar el resto de la aplicación.",
+        "logoutInstead": "Cerrar sesión"
+      },
+      "voluntary": {
+        "title": "Cambiar contraseña",
+        "subtitle": "Vas a seguir con la sesión iniciada en este dispositivo."
+      },
+      "currentPasswordLabel": "Contraseña actual",
+      "newPasswordLabel": "Contraseña nueva",
+      "newPasswordHint": "Al menos {{min}} caracteres, distinta de la actual. Combinar mayúsculas, minúsculas, números y símbolos la hace más segura.",
+      "confirmPasswordLabel": "Repetí la contraseña nueva",
+      "submit": "Cambiar contraseña",
+      "submitting": "Cambiando contraseña...",
+      "success": "Tu contraseña fue cambiada.",
+      "strength": {
+        "label": "Seguridad: {{strength}}",
+        "weak": "baja",
+        "fair": "media",
+        "strong": "alta"
+      },
+      "errors": {
+        "currentPasswordRequired": "Ingresá tu contraseña actual.",
+        "passwordTooLong": "La contraseña no puede superar los {{max}} caracteres.",
+        "newPasswordTooShort": "La contraseña nueva necesita al menos {{min}} caracteres.",
+        "confirmRequired": "Volvé a escribir la contraseña nueva.",
+        "sameAsCurrent": "La contraseña nueva tiene que ser distinta de la actual.",
+        "confirmMismatch": "Las contraseñas no coinciden.",
+        "currentPasswordIncorrect": "La contraseña actual es incorrecta.",
+        "rateLimited": "Demasiados intentos en poco tiempo. Esperá un minuto e intentá nuevamente.",
+        "validationFailed": "Revisá la contraseña nueva: de 8 a 72 caracteres y distinta de la actual.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    }
   },
   "home": {
-    "placeholderTitle": "Bienvenido/a a ClinixCore",
-    "placeholderMessage": "Esta es el área autenticada de la aplicación."
+    "greeting": "Bienvenido/a a ClinixCore",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "quickAccessTitle": "Accesos rápidos",
+    "noScreens": {
+      "title": "No hay pantallas para tu rol todavía",
+      "description": "Las pantallas de tu rol todavía no están disponibles. Volvé a consultar más adelante."
+    }
+  },
+  "users": {
+    "navLabel": "Usuarios",
+    "roles": {
+      "sysAdmin": "Administrador del sistema",
+      "admin": "Administrador",
+      "medic": "Médico",
+      "special": "Colaborador",
+      "reception": "Recepción",
+      "display": "Pantalla de sala de espera"
+    },
+    "create": {
+      "title": "Crear cuenta de usuario",
+      "subtitle": "Creá una cuenta nueva para la institución, respetando los roles que podés asignar.",
+      "firstNameLabel": "Nombre",
+      "lastNameLabel": "Apellido",
+      "emailLabel": "Correo electrónico",
+      "passwordLabel": "Contraseña",
+      "roleLabel": "Rol",
+      "rolePlaceholder": "Seleccioná un rol",
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta...",
+      "noCreatableRoles": "Tu rol no puede crear ninguna cuenta nueva.",
+      "errors": {
+        "firstNameRequired": "El nombre es obligatorio.",
+        "lastNameRequired": "El apellido es obligatorio.",
+        "nameTooLong": "No puede superar los 100 caracteres.",
+        "emailRequired": "El correo electrónico es obligatorio.",
+        "emailInvalid": "Ingresá un correo electrónico válido.",
+        "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+        "passwordTooLong": "La contraseña no puede superar los 72 caracteres.",
+        "roleRequired": "Seleccioná un rol válido.",
+        "notAllowed": "No podés crear una cuenta con ese rol en este momento.",
+        "emailAlreadyRegistered": "Ya existe una cuenta registrada con ese correo electrónico.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "success": "Se creó la cuenta {{email}}."
+    },
+    "list": {
+      "subtitle": "Mirá las cuentas existentes y seleccioná una para gestionarla.",
+      "loading": "Cargando cuentas...",
+      "empty": "No hay cuentas que coincidan con los filtros actuales.",
+      "columns": {
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "role": "Rol",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "filters": {
+        "roleLabel": "Filtrar por rol",
+        "allRoles": "Todos los roles",
+        "statusLabel": "Filtrar por estado",
+        "allStatuses": "Todos los estados"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar las cuentas. Intentá nuevamente."
+      },
+      "newAccount": "Nueva cuenta",
+      "manageAccount": "Gestionar",
+      "manageAccountFor": "Gestionar la cuenta de {{name}}"
+    },
+    "manage": {
+      "title": "Gestionar cuenta",
+      "subtitle": "Desactivá, reactivá o reseteá la contraseña de esta cuenta.",
+      "notAllowed": "No podés gestionar esta cuenta.",
+      "nameLabel": "Nombre",
+      "emailLabel": "Correo electrónico",
+      "roleLabel": "Rol",
+      "statusLabel": "Estado",
+      "statusActive": "Activa",
+      "statusInactive": "Desactivada",
+      "stepUpPasswordLabel": "Tu contraseña actual",
+      "stepUpPasswordHint": "Como estás actuando sobre otra cuenta de administrador, confirmá tu propia contraseña para continuar.",
+      "deactivate": "Desactivar cuenta",
+      "reactivate": "Reactivar cuenta",
+      "resetPassword": "Resetear contraseña",
+      "passwordResetConfirmation": "La contraseña se reseteó correctamente a la contraseña temporal fija.",
+      "errors": {
+        "statusChangeNotAllowed": "No podés cambiar el estado de esta cuenta.",
+        "passwordResetNotAllowed": "No podés resetear la contraseña de esta cuenta.",
+        "userNotFound": "La cuenta no existe.",
+        "alreadyDeactivated": "Esta cuenta ya está desactivada.",
+        "alreadyActive": "Esta cuenta ya está activa.",
+        "invalidStepUpPassword": "Tu contraseña actual es incorrecta o no la ingresaste.",
+        "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "submitting": "Procesando...",
+      "deactivatedConfirmation": "La cuenta fue desactivada.",
+      "reactivatedConfirmation": "La cuenta fue reactivada.",
+      "deactivateConfirm": {
+        "title": "¿Desactivar esta cuenta?",
+        "description": "{{name}} no va a poder iniciar sesión hasta que se reactive la cuenta."
+      },
+      "resetPasswordConfirm": {
+        "title": "¿Resetear la contraseña?",
+        "description": "Se va a generar una contraseña temporal nueva para {{name}} y se van a cerrar todas sus sesiones abiertas."
+      }
+    }
+  },
+  "pagination": {
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "pageIndicator": "Página {{page}} de {{totalPages}}",
+    "label": "Paginación"
+  },
+  "specialties": {
+    "navLabel": "Especialidades",
+    "create": {
+      "title": "Crear especialidad",
+      "subtitle": "Definí una nueva especialidad para la institución.",
+      "nameLabel": "Nombre",
+      "submit": "Crear especialidad",
+      "submitting": "Creando especialidad...",
+      "errors": {
+        "nameRequired": "El nombre es obligatorio.",
+        "nameTooLong": "No puede superar los 100 caracteres.",
+        "notAllowed": "No podés crear una especialidad en este momento.",
+        "nameAlreadyRegistered": "Ya existe una especialidad registrada con ese nombre.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "rateLimitExceeded": "Hiciste demasiados intentos. Esperá un minuto y volvé a intentar.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "success": "Se creó la especialidad {{name}}."
+    },
+    "list": {
+      "title": "Especialidades",
+      "subtitle": "Las especialidades definidas para esta institución.",
+      "loading": "Cargando especialidades...",
+      "empty": "Todavía no se definieron especialidades.",
+      "columns": {
+        "name": "Nombre"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar las especialidades. Intentá nuevamente."
+      },
+      "newSpecialty": "Nueva especialidad"
+    }
+  },
+  "medicConfiguration": {
+    "navLabel": "Configuración de médicos",
+    "title": "Configuración de médico",
+    "subtitle": "Configurá el horario semanal de un médico y las especialidades que atiende.",
+    "selector": {
+      "label": "Médico",
+      "placeholder": "Seleccioná un médico",
+      "loading": "Cargando médicos...",
+      "noMedics": "Todavía no hay cuentas de médico.",
+      "noneSelected": "Seleccioná un médico para configurarlo.",
+      "errors": {
+        "loadFailed": "No se pudieron cargar los médicos. Intentá nuevamente."
+      }
+    },
+    "schedule": {
+      "title": "Horario semanal",
+      "subtitle": "Los días y horarios en los que este médico atiende pacientes.",
+      "loading": "Cargando horario...",
+      "saving": "Guardando...",
+      "save": "Guardar horario",
+      "days": {
+        "monday": "Lunes",
+        "tuesday": "Martes",
+        "wednesday": "Miércoles",
+        "thursday": "Jueves",
+        "friday": "Viernes",
+        "saturday": "Sábado",
+        "sunday": "Domingo"
+      },
+      "errors": {
+        "timeRequired": "Ingresá un horario.",
+        "startBeforeEnd": "La hora de inicio debe ser anterior a la hora de fin.",
+        "overlap": "Dos bloques del mismo día se superponen.",
+        "notAllowed": "No podés configurar el horario de este médico en este momento.",
+        "medicNotFound": "Este médico no existe.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "loadFailed": "No se pudo cargar el horario. Intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "addBlockForDay": "Agregar horario el {{day}}",
+      "removeBlockForDay": "Quitar este horario del {{day}}",
+      "startTimeLabelForDay": "Hora de inicio, {{day}}",
+      "endTimeLabelForDay": "Hora de fin, {{day}}",
+      "noBlocks": "No atiende",
+      "saved": "Horario guardado."
+    },
+    "specialties": {
+      "title": "Especialidades habilitadas",
+      "subtitle": "Las especialidades que atiende este médico, y cuánto dura cada consulta.",
+      "loading": "Cargando especialidades...",
+      "saving": "Guardando...",
+      "save": "Guardar especialidades",
+      "durationLabel": "Minutos por consulta",
+      "noSpecialtiesDefined": "Todavía no se definieron especialidades para esta institución.",
+      "errors": {
+        "durationOutOfRange": "Ingresá una duración entre {{min}} y {{max}} minutos.",
+        "notAllowed": "No podés configurar las especialidades de este médico en este momento.",
+        "medicNotFound": "Este médico no existe.",
+        "unknownSpecialty": "Una de las especialidades seleccionadas ya no existe.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "loadFailed": "No se pudieron cargar las especialidades. Intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "specialtyColumnLabel": "Especialidad",
+      "durationLabelFor": "Minutos por consulta de {{specialty}}",
+      "minutesUnit": "min",
+      "saved": "Especialidades guardadas."
+    },
+    "consultingRoom": {
+      "title": "Consultorio",
+      "subtitle": "El consultorio donde atiende este médico - se muestra en las pantallas de sala de espera. Solo un médico con consultorio puede asignarse a un pasillo.",
+      "loading": "Cargando consultorio...",
+      "currentLabel": "Asignado actualmente",
+      "currentValue": "Consultorio {{number}}",
+      "unassigned": "Sin consultorio asignado",
+      "numberLabel": "Número de consultorio",
+      "save": "Guardar consultorio",
+      "saving": "Guardando...",
+      "clear": "Quitar consultorio",
+      "saved": "Consultorio {{number}} asignado.",
+      "cleared": "Consultorio quitado.",
+      "clearConfirm": {
+        "title": "¿Quitar este consultorio?",
+        "description": "El médico deja de poder asignarse a un pasillo de sala de espera hasta que se le asigne un número nuevo.",
+        "confirm": "Quitar consultorio"
+      },
+      "errors": {
+        "required": "Ingresá un número de consultorio.",
+        "notPositiveInteger": "Ingresá un número entero mayor que cero.",
+        "notAllowed": "No podés cambiar el consultorio de este médico en este momento.",
+        "medicNotFound": "Este médico no existe.",
+        "loadFailed": "No se pudo cargar el consultorio. Intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      }
+    }
+  },
+  "patients": {
+    "navLabel": "Pacientes",
+    "create": {
+      "title": "Registrar paciente",
+      "subtitle": "Registrá la identificación básica de un nuevo paciente.",
+      "fullNameLabel": "Nombre completo",
+      "documentIdLabel": "Documento de identidad",
+      "dateOfBirthLabel": "Fecha de nacimiento",
+      "phoneLabel": "Teléfono (opcional)",
+      "submit": "Registrar paciente",
+      "submitting": "Registrando paciente...",
+      "errors": {
+        "fullNameRequired": "El nombre completo es obligatorio.",
+        "fullNameTooLong": "No puede superar los 200 caracteres.",
+        "documentIdRequired": "El documento de identidad es obligatorio.",
+        "documentIdTooLong": "No puede superar los 50 caracteres.",
+        "dateOfBirthRequired": "La fecha de nacimiento es obligatoria.",
+        "dateOfBirthInFuture": "La fecha de nacimiento no puede ser futura.",
+        "phoneInvalid": "Ingresá un número de teléfono válido.",
+        "documentIdAlreadyRegistered": "Ya existe un paciente registrado con ese documento de identidad.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "success": "Se registró a {{fullName}}."
+    },
+    "list": {
+      "title": "Pacientes",
+      "subtitle": "Los pacientes registrados en la institución.",
+      "loading": "Cargando pacientes...",
+      "empty": "Todavía no se registraron pacientes.",
+      "noPhone": "-",
+      "columns": {
+        "fullName": "Nombre completo",
+        "documentId": "Documento",
+        "dateOfBirth": "Fecha de nacimiento",
+        "phone": "Teléfono",
+        "actions": "Acciones"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar los pacientes. Intentá nuevamente."
+      },
+      "newPatient": "Nuevo paciente",
+      "search": {
+        "label": "Buscar pacientes",
+        "placeholder": "Buscá por nombre o documento"
+      },
+      "noMatches": {
+        "title": "Ningún paciente coincide con \"{{search}}\"",
+        "description": "Revisá cómo lo escribiste, o buscá por documento."
+      }
+    }
+  },
+  "appointments": {
+    "navLabel": "Turnos",
+    "book": {
+      "title": "Agendar un turno",
+      "subtitle": "Agendá un turno nuevo para un paciente registrado.",
+      "patientLabel": "Paciente",
+      "patientSearch": {
+        "hint": "Escribí un nombre o documento y elegí al paciente de la lista.",
+        "placeholder": "Buscá por nombre o documento",
+        "loading": "Buscando pacientes...",
+        "loadFailed": "No se pudieron buscar pacientes. Intentá nuevamente.",
+        "noMatches": "Ningún paciente coincide con esa búsqueda.",
+        "listLabel": "Pacientes encontrados"
+      },
+      "specialtyLabel": "Especialidad",
+      "specialtyPlaceholder": "Seleccioná una especialidad",
+      "loadingSpecialties": "Cargando especialidades...",
+      "medicLabel": "Médico",
+      "medicPlaceholder": "Seleccioná un médico",
+      "loadingMedics": "Cargando médicos...",
+      "dateLabel": "Fecha",
+      "slotLabel": "Horario disponible",
+      "loadingSlots": "Cargando horarios disponibles...",
+      "submit": "Agendar turno",
+      "submitting": "Agendando turno...",
+      "errors": {
+        "patientRequired": "Seleccioná un paciente.",
+        "specialtyRequired": "Seleccioná una especialidad.",
+        "medicRequired": "Seleccioná un médico.",
+        "dateRequired": "La fecha es obligatoria.",
+        "dateInPast": "La fecha no puede ser pasada.",
+        "slotRequired": "Seleccioná un horario disponible.",
+        "slotUnavailable": "Ese horario ya fue reservado por otra persona. Elegí otro.",
+        "invalidSlot": "Ese horario no es uno de los disponibles para este médico.",
+        "medicSpecialtyNotEnabled": "Este médico no atiende esa especialidad.",
+        "patientNotFound": "Este paciente no existe.",
+        "actionNotAllowed": "No podés agendar un turno en este momento.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "slotHint": "Elegí un médico y una fecha para ver los horarios disponibles.",
+      "noSlots": "No hay horarios disponibles para ese día. Probá con otra fecha.",
+      "success": "Turno agendado para el {{date}}, {{time}}."
+    },
+    "list": {
+      "title": "Turnos",
+      "subtitle": "Los turnos agendados en la institución.",
+      "loading": "Cargando turnos...",
+      "empty": "No hay turnos que coincidan con los filtros actuales.",
+      "cancel": "Cancelar",
+      "reschedule": "Reprogramar",
+      "columns": {
+        "patient": "Paciente",
+        "medic": "Médico",
+        "specialty": "Especialidad",
+        "date": "Fecha",
+        "time": "Horario",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "status": {
+        "scheduled": "Agendado",
+        "cancelled": "Cancelado",
+        "inProgress": "En curso",
+        "completed": "Completado"
+      },
+      "filters": {
+        "specialtyLabel": "Especialidad",
+        "allSpecialties": "Todas las especialidades",
+        "loadingSpecialties": "Cargando especialidades...",
+        "medicLabel": "Médico",
+        "allMedics": "Todos los médicos",
+        "loadingMedics": "Cargando médicos...",
+        "fromLabel": "Desde",
+        "toLabel": "Hasta",
+        "periodLabel": "Período",
+        "periods": {
+          "today": "Hoy",
+          "allDates": "Todas las fechas",
+          "custom": "Rango personalizado"
+        },
+        "statusLabel": "Estado",
+        "allStatuses": "Todos los estados"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar los turnos. Intentá nuevamente.",
+        "cancelFailed": "No se pudo cancelar el turno. Intentá nuevamente.",
+        "alreadyCancelled": "Este turno ya está cancelado.",
+        "appointmentNotFound": "Este turno no existe."
+      },
+      "newAppointment": "Nuevo turno",
+      "cancelSuccess": "El turno fue cancelado.",
+      "cancelConfirm": {
+        "title": "¿Cancelar este turno?",
+        "description": "El horario queda libre para otro paciente. Esta acción no se puede deshacer.",
+        "confirm": "Cancelar turno",
+        "confirming": "Cancelando...",
+        "dismiss": "Volver"
+      }
+    },
+    "reschedule": {
+      "title": "Reprogramar turno",
+      "dateLabel": "Fecha",
+      "slotLabel": "Horario disponible",
+      "loadingSlots": "Cargando horarios disponibles...",
+      "submit": "Confirmar nuevo horario",
+      "submitting": "Reprogramando...",
+      "dismiss": "Cancelar",
+      "errors": {
+        "dateRequired": "La fecha es obligatoria.",
+        "dateInPast": "La fecha no puede ser pasada.",
+        "slotRequired": "Seleccioná un horario disponible.",
+        "slotUnavailable": "Ese horario ya fue reservado por otra persona. Elegí otro.",
+        "invalidSlot": "Ese horario no es uno de los disponibles para este médico.",
+        "appointmentNotFound": "Este turno no existe.",
+        "alreadyCancelled": "Este turno ya está cancelado.",
+        "actionNotAllowed": "No podés reprogramar este turno en este momento.",
+        "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+        "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+      },
+      "currentSlot": "Turno actual: {{date}}, {{time}}. Elegí una nueva fecha y horario.",
+      "slotHint": "Elegí una fecha para ver los horarios disponibles.",
+      "noSlots": "No hay horarios disponibles para ese día. Probá con otra fecha.",
+      "success": "Turno reprogramado para el {{date}}, {{time}}."
+    }
+  },
+  "clinicalRecords": {
+    "title": "Historia clínica",
+    "subtitleFallback": "Id de paciente: {{patientId}}",
+    "invalidPatientId": "El enlace de historia clínica no es válido.",
+    "backToPatients": "Volver a pacientes",
+    "errors": {
+      "accessDenied": "No tenés acceso a la historia clínica de este paciente.",
+      "patientNotFound": "Este paciente no existe.",
+      "validationFailed": "Revisá los datos ingresados e intentá nuevamente.",
+      "generic": "Ocurrió un error inesperado. Intentá nuevamente."
+    },
+    "tabs": {
+      "consultationNotes": "Notas de consulta",
+      "prescriptions": "Recetas",
+      "medicalBackground": "Alergias y antecedentes",
+      "attachments": "Adjuntos"
+    },
+    "consultationNotes": {
+      "create": {
+        "title": "Registrar una nota de consulta",
+        "contentLabel": "Nota",
+        "submit": "Guardar nota",
+        "submitting": "Guardando nota...",
+        "errors": {
+          "contentRequired": "La nota no puede estar vacía.",
+          "contentTooLong": "No puede superar los 10000 caracteres."
+        },
+        "openAction": "Nueva nota",
+        "success": "Nota de consulta guardada."
+      },
+      "list": {
+        "title": "Notas de consulta",
+        "loading": "Cargando notas de consulta...",
+        "empty": "Todavía no se registraron notas de consulta.",
+        "errors": {
+          "generic": "No se pudieron cargar las notas de consulta. Intentá nuevamente."
+        }
+      }
+    },
+    "prescriptions": {
+      "create": {
+        "title": "Registrar una receta",
+        "medicationLabel": "Medicamento",
+        "dosageLabel": "Dosis",
+        "durationLabel": "Duración",
+        "submit": "Guardar receta",
+        "submitting": "Guardando receta...",
+        "errors": {
+          "medicationRequired": "El medicamento es obligatorio.",
+          "dosageRequired": "La dosis es obligatoria.",
+          "durationRequired": "La duración es obligatoria.",
+          "fieldTooLong": "No puede superar los 200 caracteres."
+        },
+        "openAction": "Nueva receta",
+        "success": "Receta guardada."
+      },
+      "list": {
+        "title": "Recetas",
+        "loading": "Cargando recetas...",
+        "empty": "Todavía no se registraron recetas.",
+        "columns": {
+          "medication": "Medicamento",
+          "dosage": "Dosis",
+          "duration": "Duración",
+          "date": "Fecha"
+        },
+        "errors": {
+          "generic": "No se pudieron cargar las recetas. Intentá nuevamente."
+        }
+      }
+    },
+    "medicalBackground": {
+      "types": {
+        "allergy": "Alergia",
+        "history": "Antecedente"
+      },
+      "create": {
+        "title": "Agregar una alergia o antecedente",
+        "typeLabel": "Tipo",
+        "descriptionLabel": "Descripción",
+        "submit": "Guardar registro",
+        "submitting": "Guardando registro...",
+        "errors": {
+          "descriptionRequired": "La descripción es obligatoria.",
+          "descriptionTooLong": "No puede superar los 500 caracteres."
+        },
+        "openAction": "Nuevo antecedente",
+        "success": "Antecedente guardado."
+      },
+      "list": {
+        "title": "Alergias y antecedentes",
+        "loading": "Cargando registros...",
+        "empty": "Todavía no se registraron entradas.",
+        "includeInactiveLabel": "Mostrar registros desactivados",
+        "deactivate": "Desactivar",
+        "deactivating": "Desactivando...",
+        "statusActive": "Activo",
+        "statusInactive": "Desactivado",
+        "columns": {
+          "type": "Tipo",
+          "description": "Descripción",
+          "status": "Estado",
+          "actions": "Acciones"
+        },
+        "errors": {
+          "generic": "No se pudieron cargar los registros. Intentá nuevamente.",
+          "deactivateFailed": "No se pudo desactivar el registro. Intentá nuevamente.",
+          "alreadyDeactivated": "Este registro ya está desactivado.",
+          "entryNotFound": "Este registro no existe."
+        },
+        "deactivateSuccess": "El antecedente fue desactivado.",
+        "deactivateConfirm": {
+          "title": "¿Desactivar este antecedente?",
+          "description": "Deja de mostrarse en la lista de antecedentes activos, pero se conserva en la historia clínica.",
+          "confirm": "Desactivar"
+        }
+      }
+    },
+    "attachments": {
+      "upload": {
+        "title": "Subir un adjunto",
+        "fileLabel": "Archivo",
+        "fileHint": "Tipos permitidos: JPEG, PNG, PDF. Tamaño máximo: {{maximumSizeMegabytes}} MB.",
+        "submit": "Subir",
+        "submitting": "Subiendo...",
+        "errors": {
+          "fileRequired": "Seleccioná un archivo para subir.",
+          "fileEmpty": "El archivo seleccionado está vacío. Seleccioná un archivo con contenido.",
+          "fileTooLarge": "El archivo supera el tamaño máximo de {{maximumSizeMegabytes}} MB. Seleccioná un archivo más chico."
+        },
+        "openAction": "Subir adjunto",
+        "success": "Adjunto subido."
+      },
+      "list": {
+        "title": "Adjuntos",
+        "loading": "Cargando adjuntos...",
+        "empty": "Todavía no se subieron adjuntos.",
+        "download": "Descargar",
+        "downloading": "Generando enlace...",
+        "columns": {
+          "fileName": "Nombre del archivo",
+          "contentType": "Tipo",
+          "date": "Fecha",
+          "actions": "Acciones"
+        },
+        "errors": {
+          "generic": "No se pudieron cargar los adjuntos. Intentá nuevamente.",
+          "downloadFailed": "No se pudo generar el enlace de descarga. Intentá nuevamente.",
+          "attachmentNotFound": "Este adjunto no existe.",
+          "popupBlocked": "Tu navegador bloqueó la pestaña de descarga. Permití las ventanas emergentes para este sitio e intentá nuevamente."
+        }
+      }
+    },
+    "viewLink": "Historia clínica",
+    "unknownPatientTitle": "Paciente",
+    "patientSummary": "Documento {{documentId}} · {{age}}",
+    "ageYears_one": "{{count}} año",
+    "ageYears_other": "{{count}} años",
+    "loadingPatient": "Cargando paciente..."
+  },
+  "patientAccess": {
+    "navLabel": "Accesos a historias clínicas",
+    "title": "Accesos a historias clínicas",
+    "subtitle": "Buscá un paciente por documento y elegí qué médicos y especialistas pueden abrir su historia clínica.",
+    "privacyNotice": "Acá nunca ves el contenido de las historias clínicas - solo quién puede abrirlas.",
+    "lookup": {
+      "title": "Buscar un paciente",
+      "subtitle": "Ingresá el documento exacto. Desde acá no se pueden listar pacientes.",
+      "documentIdLabel": "Documento del paciente",
+      "documentIdHint": "DNI, cédula o pasaporte, tal como fue registrado.",
+      "submit": "Buscar paciente",
+      "submitting": "Buscando...",
+      "errors": {
+        "documentIdRequired": "Ingresá el documento del paciente.",
+        "documentIdTooLong": "El documento no puede superar los {{max}} caracteres.",
+        "notFound": "No hay ningún paciente registrado con ese documento.",
+        "rateLimited": "Demasiadas búsquedas en poco tiempo. Esperá un minuto e intentá nuevamente.",
+        "generic": "No se pudo buscar el paciente. Intentá nuevamente."
+      }
+    },
+    "selectedPatient": {
+      "label": "Paciente",
+      "clear": "Cambiar paciente"
+    },
+    "grants": {
+      "title": "Quién puede abrir esta historia clínica",
+      "subtitle": "Cuentas con acceso a la historia clínica de {{patient}}.",
+      "loading": "Cargando accesos...",
+      "empty": {
+        "title": "Todavía nadie tiene acceso",
+        "description": "Dale acceso a un médico o especialista para que pueda abrir esta historia clínica."
+      },
+      "columns": {
+        "grantee": "Cuenta",
+        "role": "Rol",
+        "grantedAt": "Con acceso desde",
+        "actions": "Acciones"
+      },
+      "errors": {
+        "generic": "No se pudieron cargar los accesos. Intentá nuevamente."
+      }
+    },
+    "grant": {
+      "open": "Dar acceso",
+      "title": "Dar acceso",
+      "subtitle": "Elegí quién puede abrir la historia clínica de {{patient}}.",
+      "granteeLabel": "Cuenta",
+      "granteePlaceholder": "Seleccioná un médico o especialista",
+      "loadingGrantees": "Cargando cuentas...",
+      "noGrantees": "Todas las cuentas activas de médicos y especialistas ya tienen acceso.",
+      "submit": "Dar acceso",
+      "submitting": "Dando acceso...",
+      "success": "{{grantee}} ya puede abrir la historia clínica de {{patient}}.",
+      "errors": {
+        "granteeRequired": "Seleccioná una cuenta.",
+        "notEligible": "Solo se puede dar acceso a cuentas activas de médicos o especialistas.",
+        "notAllowed": "Los accesos no se pueden gestionar en este modo de institución.",
+        "patientNotFound": "Este paciente ya no existe.",
+        "granteesLoadFailed": "No se pudieron cargar las cuentas. Intentá nuevamente.",
+        "generic": "No se pudo dar el acceso. Intentá nuevamente."
+      }
+    },
+    "revoke": {
+      "action": "Quitar acceso",
+      "actionFor": "Quitar acceso de {{grantee}}",
+      "success": "{{grantee}} ya no puede abrir la historia clínica de {{patient}}.",
+      "confirm": {
+        "title": "¿Quitar este acceso?",
+        "description": "{{grantee}} ya no va a poder abrir la historia clínica de {{patient}}.",
+        "confirm": "Quitar acceso",
+        "confirming": "Quitando..."
+      },
+      "errors": {
+        "generic": "No se pudo quitar el acceso. Intentá nuevamente."
+      }
+    }
+  },
+  "auditEvents": {
+    "navLabel": "Auditoría",
+    "title": "Auditoría",
+    "subtitle": "Cada acción registrada en el sistema: quién la hizo, sobre qué y cuándo.",
+    "observability": {
+      "title": "Monitoreo del sistema",
+      "subtitle": "La carga, el rendimiento y los logs técnicos están en Grafana.",
+      "opensInNewTab": "(se abre en una pestaña nueva)",
+      "links": {
+        "dashboards": {
+          "label": "Tableros de Grafana",
+          "description": "Pedidos por segundo, latencia y uso de recursos."
+        },
+        "explore": {
+          "label": "Explorar métricas y logs",
+          "description": "Consultas puntuales a Prometheus y Loki."
+        }
+      }
+    },
+    "filters": {
+      "categoryLabel": "Tipo de acción",
+      "allCategories": "Todas las acciones",
+      "fromLabel": "Desde",
+      "toLabel": "Hasta",
+      "actorLabel": "Solo acciones de",
+      "clearActor": "Quitar filtro"
+    },
+    "categories": {
+      "auth": "Inicio de sesión y sesiones",
+      "user": "Cuentas",
+      "patient": "Pacientes",
+      "patient_access": "Accesos a historias clínicas",
+      "appointment": "Turnos",
+      "queue": "Sala de espera",
+      "consultation_note": "Notas de consulta",
+      "prescription": "Recetas",
+      "patient_medical_background": "Alergias y antecedentes",
+      "patient_attachment": "Adjuntos",
+      "specialty": "Especialidades",
+      "medic_schedule": "Horarios de médicos",
+      "medic_specialty": "Especialidades de médicos",
+      "medic": "Consultorios de médicos",
+      "corridor": "Pasillos",
+      "consulting_room": "Consultorios de pasillos",
+      "medic_corridor_assignment": "Asignaciones a pasillos"
+    },
+    "list": {
+      "title": "Acciones registradas",
+      "count_one": "{{count}} acción",
+      "count_other": "{{count}} acciones",
+      "loading": "Cargando auditoría...",
+      "empty": {
+        "title": "No hay acciones registradas",
+        "description": "Nada coincide con los filtros actuales."
+      },
+      "columns": {
+        "occurredAt": "Cuándo",
+        "action": "Acción",
+        "actor": "Quién",
+        "target": "Sobre"
+      },
+      "filterByActor": "Mostrar solo acciones de {{actor}}",
+      "unknownActor": "Cuenta desconocida",
+      "noTarget": "-",
+      "errors": {
+        "generic": "No se pudo cargar la auditoría. Intentá nuevamente."
+      }
+    },
+    "actions": {
+      "auth": {
+        "login_succeeded": "Inicio de sesión",
+        "login_failed": "Inicio de sesión fallido",
+        "logout_succeeded": "Cierre de sesión",
+        "refresh_token_reuse_detected": "Reutilización de token de sesión detectada"
+      },
+      "user": {
+        "created": "Cuenta creada",
+        "deactivated": "Cuenta desactivada",
+        "reactivated": "Cuenta reactivada",
+        "password_reset": "Contraseña restablecida",
+        "password_changed": "Contraseña cambiada"
+      },
+      "patient": {
+        "created": "Paciente registrado",
+        "looked_up_by_admin": "Paciente buscado por un administrador",
+        "lookup_missed_by_admin": "Búsqueda de paciente de un administrador sin resultado"
+      },
+      "patient_access": {
+        "granted": "Acceso a historia clínica otorgado",
+        "revoked": "Acceso a historia clínica quitado"
+      },
+      "appointment": {
+        "booked": "Turno agendado",
+        "cancelled": "Turno cancelado",
+        "rescheduled": "Turno reprogramado"
+      },
+      "queue": {
+        "patient_called": "Paciente llamado",
+        "appointment_completed": "Consulta finalizada"
+      },
+      "consultation_note": {
+        "created": "Nota de consulta agregada"
+      },
+      "prescription": {
+        "created": "Receta agregada"
+      },
+      "patient_medical_background": {
+        "added": "Alergia o antecedente agregado",
+        "deactivated": "Alergia o antecedente desactivado"
+      },
+      "patient_attachment": {
+        "uploaded": "Adjunto subido"
+      },
+      "specialty": {
+        "created": "Especialidad creada"
+      },
+      "medic_schedule": {
+        "replaced": "Horario de médico actualizado"
+      },
+      "medic_specialty": {
+        "replaced": "Especialidades de médico actualizadas"
+      },
+      "medic": {
+        "consulting_room_number_assigned": "Consultorio de médico actualizado"
+      },
+      "corridor": {
+        "created": "Pasillo creado"
+      },
+      "consulting_room": {
+        "created": "Consultorio agregado a un pasillo"
+      },
+      "medic_corridor_assignment": {
+        "created": "Médico asignado a un pasillo"
+      }
+    },
+    "targetTypes": {
+      "user": "Cuenta",
+      "specialty": "Especialidad",
+      "medic": "Médico",
+      "patient": "Paciente",
+      "patient_access_grant": "Acceso a historia clínica",
+      "appointment": "Turno",
+      "consultation_note": "Nota de consulta",
+      "prescription": "Receta",
+      "patient_medical_background_entry": "Alergia o antecedente",
+      "patient_attachment": "Adjunto",
+      "corridor": "Pasillo",
+      "consulting_room": "Consultorio",
+      "medic_corridor_assignment": "Asignación a pasillo"
+    }
   },
   "notFound": {
     "title": "Página no encontrada",
     "message": "La página que buscás no existe o fue movida.",
-    "backHome": "Volver al inicio"
+    "backHome": "Volver al inicio",
+    "code": "Error 404"
   },
   "errors": {
     "notAuthorized": "No tenés permiso para acceder a esta sección.",
@@ -37,5 +902,242 @@
       "title": "Algo salió mal",
       "message": "Ocurrió un error inesperado. Intentá recargar la página."
     }
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "dismissNotification": "Descartar notificación"
+  },
+  "corridors": {
+    "navLabel": "Pasillos",
+    "errors": {
+      "corridorNotFound": "Este pasillo ya no existe."
+    },
+    "list": {
+      "title": "Pasillos",
+      "subtitle": "Los pasillos de la sala de espera, sus consultorios y los médicos que atienden en cada uno.",
+      "newCorridor": "Nuevo pasillo",
+      "loading": "Cargando pasillos...",
+      "empty": "Todavía no hay pasillos",
+      "emptyDescription": "Creá el primer pasillo y después agregá sus consultorios y asigná sus médicos.",
+      "columns": {
+        "name": "Nombre",
+        "actions": "Acciones"
+      },
+      "manage": "Gestionar",
+      "manageAriaLabel": "Gestionar {{name}}",
+      "openBoard": "Pantalla de sala de espera",
+      "errors": {
+        "generic": "No pudimos cargar los pasillos. Probá de nuevo en un momento."
+      }
+    },
+    "create": {
+      "title": "Nuevo pasillo",
+      "subtitle": "Después vas a agregar sus consultorios y médicos.",
+      "nameLabel": "Nombre",
+      "nameHint": "Como lo ven los pacientes en la señalética, p. ej. \"Pasillo A - Planta baja\".",
+      "submit": "Crear pasillo",
+      "submitting": "Creando...",
+      "success": "Pasillo \"{{name}}\" creado.",
+      "errors": {
+        "nameRequired": "Ingresá el nombre del pasillo.",
+        "nameTooLong": "Usá como máximo {{max}} caracteres.",
+        "validationFailed": "Revisá el nombre del pasillo y probá de nuevo.",
+        "generic": "No pudimos crear el pasillo. Probá de nuevo en un momento."
+      }
+    },
+    "detail": {
+      "eyebrow": "Pasillo",
+      "subtitle": "Sus consultorios y los médicos que atienden en él: lo que muestra su pantalla de sala de espera.",
+      "loadingTitle": "Cargando pasillo...",
+      "unknownTitle": "Pasillo",
+      "invalidId": "Este enlace no corresponde a un pasillo válido.",
+      "back": "Pasillos",
+      "openBoard": "Abrir pantalla de sala de espera"
+    },
+    "rooms": {
+      "title": "Consultorios",
+      "description": "Los consultorios físicos de este pasillo. El número de consultorio de cada médico lo asigna un administrador.",
+      "add": "Agregar consultorio",
+      "roomLabel": "Consultorio",
+      "loading": "Cargando consultorios...",
+      "empty": "Todavía no hay consultorios",
+      "emptyDescription": "Agregá los consultorios que están sobre este pasillo.",
+      "createTitle": "Agregar consultorio",
+      "createSubtitle": "Los números de consultorio son únicos en toda la institución.",
+      "numberLabel": "Número de consultorio",
+      "numberHint": "Un número entero mayor que cero.",
+      "submit": "Agregar consultorio",
+      "submitting": "Agregando...",
+      "success": "Consultorio {{number}} agregado.",
+      "errors": {
+        "numberRequired": "Ingresá el número de consultorio.",
+        "numberInvalid": "Ingresá un número entero mayor que cero.",
+        "numberAlreadyRegistered": "Ese número de consultorio ya está registrado, en este u otro pasillo.",
+        "generic": "No pudimos agregar el consultorio. Probá de nuevo en un momento.",
+        "listGeneric": "No pudimos cargar los consultorios."
+      }
+    },
+    "medics": {
+      "title": "Médicos asignados",
+      "description": "Aparecen en la pantalla de sala de espera de este pasillo, con su consultorio.",
+      "loading": "Cargando médicos asignados...",
+      "empty": "Todavía no hay médicos asignados",
+      "emptyDescription": "Asigná los médicos que atienden en este pasillo.",
+      "noRoomNumber": "-",
+      "assignedAt": "Asignado el {{date}}",
+      "errors": {
+        "listGeneric": "No pudimos cargar los médicos asignados."
+      }
+    },
+    "assign": {
+      "open": "Asignar médico",
+      "title": "Asignar un médico",
+      "subtitle": "Solo se pueden asignar médicos con número de consultorio. Cada médico atiende en un solo pasillo a la vez.",
+      "loading": "Cargando médicos...",
+      "searchLabel": "Buscar médicos",
+      "searchPlaceholder": "Buscá por nombre o consultorio",
+      "medicLegend": "Médico",
+      "noSearchResults": "Ningún médico coincide con la búsqueda.",
+      "noEligibleTitle": "No hay médicos disponibles",
+      "noEligibleDescription": "Un administrador tiene que asignarles un número de consultorio a los médicos antes de poder ubicarlos en un pasillo.",
+      "roomNumber": "Consultorio {{number}}",
+      "noCorridor": "Sin pasillo asignado",
+      "alreadyHere": "Ya está en este pasillo",
+      "inCorridor": "Actualmente en {{name}}",
+      "inOtherCorridor": "Actualmente en otro pasillo",
+      "anotherCorridor": "otro pasillo",
+      "moveWarning": "{{medic}} atiende actualmente en {{corridor}}. Si lo asignás acá, deja de estar en ese pasillo.",
+      "submit": "Asignar médico",
+      "submitMove": "Mover médico a este pasillo",
+      "submitting": "Asignando...",
+      "success": "{{medic}} asignado a este pasillo.",
+      "errors": {
+        "notEligible": "Este médico ya no tiene número de consultorio, así que no se puede asignar.",
+        "medicNotFound": "La cuenta de este médico ya no existe.",
+        "generic": "No pudimos asignar el médico. Probá de nuevo en un momento.",
+        "listGeneric": "No pudimos cargar los médicos disponibles para asignar."
+      }
+    }
+  },
+  "queue": {
+    "medic": {
+      "navLabel": "Mi consulta",
+      "title": "Mi consulta",
+      "subtitle": "Tus pacientes de hoy, en orden de turno.",
+      "subtitleWithRoom": "Tus pacientes de hoy, en orden de turno - consultorio {{room}}.",
+      "loading": "Cargando tu cola de pacientes...",
+      "callNext": "Llamar al siguiente paciente",
+      "callingNext": "Llamando...",
+      "callNextDisabledAttending": "Finalizá la consulta actual para llamar al siguiente paciente.",
+      "callNextDisabledEmpty": "No hay nadie esperando en este momento.",
+      "callNextSuccess": "Llamaste a {{patient}}.",
+      "complete": "Finalizar consulta",
+      "completing": "Finalizando...",
+      "completeSuccess": "Consulta con {{patient}} finalizada.",
+      "currentPanelTitle": "Atendiendo ahora",
+      "inConsultation": "En consulta",
+      "patientIdentification": "Documento {{documentId}} · Nacimiento {{dateOfBirth}}",
+      "notAttendingTitle": "No estás atendiendo a nadie",
+      "notAttendingDescription": "Llamá al siguiente paciente cuando estés listo/a.",
+      "notAttendingDoneDescription": "No quedan pacientes en espera por hoy.",
+      "waitingPanelTitle": "En espera ({{count}})",
+      "noWaitingTitle": "Nadie en espera",
+      "noWaitingDescription": "No quedan pacientes en tu cola por hoy.",
+      "errors": {
+        "alreadyAttending": "Ya estás atendiendo a un paciente. Finalizá esa consulta antes de llamar al siguiente.",
+        "noAppointmentWaiting": "No quedan pacientes en espera por hoy.",
+        "appointmentNotInProgress": "Esa consulta ya no está en curso: puede haberse finalizado desde otra ventana.",
+        "appointmentNotFound": "Ya no encontramos ese turno.",
+        "notAllowed": "Solo podés gestionar tu propia cola de pacientes.",
+        "actionGeneric": "Algo salió mal. Probá de nuevo en un momento.",
+        "loadGeneric": "No pudimos cargar tu cola de pacientes. Probá de nuevo en un momento.",
+        "staleData": "No pudimos actualizar tu cola: puede no estar al día."
+      }
+    },
+    "board": {
+      "eyebrow": "Sala de espera",
+      "genericTitle": "Sala de espera",
+      "loading": "Cargando la sala de espera...",
+      "nowCalling": "Llamando ahora",
+      "consultingRoom": "Consultorio",
+      "withMedic": "con {{medic}}",
+      "roomShort": "Consultorio {{room}}",
+      "previousCalls": "Llamados anteriores",
+      "idleTitle": "Esperando el próximo llamado",
+      "idleDescription": "Los pacientes llamados van a aparecer acá.",
+      "roomsLabel": "Consultorios",
+      "inConsultation": "En consulta",
+      "noCurrentPatient": "Disponible",
+      "upNext": "Próximos",
+      "noWaitingPatients": "Nadie en espera",
+      "moreWaiting": "+{{count}} más",
+      "noRoomNumber": "-",
+      "noMedicsTitle": "Todavía no hay médicos en este pasillo",
+      "noMedicsDescription": "Los consultorios van a aparecer acá cuando se asignen médicos a este pasillo.",
+      "back": "Volver",
+      "enterFullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa",
+      "connection": {
+        "connecting": "Conectando",
+        "live": "En vivo",
+        "reconnecting": "Reconectando",
+        "offline": "Sin conexión - actualizando cada 30 s"
+      },
+      "voice": {
+        "title": "Activar anuncios por voz",
+        "description": "Cada llamado también se va a leer en voz alta. El navegador necesita un clic en esta pantalla para permitirlo.",
+        "enable": "Activar anuncios por voz",
+        "dismiss": "Ahora no",
+        "enabledConfirmation": "Anuncios por voz activados.",
+        "announcement": "{{patient}}, consultorio {{room}}, con {{medic}}."
+      },
+      "errors": {
+        "invalidCorridor": "Este enlace no corresponde a un pasillo válido.",
+        "corridorNotFound": "Este pasillo no existe.",
+        "generic": "No pudimos cargar la sala de espera.",
+        "retrying": "Reintentando automáticamente..."
+      }
+    }
+  },
+  "navigation": {
+    "home": "Inicio",
+    "openMenu": "Abrir menú",
+    "drawerTitle": "Menú",
+    "primaryLabel": "Navegación principal",
+    "skipToContent": "Saltar al contenido",
+    "groups": {
+      "clinical": "Atención",
+      "institution": "Institución"
+    },
+    "descriptions": {
+      "patients": "Registrá pacientes y abrí su historia clínica.",
+      "appointments": "Agendá, reprogramá y cancelá turnos.",
+      "users": "Creá y gestioná las cuentas de la institución.",
+      "specialties": "Las especialidades que ofrece la institución.",
+      "medicConfiguration": "Horarios y especialidades de cada médico.",
+      "medicQueue": "Llamá a tus pacientes y finalizá consultas.",
+      "corridors": "Pasillos, consultorios y las pantallas de sala de espera.",
+      "patientAccess": "Elegí quién puede abrir la historia clínica de cada paciente.",
+      "auditEvents": "Quién hizo qué y cuándo - el registro de auditoría del sistema."
+    }
+  },
+  "language": {
+    "label": "Idioma",
+    "options": {
+      "es": {
+        "name": "Español",
+        "short": "ES"
+      },
+      "en": {
+        "name": "English",
+        "short": "EN"
+      }
+    }
+  },
+  "userMenu": {
+    "label": "Menú de usuario",
+    "signedInAs": "Sesión iniciada como",
+    "changePassword": "Cambiar contraseña"
   }
 }

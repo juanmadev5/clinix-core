@@ -1,5 +1,6 @@
 import { Component } from 'react'
 import type { ErrorInfo, ReactNode } from 'react'
+import { TriangleAlert } from 'lucide-react'
 import { withTranslation } from 'react-i18next'
 import type { WithTranslation } from 'react-i18next'
 import { logger } from '../lib/logger'
@@ -33,9 +34,14 @@ class ErrorBoundaryBase extends Component<ErrorBoundaryProps, ErrorBoundaryState
     if (this.state.hasError) {
       const { t } = this.props
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background px-4 text-center">
-          <h1 className="text-2xl font-semibold text-text">{t('errors.boundary.title')}</h1>
-          <p className="text-text-muted">{t('errors.boundary.message')}</p>
+        <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-danger-subtle text-danger">
+            <TriangleAlert aria-hidden="true" className="size-6" />
+          </span>
+          <div className="flex max-w-md flex-col gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-text">{t('errors.boundary.title')}</h1>
+            <p className="text-text-muted">{t('errors.boundary.message')}</p>
+          </div>
         </div>
       )
     }

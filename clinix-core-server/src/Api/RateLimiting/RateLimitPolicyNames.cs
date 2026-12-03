@@ -9,4 +9,6 @@ internal static class RateLimitPolicyNames
     internal const string Login = "auth-login";
     internal const string UserCreation = "auth-user-creation";
     internal const string SpecialtyCreation = "specialty-creation";
+    internal const string Refresh = "auth-refresh";
+    internal const string PatientLookup = "patient-lookup";
 }

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Asp.Versioning;
 using ClinixCore.Api.RateLimiting;
+using ClinixCore.Application.Pagination;
 using ClinixCore.Application.Users;
 using ClinixCore.Domain;
 using FluentValidation;
@@ -25,7 +26,8 @@ public sealed class UsersController(
     IValidator<CreateUserRequest> createUserRequestValidator,
     IUserCreationService userCreationService,
     IUserDeactivationService userDeactivationService,
-    IPasswordResetService passwordResetService) : ControllerBase
+    IPasswordResetService passwordResetService,
+    IUserListingService userListingService) : ControllerBase
 {
     /// <summary>
     /// Creates a new user account. Which requested role is actually allowed depends on the acting
@@ -51,6 +53,32 @@ public sealed class UsersController(
         var response = await userCreationService.CreateUserAsync(request, actingUserId, actingUserRole, cancellationToken);
 
         return Created($"{Request.Path}/{response.UserId}", response);
+    }
+
+    /// <summary>
+    /// Lists user accounts, paginated and scoped to exactly what the acting role is allowed to
+    /// see - a privacy-driven restriction, not just a permission check: admin sees every account;
+    /// sys_admin sees only accounts it itself created; medic sees only the special accounts it
+    /// itself created. See <see cref="IUserListingService"/> for the exact rule.
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(PagedResponse<UserListItemResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<PagedResponse<UserListItemResponse>>> List(
+        [FromQuery(Name = "role")] Role? role = null,
+        [FromQuery(Name = "is_active")] bool? isActive = null,
+        [FromQuery(Name = "page")] int page = 1,
+        [FromQuery(Name = "page_size")] int pageSize = PaginationDefaults.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var actingUserId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var actingUserRole = Enum.Parse<Role>(User.FindFirstValue(ClaimTypes.Role)!);
+
+        var response = await userListingService.ListUsersAsync(
+            actingUserId, actingUserRole, role, isActive, page, pageSize, cancellationToken);
+
+        return Ok(response);
     }
 
     /// <summary>

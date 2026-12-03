@@ -33,6 +33,13 @@ public interface IMedicCorridorAssignmentRepository
     Task<MedicCorridorAssignment?> FindByMedicAsync(Guid medicId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Returns the current corridor assignment of every médico among <paramref name="medicIds"/>
+    /// that has one - médicos without an assignment are simply absent from the result. Batches
+    /// resolving a whole page of médicos' current corridors into one query instead of one per id.
+    /// </summary>
+    Task<IReadOnlyList<MedicCorridorAssignment>> FindByMedicsAsync(IReadOnlyList<Guid> medicIds, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Returns every médico currently assigned to a given corridor, unpaginated - unlike
     /// <see cref="ListByCorridorAsync"/>'s own paginated REST listing, the live waiting-room queue
     /// view always needs the complete, real set a physical corridor's handful of consulting rooms

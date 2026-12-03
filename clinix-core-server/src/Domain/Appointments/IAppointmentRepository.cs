@@ -26,8 +26,8 @@ public interface IAppointmentRepository
     Task<IReadOnlyList<Appointment>> ListActiveByMedicAndDateAsync(Guid medicId, DateOnly date, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Returns one page of appointments matching <paramref name="filter"/>, most recently created
-    /// first.
+    /// Returns one page of appointments matching <paramref name="filter"/>, in the filter's own
+    /// <see cref="AppointmentListFilter.Order"/>.
     /// </summary>
     Task<IReadOnlyList<Appointment>> ListAsync(AppointmentListFilter filter, int page, int pageSize, CancellationToken cancellationToken);
 

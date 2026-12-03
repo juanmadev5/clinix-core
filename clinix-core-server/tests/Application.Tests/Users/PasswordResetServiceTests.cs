@@ -1,6 +1,7 @@
 using ClinixCore.Application.Users;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Auth;
 using ClinixCore.Domain.Users;
 using Moq;
 
@@ -14,6 +15,7 @@ public sealed class PasswordResetServiceTests
 
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
+    private readonly Mock<IRefreshTokenStore> _refreshTokenStoreMock = new();
     private readonly Mock<TimeProvider> _timeProviderMock = new();
     private readonly Mock<IAuditLogger> _auditLoggerMock = new();
     private readonly PasswordResetService _sut;
@@ -21,7 +23,7 @@ public sealed class PasswordResetServiceTests
     public PasswordResetServiceTests()
     {
         _timeProviderMock.Setup(provider => provider.GetUtcNow()).Returns(UtcNow);
-        _sut = new PasswordResetService(_userRepositoryMock.Object, _passwordHasherMock.Object, _timeProviderMock.Object, _auditLoggerMock.Object);
+        _sut = new PasswordResetService(_userRepositoryMock.Object, _passwordHasherMock.Object, _refreshTokenStoreMock.Object, _timeProviderMock.Object, _auditLoggerMock.Object);
     }
 
     private static User ExistingUser(Guid id, Role role, bool mustChangePassword = false) =>
@@ -203,6 +205,26 @@ public sealed class PasswordResetServiceTests
                 && auditEvent.TargetId == targetUserId
                 && auditEvent.TargetType == AuditTargetTypes.User)),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task Given_PermittedTarget_When_ResetPasswordAsync_Then_RevokesEveryRefreshTokenSessionForTheTargetUser()
+    {
+        // Given
+        var targetUserId = Guid.NewGuid();
+        var targetUser = ExistingUser(targetUserId, Role.Medic);
+        _userRepositoryMock
+            .Setup(repository => repository.FindByIdAsync(targetUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(targetUser);
+        _passwordHasherMock
+            .Setup(hasher => hasher.Hash(PasswordResetDefaults.FixedResetPassword))
+            .Returns("fixed-password-hash");
+
+        // When
+        await _sut.ResetPasswordAsync(targetUserId, Guid.NewGuid(), Role.Admin, null, CancellationToken.None);
+
+        // Then - any refresh token issued before the reset must stop working immediately.
+        _refreshTokenStoreMock.Verify(store => store.RevokeAllAsync(targetUserId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

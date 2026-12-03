@@ -46,4 +46,18 @@ public interface IUserRepository
     /// work) <see cref="User"/> - backs account deactivation/reactivation.
     /// </summary>
     Task UpdateAsync(User user, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists users matching <paramref name="filter"/>, paginated, ordered alphabetically by
+    /// last/first name. Backs GET /api/v1/users and the corridor-eligible médico listing; any
+    /// per-role visibility scoping is already baked into <paramref name="filter"/> by the caller,
+    /// not decided here.
+    /// </summary>
+    Task<IReadOnlyList<User>> ListAsync(UserListFilter filter, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts users matching <paramref name="filter"/> - backs <see cref="ListAsync"/>'s callers'
+    /// pagination envelope (<c>total_count</c>/<c>total_pages</c>).
+    /// </summary>
+    Task<int> CountAsync(UserListFilter filter, CancellationToken cancellationToken);
 }

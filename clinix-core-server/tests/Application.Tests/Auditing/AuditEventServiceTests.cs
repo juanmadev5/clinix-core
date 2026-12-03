@@ -1,6 +1,7 @@
 using ClinixCore.Application.Auditing;
 using ClinixCore.Domain;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Users;
 using Moq;
 
 namespace ClinixCore.Application.Tests.Auditing;
@@ -8,11 +9,12 @@ namespace ClinixCore.Application.Tests.Auditing;
 public sealed class AuditEventServiceTests
 {
     private readonly Mock<IAuditEventRepository> _auditEventRepositoryMock = new();
+    private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly AuditEventService _sut;
 
     public AuditEventServiceTests()
     {
-        _sut = new AuditEventService(_auditEventRepositoryMock.Object);
+        _sut = new AuditEventService(_auditEventRepositoryMock.Object, _userRepositoryMock.Object);
     }
 
     [Fact]
@@ -56,6 +58,9 @@ public sealed class AuditEventServiceTests
         _auditEventRepositoryMock
             .Setup(repository => repository.CountAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
+        _userRepositoryMock
+            .Setup(repository => repository.FindByIdsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
 
         // When
         var response = await _sut.ListAuditEventsAsync(null, null, null, null, 1, 20, CancellationToken.None);
@@ -65,10 +70,48 @@ public sealed class AuditEventServiceTests
         Assert.Equal(storedAuditEvent.Id, item.Id);
         Assert.Equal(storedAuditEvent.Action, item.Action);
         Assert.Equal(storedAuditEvent.ActorId, item.ActorId);
+        Assert.Null(item.ActorEmail);
         Assert.Equal(storedAuditEvent.ActorRole, item.ActorRole);
         Assert.Equal(storedAuditEvent.TargetId, item.TargetId);
         Assert.Equal(storedAuditEvent.TargetType, item.TargetType);
         Assert.Equal(storedAuditEvent.OccurredAt, item.OccurredAt);
+    }
+
+    [Fact]
+    public async Task Given_EventsFromTwoActorsOneUnresolvableAndOneAnonymous_When_ListAuditEventsAsync_Then_ResolvesEveryActorEmailInOneBatchedLookup()
+    {
+        // Given
+        var resolvableActor = new User(Guid.NewGuid(), "Ada", "Admin", "ada@example.com", "hash", Role.Admin, createdBy: null);
+        var unresolvableActorId = Guid.NewGuid();
+        var firstEventByResolvableActor = new StoredAuditEvent(
+            Guid.NewGuid(), DateTimeOffset.UtcNow, AuditActions.UserCreated, resolvableActor.Id, Role.Admin, Guid.NewGuid(), AuditTargetTypes.User);
+        var secondEventByResolvableActor = new StoredAuditEvent(
+            Guid.NewGuid(), DateTimeOffset.UtcNow, AuditActions.SpecialtyCreated, resolvableActor.Id, Role.Admin, Guid.NewGuid(), AuditTargetTypes.Specialty);
+        var eventByUnresolvableActor = new StoredAuditEvent(
+            Guid.NewGuid(), DateTimeOffset.UtcNow, AuditActions.LoginSucceeded, unresolvableActorId, Role.Medic, null, null);
+        var anonymousEvent = new StoredAuditEvent(
+            Guid.NewGuid(), DateTimeOffset.UtcNow, AuditActions.LoginFailed, null, null, null, null);
+
+        _auditEventRepositoryMock
+            .Setup(repository => repository.ListAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([firstEventByResolvableActor, secondEventByResolvableActor, eventByUnresolvableActor, anonymousEvent]);
+        _auditEventRepositoryMock
+            .Setup(repository => repository.CountAsync(It.IsAny<AuditEventListFilter>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(4);
+        _userRepositoryMock
+            .Setup(repository => repository.FindByIdsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([resolvableActor]);
+
+        // When
+        var response = await _sut.ListAuditEventsAsync(null, null, null, null, 1, 20, CancellationToken.None);
+
+        // Then
+        Assert.Equal(["ada@example.com", "ada@example.com", null, null], response.Items.Select(item => item.ActorEmail));
+        _userRepositoryMock.Verify(
+            repository => repository.FindByIdsAsync(
+                It.Is<IReadOnlyList<Guid>>(actorIds => actorIds.Count == 2 && actorIds.Contains(resolvableActor.Id) && actorIds.Contains(unresolvableActorId)),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Theory]

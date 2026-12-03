@@ -1,25 +1,24 @@
 import { useCallback, useState } from 'react'
 import type { AppError } from '../../../shared/errors/AppError'
-import { isAppError } from '../../../shared/errors/AppError'
-import { UNKNOWN_ERROR_CODE } from '../../../shared/errors/errorCodes'
+import { toAppError } from '../../../shared/errors/toAppError'
+import { logger } from '../../../shared/lib/logger'
 import { authService } from '../services'
 import type { AuthenticatedUser, LoginCredentials } from '../types/auth.types'
 import { useAuthStore } from './authStore'
 
 interface UseAuthResult {
   user: AuthenticatedUser | null
+  /** The raw access token, kept available for any other feature's authenticated calls (e.g. the
+   * `Authorization` header a `users`-feature request needs) - components still never read the
+   * Zustand store directly, only this hook. */
+  accessToken: string | null
   isAuthenticated: boolean
+  /** The signed-in account still has to replace a reset/temporary password before anything else. */
+  mustChangePassword: boolean
   isLoggingIn: boolean
   loginError: AppError | null
   login: (credentials: LoginCredentials) => Promise<boolean>
-  logout: () => void
-}
-
-function toAppError(error: unknown): AppError {
-  if (isAppError(error)) {
-    return error
-  }
-  return { code: UNKNOWN_ERROR_CODE, message: 'Something went wrong.', status: 0 }
+  logout: () => Promise<void>
 }
 
 /**
@@ -29,6 +28,8 @@ function toAppError(error: unknown): AppError {
  */
 export function useAuth(): UseAuthResult {
   const user = useAuthStore((state) => state.user)
+  const accessToken = useAuthStore((state) => state.accessToken)
+  const mustChangePassword = useAuthStore((state) => state.mustChangePassword)
   const setSession = useAuthStore((state) => state.setSession)
   const clearSession = useAuthStore((state) => state.clearSession)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
@@ -52,9 +53,24 @@ export function useAuth(): UseAuthResult {
     [setSession],
   )
 
-  const logout = useCallback(() => {
-    clearSession()
+  const logout = useCallback(async (): Promise<void> => {
+    try {
+      await authService.logout()
+    } catch (error) {
+      logger.warn('Server-side logout failed; clearing local session anyway', error)
+    } finally {
+      clearSession()
+    }
   }, [clearSession])
 
-  return { user, isAuthenticated: user !== null, isLoggingIn, loginError, login, logout }
+  return {
+    user,
+    accessToken,
+    isAuthenticated: user !== null,
+    mustChangePassword,
+    isLoggingIn,
+    loginError,
+    login,
+    logout,
+  }
 }

@@ -1,5 +1,6 @@
 using ClinixCore.Domain;
 using ClinixCore.Domain.Auditing;
+using ClinixCore.Domain.Auth;
 using ClinixCore.Domain.Users;
 
 namespace ClinixCore.Application.Users;
@@ -14,6 +15,7 @@ namespace ClinixCore.Application.Users;
 public sealed class PasswordResetService(
     IUserRepository userRepository,
     IPasswordHasher passwordHasher,
+    IRefreshTokenStore refreshTokenStore,
     TimeProvider timeProvider,
     IAuditLogger auditLogger) : IPasswordResetService
 {
@@ -37,6 +39,10 @@ public sealed class PasswordResetService(
         var resetAt = timeProvider.GetUtcNow();
         targetUser.MarkPasswordReset(passwordHasher.Hash(PasswordResetDefaults.FixedResetPassword), resetAt);
         await userRepository.UpdateAsync(targetUser, cancellationToken);
+
+        // Any refresh token issued before this reset must stop working immediately, not keep
+        // minting fresh access tokens for up to its full remaining lifetime.
+        await refreshTokenStore.RevokeAllAsync(targetUser.Id, cancellationToken);
 
         auditLogger.LogAction(new AuditEvent(AuditActions.UserPasswordReset, actingUserId, actingUserRole, targetUser.Id, AuditTargetTypes.User));
 

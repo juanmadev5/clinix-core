@@ -15,4 +15,11 @@ public interface IMedicCorridorAssignmentService
 
     Task<PagedResponse<MedicCorridorAssignmentResponse>> ListAssignmentsAsync(
         Guid corridorId, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists every active médico currently eligible for a corridor assignment (a non-null
+    /// consulting room number), paginated, alphabetically by last/first name, each with their
+    /// current corridor assignment if any.
+    /// </summary>
+    Task<PagedResponse<CorridorEligibleMedicResponse>> ListEligibleMedicsAsync(int page, int pageSize, CancellationToken cancellationToken);
 }

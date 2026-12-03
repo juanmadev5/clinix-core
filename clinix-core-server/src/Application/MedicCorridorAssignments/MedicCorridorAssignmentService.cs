@@ -61,6 +61,37 @@ public sealed class MedicCorridorAssignmentService(
         return new PagedResponse<MedicCorridorAssignmentResponse>(items, safePage, safePageSize, totalCount);
     }
 
+    public async Task<PagedResponse<CorridorEligibleMedicResponse>> ListEligibleMedicsAsync(int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var safePage = Math.Max(page, 1);
+        var safePageSize = Math.Clamp(pageSize, 1, PaginationDefaults.MaxPageSize);
+
+        var eligibleMedicsFilter = new UserListFilter(Role.Medic, IsActive: true, CreatedBy: null, HasConsultingRoomNumber: true);
+        var medics = await userRepository.ListAsync(eligibleMedicsFilter, safePage, safePageSize, cancellationToken);
+        var totalCount = await userRepository.CountAsync(eligibleMedicsFilter, cancellationToken);
+
+        var medicIds = medics.Select(medic => medic.Id).ToList();
+        var corridorIdsByMedicId = (await medicCorridorAssignmentRepository.FindByMedicsAsync(medicIds, cancellationToken))
+            .ToDictionary(assignment => assignment.MedicId, assignment => assignment.CorridorId);
+
+        var items = medics.Select(medic => ToEligibleMedicResponse(medic, corridorIdsByMedicId)).ToList();
+
+        return new PagedResponse<CorridorEligibleMedicResponse>(items, safePage, safePageSize, totalCount);
+    }
+
+    // ConsultingRoomNumber is guaranteed non-null: ListEligibleMedicsAsync's HasConsultingRoomNumber
+    // filter already excluded every médico without one at the query level.
+    private static CorridorEligibleMedicResponse ToEligibleMedicResponse(User medic, IReadOnlyDictionary<Guid, Guid> corridorIdsByMedicId)
+    {
+        Guid? currentCorridorId = null;
+        if (corridorIdsByMedicId.TryGetValue(medic.Id, out var assignedCorridorId))
+        {
+            currentCorridorId = assignedCorridorId;
+        }
+
+        return new CorridorEligibleMedicResponse(medic.Id, medic.FirstName, medic.LastName, medic.ConsultingRoomNumber!.Value, currentCorridorId);
+    }
+
     private static MedicCorridorAssignmentResponse ToResponse(MedicCorridorAssignment assignment, User medic) =>
         new(assignment.Id, assignment.CorridorId, medic.Id, medic.FirstName, medic.LastName, assignment.AssignedAt);
 }

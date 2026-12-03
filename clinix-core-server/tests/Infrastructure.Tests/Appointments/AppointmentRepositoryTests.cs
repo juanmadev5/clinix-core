@@ -204,6 +204,55 @@ public sealed class AppointmentRepositoryTests : IAsyncLifetime
         Assert.Equal(AppointmentStatus.Cancelled, storedAppointment!.Status);
     }
 
+    [Fact]
+    public async Task Given_AppointmentsBookedOutOfAgendaOrder_When_ListAsyncWithEarliestScheduledFirst_Then_ReturnsThemByDateThenStartTime()
+    {
+        // Given
+        var (medic, specialty, patient) = await CreatePrerequisitesAsync();
+        var firstDay = NextMonday();
+        var secondDay = firstDay.AddDays(1);
+        var secondDayEarly = NewAppointment(patient.Id, medic.Id, specialty.Id, secondDay, "08:00", "08:30");
+        var firstDayLate = NewAppointment(patient.Id, medic.Id, specialty.Id, firstDay, "11:00", "11:30");
+        var firstDayEarly = NewAppointment(patient.Id, medic.Id, specialty.Id, firstDay, "09:00", "09:30");
+        await CreateAppointmentRepository().AddAsync(secondDayEarly, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(firstDayLate, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(firstDayEarly, CancellationToken.None);
+        var filter = new AppointmentListFilter(medic.Id, PatientId: null, Status: null, firstDay, secondDay, AppointmentListOrder.EarliestScheduledFirst);
+
+        // When
+        var listedAppointments = await CreateAppointmentRepository().ListAsync(filter, page: 1, pageSize: 20, CancellationToken.None);
+
+        // Then
+        Assert.Equal([firstDayEarly.Id, firstDayLate.Id, secondDayEarly.Id], listedAppointments.Select(appointment => appointment.Id));
+    }
+
+    [Fact]
+    public async Task Given_AppointmentsForTwoPatientsInSeveralStatuses_When_ListAndCountWithPatientAndStatusFilters_Then_OnlyTheMatchingOnesAreReturnedAndCounted()
+    {
+        // Given
+        var (medic, specialty, patient) = await CreatePrerequisitesAsync();
+        var otherPatient = new Patient(Guid.NewGuid(), "John Roe", "DOC-002", new DateOnly(1985, 5, 5), phone: null, medic.Id, DateTimeOffset.UtcNow);
+        await new PatientRepository(CreateDbContext()).AddAsync(otherPatient, CancellationToken.None);
+        var date = NextMonday();
+        var matchingAppointment = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:00", "09:30");
+        var samePatientCancelled = NewAppointment(patient.Id, medic.Id, specialty.Id, date, "09:30", "10:00", AppointmentStatus.Cancelled);
+        var otherPatientScheduled = NewAppointment(otherPatient.Id, medic.Id, specialty.Id, date, "10:00", "10:30");
+        await CreateAppointmentRepository().AddAsync(matchingAppointment, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(samePatientCancelled, CancellationToken.None);
+        await CreateAppointmentRepository().AddAsync(otherPatientScheduled, CancellationToken.None);
+        var filter = new AppointmentListFilter(
+            MedicId: null, patient.Id, AppointmentStatus.Scheduled, From: null, To: null, AppointmentListOrder.MostRecentlyCreatedFirst);
+
+        // When
+        var listedAppointments = await CreateAppointmentRepository().ListAsync(filter, page: 1, pageSize: 20, CancellationToken.None);
+        var matchingCount = await CreateAppointmentRepository().CountAsync(filter, CancellationToken.None);
+
+        // Then
+        var listedAppointment = Assert.Single(listedAppointments);
+        Assert.Equal(matchingAppointment.Id, listedAppointment.Id);
+        Assert.Equal(1, matchingCount);
+    }
+
     // createdBy must reference an existing user row (the medic_id/created_by columns both have a
     // foreign key to users) - the médico created via CreatePrerequisitesAsync stands in for
     // whichever account actually created the appointment, which isn't what this suite is testing.

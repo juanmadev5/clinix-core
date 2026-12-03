@@ -1,6 +1,12 @@
 {
   "app": {
-    "name": "ClinixCore"
+    "name": "ClinixCore",
+    "loadingPage": "Loading page...",
+    "restoringSession": "Restoring your session..."
+  },
+  "theme": {
+    "switchToDark": "Switch to dark mode",
+    "switchToLight": "Switch to light mode"
   },
   "auth": {
     "login": {
@@ -18,18 +24,877 @@
         "invalidCredentials": "Incorrect email or password.",
         "validationFailed": "Check the entered data and try again.",
         "generic": "Something went wrong. Please try again."
+      },
+      "brand": {
+        "tagline": "Day-to-day clinical work, in one place.",
+        "highlights": {
+          "patients": "Patient registry",
+          "appointments": "Appointments and each médico's schedule",
+          "records": "Complete clinical records"
+        },
+        "footer": "Authorized staff only."
       }
     },
-    "logout": "Log out"
+    "logout": "Log out",
+    "passwordInput": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "changePassword": {
+      "forced": {
+        "title": "Choose a new password",
+        "subtitle": "Your account is using a temporary password. Replace it to continue.",
+        "notice": "Signed in as {{email}}. Until you set a new password, nothing else in the app is available.",
+        "logoutInstead": "Sign out instead"
+      },
+      "voluntary": {
+        "title": "Change password",
+        "subtitle": "You'll stay signed in on this device."
+      },
+      "currentPasswordLabel": "Current password",
+      "newPasswordLabel": "New password",
+      "newPasswordHint": "At least {{min}} characters, different from the current one. Mixing upper and lower case, numbers and symbols makes it stronger.",
+      "confirmPasswordLabel": "Confirm new password",
+      "submit": "Change password",
+      "submitting": "Changing password...",
+      "success": "Your password was changed.",
+      "strength": {
+        "label": "Strength: {{strength}}",
+        "weak": "weak",
+        "fair": "fair",
+        "strong": "strong"
+      },
+      "errors": {
+        "currentPasswordRequired": "Enter your current password.",
+        "passwordTooLong": "The password can't be longer than {{max}} characters.",
+        "newPasswordTooShort": "The new password needs at least {{min}} characters.",
+        "confirmRequired": "Type the new password again.",
+        "sameAsCurrent": "The new password must be different from the current one.",
+        "confirmMismatch": "The passwords don't match.",
+        "currentPasswordIncorrect": "The current password is incorrect.",
+        "rateLimited": "Too many attempts in a short time. Wait a minute and try again.",
+        "validationFailed": "Check the new password: 8 to 72 characters, different from the current one.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
   },
   "home": {
-    "placeholderTitle": "Welcome to ClinixCore",
-    "placeholderMessage": "This is the authenticated area of the application."
+    "greeting": "Welcome to ClinixCore",
+    "signedInAs": "Signed in as {{email}}",
+    "quickAccessTitle": "Quick access",
+    "noScreens": {
+      "title": "No screens for your role yet",
+      "description": "Your role's screens aren't available yet. Check back later."
+    }
+  },
+  "users": {
+    "navLabel": "Users",
+    "roles": {
+      "sysAdmin": "System administrator",
+      "admin": "Administrator",
+      "medic": "Medic",
+      "special": "Assistant",
+      "reception": "Reception",
+      "display": "Waiting-room display"
+    },
+    "create": {
+      "title": "Create a user account",
+      "subtitle": "Create a new account for the institution, limited to the roles you're allowed to assign.",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "roleLabel": "Role",
+      "rolePlaceholder": "Select a role",
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "noCreatableRoles": "Your role can't create any new account.",
+      "errors": {
+        "firstNameRequired": "First name is required.",
+        "lastNameRequired": "Last name is required.",
+        "nameTooLong": "Must be at most 100 characters long.",
+        "emailRequired": "Email is required.",
+        "emailInvalid": "Enter a valid email address.",
+        "passwordTooShort": "Password must be at least 8 characters long.",
+        "passwordTooLong": "Password must be at most 72 characters long.",
+        "roleRequired": "Select a valid role.",
+        "notAllowed": "You can't create an account with that role right now.",
+        "emailAlreadyRegistered": "An account with that email is already registered.",
+        "validationFailed": "Check the entered data and try again.",
+        "rateLimitExceeded": "Too many attempts. Wait a minute and try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "success": "Account {{email}} created."
+    },
+    "list": {
+      "subtitle": "Browse the existing accounts and select one to manage it.",
+      "loading": "Loading accounts...",
+      "empty": "No accounts match the current filters.",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "filters": {
+        "roleLabel": "Filter by role",
+        "allRoles": "All roles",
+        "statusLabel": "Filter by status",
+        "allStatuses": "All statuses"
+      },
+      "errors": {
+        "generic": "Couldn't load the accounts. Try again."
+      },
+      "newAccount": "New account",
+      "manageAccount": "Manage",
+      "manageAccountFor": "Manage {{name}}'s account"
+    },
+    "manage": {
+      "title": "Manage account",
+      "subtitle": "Deactivate, reactivate, or reset the password of this account.",
+      "notAllowed": "You can't manage this account.",
+      "nameLabel": "Name",
+      "emailLabel": "Email",
+      "roleLabel": "Role",
+      "statusLabel": "Status",
+      "statusActive": "Active",
+      "statusInactive": "Deactivated",
+      "stepUpPasswordLabel": "Your current password",
+      "stepUpPasswordHint": "Since you're acting on another admin account, confirm your own password to continue.",
+      "deactivate": "Deactivate account",
+      "reactivate": "Reactivate account",
+      "resetPassword": "Reset password",
+      "passwordResetConfirmation": "The password was successfully reset to the fixed temporary password.",
+      "errors": {
+        "statusChangeNotAllowed": "You can't change this account's status.",
+        "passwordResetNotAllowed": "You can't reset this account's password.",
+        "userNotFound": "This account doesn't exist.",
+        "alreadyDeactivated": "This account is already deactivated.",
+        "alreadyActive": "This account is already active.",
+        "invalidStepUpPassword": "Your current password is incorrect or wasn't entered.",
+        "rateLimitExceeded": "Too many attempts. Wait a minute and try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "submitting": "Working...",
+      "deactivatedConfirmation": "The account was deactivated.",
+      "reactivatedConfirmation": "The account was reactivated.",
+      "deactivateConfirm": {
+        "title": "Deactivate this account?",
+        "description": "{{name}} won't be able to sign in until the account is reactivated."
+      },
+      "resetPasswordConfirm": {
+        "title": "Reset the password?",
+        "description": "A new temporary password will be generated for {{name}}, and all of their open sessions will be signed out."
+      }
+    }
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "pageIndicator": "Page {{page}} of {{totalPages}}",
+    "label": "Pagination"
+  },
+  "specialties": {
+    "navLabel": "Specialties",
+    "create": {
+      "title": "Create a specialty",
+      "subtitle": "Define a new specialty for the institution.",
+      "nameLabel": "Name",
+      "submit": "Create specialty",
+      "submitting": "Creating specialty...",
+      "errors": {
+        "nameRequired": "Name is required.",
+        "nameTooLong": "Must be at most 100 characters long.",
+        "notAllowed": "You can't create a specialty right now.",
+        "nameAlreadyRegistered": "A specialty with that name is already registered.",
+        "validationFailed": "Check the entered data and try again.",
+        "rateLimitExceeded": "Too many attempts. Wait a minute and try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "success": "Specialty {{name}} created."
+    },
+    "list": {
+      "title": "Specialties",
+      "subtitle": "The specialties defined for this institution.",
+      "loading": "Loading specialties...",
+      "empty": "No specialties have been defined yet.",
+      "columns": {
+        "name": "Name"
+      },
+      "errors": {
+        "generic": "Couldn't load the specialties. Try again."
+      },
+      "newSpecialty": "New specialty"
+    }
+  },
+  "medicConfiguration": {
+    "navLabel": "Médico configuration",
+    "title": "Médico configuration",
+    "subtitle": "Configure a médico's weekly schedule and the specialties they attend.",
+    "selector": {
+      "label": "Médico",
+      "placeholder": "Select a médico",
+      "loading": "Loading médicos...",
+      "noMedics": "There are no médico accounts yet.",
+      "noneSelected": "Select a médico to configure.",
+      "errors": {
+        "loadFailed": "Couldn't load the médicos. Try again."
+      }
+    },
+    "schedule": {
+      "title": "Weekly schedule",
+      "subtitle": "The days and hours this médico attends patients.",
+      "loading": "Loading schedule...",
+      "saving": "Saving...",
+      "save": "Save schedule",
+      "days": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
+      },
+      "errors": {
+        "timeRequired": "Enter a time.",
+        "startBeforeEnd": "The start time must be before the end time.",
+        "overlap": "Two blocks on the same day overlap.",
+        "notAllowed": "You can't configure this médico's schedule right now.",
+        "medicNotFound": "This médico doesn't exist.",
+        "validationFailed": "Check the entered data and try again.",
+        "loadFailed": "Couldn't load the schedule. Try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "addBlockForDay": "Add hours on {{day}}",
+      "removeBlockForDay": "Remove these hours on {{day}}",
+      "startTimeLabelForDay": "Start time, {{day}}",
+      "endTimeLabelForDay": "End time, {{day}}",
+      "noBlocks": "Not working",
+      "saved": "Schedule saved."
+    },
+    "specialties": {
+      "title": "Enabled specialties",
+      "subtitle": "The specialties this médico attends, and how long each consultation takes.",
+      "loading": "Loading specialties...",
+      "saving": "Saving...",
+      "save": "Save specialties",
+      "durationLabel": "Minutes per consultation",
+      "noSpecialtiesDefined": "No specialties have been defined for this institution yet.",
+      "errors": {
+        "durationOutOfRange": "Enter a duration between {{min}} and {{max}} minutes.",
+        "notAllowed": "You can't configure this médico's specialties right now.",
+        "medicNotFound": "This médico doesn't exist.",
+        "unknownSpecialty": "One of the selected specialties no longer exists.",
+        "validationFailed": "Check the entered data and try again.",
+        "loadFailed": "Couldn't load the specialties. Try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "specialtyColumnLabel": "Specialty",
+      "durationLabelFor": "Minutes per {{specialty}} consultation",
+      "minutesUnit": "min",
+      "saved": "Specialties saved."
+    },
+    "consultingRoom": {
+      "title": "Consulting room",
+      "subtitle": "The room this médico sees patients in - shown on the waiting-room screens. Only médicos with a consulting room can be assigned to a corridor.",
+      "loading": "Loading consulting room...",
+      "currentLabel": "Assigned now",
+      "currentValue": "Consulting room {{number}}",
+      "unassigned": "No consulting room assigned",
+      "numberLabel": "Consulting room number",
+      "save": "Save consulting room",
+      "saving": "Saving...",
+      "clear": "Remove consulting room",
+      "saved": "Consulting room {{number}} assigned.",
+      "cleared": "Consulting room removed.",
+      "clearConfirm": {
+        "title": "Remove this consulting room?",
+        "description": "The médico will no longer be eligible for a waiting-room corridor until a new number is assigned.",
+        "confirm": "Remove consulting room"
+      },
+      "errors": {
+        "required": "Enter a consulting room number.",
+        "notPositiveInteger": "Enter a whole number greater than zero.",
+        "notAllowed": "You can't change this médico's consulting room right now.",
+        "medicNotFound": "This médico doesn't exist.",
+        "loadFailed": "The consulting room couldn't be loaded. Please try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
+  },
+  "patients": {
+    "navLabel": "Patients",
+    "create": {
+      "title": "Register a patient",
+      "subtitle": "Register a new patient's basic identification.",
+      "fullNameLabel": "Full name",
+      "documentIdLabel": "Document id",
+      "dateOfBirthLabel": "Date of birth",
+      "phoneLabel": "Phone (optional)",
+      "submit": "Register patient",
+      "submitting": "Registering patient...",
+      "errors": {
+        "fullNameRequired": "Full name is required.",
+        "fullNameTooLong": "Must be at most 200 characters long.",
+        "documentIdRequired": "Document id is required.",
+        "documentIdTooLong": "Must be at most 50 characters long.",
+        "dateOfBirthRequired": "Date of birth is required.",
+        "dateOfBirthInFuture": "Date of birth can't be in the future.",
+        "phoneInvalid": "Enter a valid phone number.",
+        "documentIdAlreadyRegistered": "A patient with that document id is already registered.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "success": "{{fullName}} registered."
+    },
+    "list": {
+      "title": "Patients",
+      "subtitle": "The patients registered for this institution.",
+      "loading": "Loading patients...",
+      "empty": "No patients have been registered yet.",
+      "noPhone": "-",
+      "columns": {
+        "fullName": "Full name",
+        "documentId": "Document id",
+        "dateOfBirth": "Date of birth",
+        "phone": "Phone",
+        "actions": "Actions"
+      },
+      "errors": {
+        "generic": "Couldn't load the patients. Try again."
+      },
+      "newPatient": "New patient",
+      "search": {
+        "label": "Search patients",
+        "placeholder": "Search by name or document id"
+      },
+      "noMatches": {
+        "title": "No patient matches \"{{search}}\"",
+        "description": "Check the spelling, or search by document id."
+      }
+    }
+  },
+  "appointments": {
+    "navLabel": "Appointments",
+    "book": {
+      "title": "Book an appointment",
+      "subtitle": "Book a new appointment for a registered patient.",
+      "patientLabel": "Patient",
+      "patientSearch": {
+        "hint": "Type a name or document id, then pick the patient from the list.",
+        "placeholder": "Search by name or document id",
+        "loading": "Searching patients...",
+        "loadFailed": "Patients couldn't be searched. Please try again.",
+        "noMatches": "No patient matches that search.",
+        "listLabel": "Matching patients"
+      },
+      "specialtyLabel": "Specialty",
+      "specialtyPlaceholder": "Select a specialty",
+      "loadingSpecialties": "Loading specialties...",
+      "medicLabel": "Médico",
+      "medicPlaceholder": "Select a médico",
+      "loadingMedics": "Loading médicos...",
+      "dateLabel": "Date",
+      "slotLabel": "Available time",
+      "loadingSlots": "Loading available times...",
+      "submit": "Book appointment",
+      "submitting": "Booking appointment...",
+      "errors": {
+        "patientRequired": "Select a patient.",
+        "specialtyRequired": "Select a specialty.",
+        "medicRequired": "Select a médico.",
+        "dateRequired": "Date is required.",
+        "dateInPast": "Date can't be in the past.",
+        "slotRequired": "Select an available time.",
+        "slotUnavailable": "That time was just booked by someone else. Pick another one.",
+        "invalidSlot": "That time isn't one of this médico's available slots.",
+        "medicSpecialtyNotEnabled": "This médico doesn't attend that specialty.",
+        "patientNotFound": "This patient doesn't exist.",
+        "actionNotAllowed": "You can't book an appointment right now.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "slotHint": "Pick a médico and a date to see the available times.",
+      "noSlots": "There are no available times that day. Try another date.",
+      "success": "Appointment booked for {{date}}, {{time}}."
+    },
+    "list": {
+      "title": "Appointments",
+      "subtitle": "The appointments booked for this institution.",
+      "loading": "Loading appointments...",
+      "empty": "No appointments match the current filters.",
+      "cancel": "Cancel",
+      "reschedule": "Reschedule",
+      "columns": {
+        "patient": "Patient",
+        "medic": "Médico",
+        "specialty": "Specialty",
+        "date": "Date",
+        "time": "Time",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "scheduled": "Scheduled",
+        "cancelled": "Cancelled",
+        "inProgress": "In progress",
+        "completed": "Completed"
+      },
+      "filters": {
+        "specialtyLabel": "Specialty",
+        "allSpecialties": "All specialties",
+        "loadingSpecialties": "Loading specialties...",
+        "medicLabel": "Médico",
+        "allMedics": "All médicos",
+        "loadingMedics": "Loading médicos...",
+        "fromLabel": "From",
+        "toLabel": "To",
+        "periodLabel": "Period",
+        "periods": {
+          "today": "Today",
+          "allDates": "All dates",
+          "custom": "Custom range"
+        },
+        "statusLabel": "Status",
+        "allStatuses": "All statuses"
+      },
+      "errors": {
+        "generic": "Couldn't load the appointments. Try again.",
+        "cancelFailed": "Couldn't cancel the appointment. Try again.",
+        "alreadyCancelled": "This appointment is already cancelled.",
+        "appointmentNotFound": "This appointment doesn't exist."
+      },
+      "newAppointment": "New appointment",
+      "cancelSuccess": "The appointment was cancelled.",
+      "cancelConfirm": {
+        "title": "Cancel this appointment?",
+        "description": "The time slot is freed up for another patient. This can't be undone.",
+        "confirm": "Cancel appointment",
+        "confirming": "Cancelling...",
+        "dismiss": "Go back"
+      }
+    },
+    "reschedule": {
+      "title": "Reschedule appointment",
+      "dateLabel": "Date",
+      "slotLabel": "Available time",
+      "loadingSlots": "Loading available times...",
+      "submit": "Confirm new time",
+      "submitting": "Rescheduling...",
+      "dismiss": "Cancel",
+      "errors": {
+        "dateRequired": "Date is required.",
+        "dateInPast": "Date can't be in the past.",
+        "slotRequired": "Select an available time.",
+        "slotUnavailable": "That time was just booked by someone else. Pick another one.",
+        "invalidSlot": "That time isn't one of this médico's available slots.",
+        "appointmentNotFound": "This appointment doesn't exist.",
+        "alreadyCancelled": "This appointment is already cancelled.",
+        "actionNotAllowed": "You can't reschedule this appointment right now.",
+        "validationFailed": "Check the entered data and try again.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "currentSlot": "Current slot: {{date}}, {{time}}. Pick a new date and time.",
+      "slotHint": "Pick a date to see the available times.",
+      "noSlots": "There are no available times that day. Try another date.",
+      "success": "Appointment rescheduled to {{date}}, {{time}}."
+    }
+  },
+  "clinicalRecords": {
+    "title": "Clinical record",
+    "subtitleFallback": "Patient id: {{patientId}}",
+    "invalidPatientId": "This clinical record link isn't valid.",
+    "backToPatients": "Back to patients",
+    "errors": {
+      "accessDenied": "You don't have access to this patient's clinical record.",
+      "patientNotFound": "This patient doesn't exist.",
+      "validationFailed": "Check the entered data and try again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "tabs": {
+      "consultationNotes": "Consultation notes",
+      "prescriptions": "Prescriptions",
+      "medicalBackground": "Allergies & history",
+      "attachments": "Attachments"
+    },
+    "consultationNotes": {
+      "create": {
+        "title": "Record a consultation note",
+        "contentLabel": "Note",
+        "submit": "Save note",
+        "submitting": "Saving note...",
+        "errors": {
+          "contentRequired": "The note can't be empty.",
+          "contentTooLong": "Must be at most 10000 characters long."
+        },
+        "openAction": "New note",
+        "success": "Consultation note saved."
+      },
+      "list": {
+        "title": "Consultation notes",
+        "loading": "Loading consultation notes...",
+        "empty": "No consultation notes have been recorded yet.",
+        "errors": {
+          "generic": "Couldn't load the consultation notes. Try again."
+        }
+      }
+    },
+    "prescriptions": {
+      "create": {
+        "title": "Record a prescription",
+        "medicationLabel": "Medication",
+        "dosageLabel": "Dosage",
+        "durationLabel": "Duration",
+        "submit": "Save prescription",
+        "submitting": "Saving prescription...",
+        "errors": {
+          "medicationRequired": "Medication is required.",
+          "dosageRequired": "Dosage is required.",
+          "durationRequired": "Duration is required.",
+          "fieldTooLong": "Must be at most 200 characters long."
+        },
+        "openAction": "New prescription",
+        "success": "Prescription saved."
+      },
+      "list": {
+        "title": "Prescriptions",
+        "loading": "Loading prescriptions...",
+        "empty": "No prescriptions have been recorded yet.",
+        "columns": {
+          "medication": "Medication",
+          "dosage": "Dosage",
+          "duration": "Duration",
+          "date": "Date"
+        },
+        "errors": {
+          "generic": "Couldn't load the prescriptions. Try again."
+        }
+      }
+    },
+    "medicalBackground": {
+      "types": {
+        "allergy": "Allergy",
+        "history": "Medical history"
+      },
+      "create": {
+        "title": "Add an allergy or medical history entry",
+        "typeLabel": "Type",
+        "descriptionLabel": "Description",
+        "submit": "Save entry",
+        "submitting": "Saving entry...",
+        "errors": {
+          "descriptionRequired": "Description is required.",
+          "descriptionTooLong": "Must be at most 500 characters long."
+        },
+        "openAction": "New entry",
+        "success": "Entry saved."
+      },
+      "list": {
+        "title": "Allergies & history",
+        "loading": "Loading entries...",
+        "empty": "No entries have been recorded yet.",
+        "includeInactiveLabel": "Show deactivated entries",
+        "deactivate": "Deactivate",
+        "deactivating": "Deactivating...",
+        "statusActive": "Active",
+        "statusInactive": "Deactivated",
+        "columns": {
+          "type": "Type",
+          "description": "Description",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "errors": {
+          "generic": "Couldn't load the entries. Try again.",
+          "deactivateFailed": "Couldn't deactivate the entry. Try again.",
+          "alreadyDeactivated": "This entry is already deactivated.",
+          "entryNotFound": "This entry doesn't exist."
+        },
+        "deactivateSuccess": "The entry was deactivated.",
+        "deactivateConfirm": {
+          "title": "Deactivate this entry?",
+          "description": "It stops showing in the active entries list, but stays in the clinical record.",
+          "confirm": "Deactivate"
+        }
+      }
+    },
+    "attachments": {
+      "upload": {
+        "title": "Upload an attachment",
+        "fileLabel": "File",
+        "fileHint": "Allowed types: JPEG, PNG, PDF. Maximum size: {{maximumSizeMegabytes}} MB.",
+        "submit": "Upload",
+        "submitting": "Uploading...",
+        "errors": {
+          "fileRequired": "Select a file to upload.",
+          "fileEmpty": "The selected file is empty. Select a file with content.",
+          "fileTooLarge": "The file exceeds the {{maximumSizeMegabytes}} MB maximum size. Select a smaller file."
+        },
+        "openAction": "Upload attachment",
+        "success": "Attachment uploaded."
+      },
+      "list": {
+        "title": "Attachments",
+        "loading": "Loading attachments...",
+        "empty": "No attachments have been uploaded yet.",
+        "download": "Download",
+        "downloading": "Resolving link...",
+        "columns": {
+          "fileName": "File name",
+          "contentType": "Type",
+          "date": "Date",
+          "actions": "Actions"
+        },
+        "errors": {
+          "generic": "Couldn't load the attachments. Try again.",
+          "downloadFailed": "Couldn't resolve the download link. Try again.",
+          "attachmentNotFound": "This attachment doesn't exist.",
+          "popupBlocked": "Your browser blocked the download tab. Allow pop-ups for this site and try again."
+        }
+      }
+    },
+    "viewLink": "Clinical record",
+    "unknownPatientTitle": "Patient",
+    "patientSummary": "Document {{documentId}} · {{age}}",
+    "ageYears_one": "{{count}} year old",
+    "ageYears_other": "{{count}} years old",
+    "loadingPatient": "Loading patient..."
+  },
+  "patientAccess": {
+    "navLabel": "Clinical record access",
+    "title": "Clinical record access",
+    "subtitle": "Find a patient by document id and choose which médicos and specialists can open their clinical record.",
+    "privacyNotice": "You never see the content of clinical records here - only who is allowed to open them.",
+    "lookup": {
+      "title": "Find a patient",
+      "subtitle": "Enter the exact document id. Patients can't be browsed from here.",
+      "documentIdLabel": "Patient document id",
+      "documentIdHint": "DNI, ID card or passport, exactly as registered.",
+      "submit": "Find patient",
+      "submitting": "Searching...",
+      "errors": {
+        "documentIdRequired": "Enter the patient's document id.",
+        "documentIdTooLong": "The document id can't be longer than {{max}} characters.",
+        "notFound": "No patient is registered with that document id.",
+        "rateLimited": "Too many lookups in a short time. Wait a minute and try again.",
+        "generic": "The patient couldn't be looked up. Please try again."
+      }
+    },
+    "selectedPatient": {
+      "label": "Patient",
+      "clear": "Change patient"
+    },
+    "grants": {
+      "title": "Who can open this clinical record",
+      "subtitle": "Accounts allowed to open {{patient}}'s clinical record.",
+      "loading": "Loading access...",
+      "empty": {
+        "title": "Nobody has access yet",
+        "description": "Give a médico or specialist access so they can open this clinical record."
+      },
+      "columns": {
+        "grantee": "Account",
+        "role": "Role",
+        "grantedAt": "Access since",
+        "actions": "Actions"
+      },
+      "errors": {
+        "generic": "The access list couldn't be loaded. Please try again."
+      }
+    },
+    "grant": {
+      "open": "Give access",
+      "title": "Give access",
+      "subtitle": "Choose who can open {{patient}}'s clinical record.",
+      "granteeLabel": "Account",
+      "granteePlaceholder": "Select a médico or specialist",
+      "loadingGrantees": "Loading accounts...",
+      "noGrantees": "Every active médico and specialist account already has access.",
+      "submit": "Give access",
+      "submitting": "Giving access...",
+      "success": "{{grantee}} can now open {{patient}}'s clinical record.",
+      "errors": {
+        "granteeRequired": "Select an account.",
+        "notEligible": "Only active médico or specialist accounts can be given access.",
+        "notAllowed": "Access can't be managed in this institution mode.",
+        "patientNotFound": "This patient no longer exists.",
+        "granteesLoadFailed": "The accounts couldn't be loaded. Please try again.",
+        "generic": "Access couldn't be given. Please try again."
+      }
+    },
+    "revoke": {
+      "action": "Remove access",
+      "actionFor": "Remove access from {{grantee}}",
+      "success": "{{grantee}} can no longer open {{patient}}'s clinical record.",
+      "confirm": {
+        "title": "Remove this access?",
+        "description": "{{grantee}} will no longer be able to open {{patient}}'s clinical record.",
+        "confirm": "Remove access",
+        "confirming": "Removing..."
+      },
+      "errors": {
+        "generic": "Access couldn't be removed. Please try again."
+      }
+    }
+  },
+  "auditEvents": {
+    "navLabel": "Audit trail",
+    "title": "Audit trail",
+    "subtitle": "Every recorded action in the system: who did it, on what, and when.",
+    "observability": {
+      "title": "System monitoring",
+      "subtitle": "Load, performance and technical logs live in Grafana.",
+      "opensInNewTab": "(opens in a new tab)",
+      "links": {
+        "dashboards": {
+          "label": "Grafana dashboards",
+          "description": "Request rates, latency and resource usage."
+        },
+        "explore": {
+          "label": "Explore metrics and logs",
+          "description": "Ad-hoc Prometheus and Loki queries."
+        }
+      }
+    },
+    "filters": {
+      "categoryLabel": "Action type",
+      "allCategories": "All actions",
+      "fromLabel": "From",
+      "toLabel": "To",
+      "actorLabel": "Only actions by",
+      "clearActor": "Remove filter"
+    },
+    "categories": {
+      "auth": "Sign-in and sessions",
+      "user": "Accounts",
+      "patient": "Patients",
+      "patient_access": "Clinical record access",
+      "appointment": "Appointments",
+      "queue": "Waiting room",
+      "consultation_note": "Consultation notes",
+      "prescription": "Prescriptions",
+      "patient_medical_background": "Allergies and history",
+      "patient_attachment": "Attachments",
+      "specialty": "Specialties",
+      "medic_schedule": "Médico schedules",
+      "medic_specialty": "Médico specialties",
+      "medic": "Médico consulting rooms",
+      "corridor": "Corridors",
+      "consulting_room": "Corridor consulting rooms",
+      "medic_corridor_assignment": "Corridor assignments"
+    },
+    "list": {
+      "title": "Recorded actions",
+      "count_one": "{{count}} action",
+      "count_other": "{{count}} actions",
+      "loading": "Loading audit trail...",
+      "empty": {
+        "title": "No recorded actions",
+        "description": "Nothing matches the current filters."
+      },
+      "columns": {
+        "occurredAt": "When",
+        "action": "Action",
+        "actor": "Who",
+        "target": "On"
+      },
+      "filterByActor": "Show only actions by {{actor}}",
+      "unknownActor": "Unknown account",
+      "noTarget": "-",
+      "errors": {
+        "generic": "The audit trail couldn't be loaded. Please try again."
+      }
+    },
+    "actions": {
+      "auth": {
+        "login_succeeded": "Signed in",
+        "login_failed": "Failed sign-in",
+        "logout_succeeded": "Signed out",
+        "refresh_token_reuse_detected": "Session token reuse detected"
+      },
+      "user": {
+        "created": "Account created",
+        "deactivated": "Account deactivated",
+        "reactivated": "Account reactivated",
+        "password_reset": "Password reset",
+        "password_changed": "Password changed"
+      },
+      "patient": {
+        "created": "Patient registered",
+        "looked_up_by_admin": "Patient looked up by an admin",
+        "lookup_missed_by_admin": "Admin patient lookup with no match"
+      },
+      "patient_access": {
+        "granted": "Clinical record access given",
+        "revoked": "Clinical record access removed"
+      },
+      "appointment": {
+        "booked": "Appointment booked",
+        "cancelled": "Appointment cancelled",
+        "rescheduled": "Appointment rescheduled"
+      },
+      "queue": {
+        "patient_called": "Patient called in",
+        "appointment_completed": "Consultation finished"
+      },
+      "consultation_note": {
+        "created": "Consultation note added"
+      },
+      "prescription": {
+        "created": "Prescription added"
+      },
+      "patient_medical_background": {
+        "added": "Allergy or history entry added",
+        "deactivated": "Allergy or history entry deactivated"
+      },
+      "patient_attachment": {
+        "uploaded": "Attachment uploaded"
+      },
+      "specialty": {
+        "created": "Specialty created"
+      },
+      "medic_schedule": {
+        "replaced": "Médico schedule updated"
+      },
+      "medic_specialty": {
+        "replaced": "Médico specialties updated"
+      },
+      "medic": {
+        "consulting_room_number_assigned": "Médico consulting room updated"
+      },
+      "corridor": {
+        "created": "Corridor created"
+      },
+      "consulting_room": {
+        "created": "Consulting room added to a corridor"
+      },
+      "medic_corridor_assignment": {
+        "created": "Médico assigned to a corridor"
+      }
+    },
+    "targetTypes": {
+      "user": "Account",
+      "specialty": "Specialty",
+      "medic": "Médico",
+      "patient": "Patient",
+      "patient_access_grant": "Clinical record access",
+      "appointment": "Appointment",
+      "consultation_note": "Consultation note",
+      "prescription": "Prescription",
+      "patient_medical_background_entry": "Allergy or history entry",
+      "patient_attachment": "Attachment",
+      "corridor": "Corridor",
+      "consulting_room": "Consulting room",
+      "medic_corridor_assignment": "Corridor assignment"
+    }
   },
   "notFound": {
     "title": "Page not found",
     "message": "The page you're looking for doesn't exist or was moved.",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "code": "Error 404"
   },
   "errors": {
     "notAuthorized": "You don't have permission to access this section.",
@@ -37,5 +902,242 @@
       "title": "Something went wrong",
       "message": "An unexpected error occurred. Try reloading the page."
     }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "dismissNotification": "Dismiss notification"
+  },
+  "corridors": {
+    "navLabel": "Corridors",
+    "errors": {
+      "corridorNotFound": "This corridor no longer exists."
+    },
+    "list": {
+      "title": "Corridors",
+      "subtitle": "The waiting-room corridors, their consulting rooms, and the médicos working in each.",
+      "newCorridor": "New corridor",
+      "loading": "Loading corridors...",
+      "empty": "No corridors yet",
+      "emptyDescription": "Create the first corridor, then add its consulting rooms and assign its médicos.",
+      "columns": {
+        "name": "Name",
+        "actions": "Actions"
+      },
+      "manage": "Manage",
+      "manageAriaLabel": "Manage {{name}}",
+      "openBoard": "Waiting-room screen",
+      "errors": {
+        "generic": "We couldn't load the corridors. Try again in a moment."
+      }
+    },
+    "create": {
+      "title": "New corridor",
+      "subtitle": "You'll add its consulting rooms and médicos next.",
+      "nameLabel": "Name",
+      "nameHint": "As patients see it on signage, e.g. \"Corridor A - Ground floor\".",
+      "submit": "Create corridor",
+      "submitting": "Creating...",
+      "success": "Corridor \"{{name}}\" created.",
+      "errors": {
+        "nameRequired": "Enter the corridor's name.",
+        "nameTooLong": "Use at most {{max}} characters.",
+        "validationFailed": "Check the corridor's name and try again.",
+        "generic": "We couldn't create the corridor. Try again in a moment."
+      }
+    },
+    "detail": {
+      "eyebrow": "Corridor",
+      "subtitle": "Its consulting rooms and the médicos who work in it - what its waiting-room screen shows.",
+      "loadingTitle": "Loading corridor...",
+      "unknownTitle": "Corridor",
+      "invalidId": "This link doesn't point to a valid corridor.",
+      "back": "Corridors",
+      "openBoard": "Open waiting-room screen"
+    },
+    "rooms": {
+      "title": "Consulting rooms",
+      "description": "The physical rooms along this corridor. Each médico's own room number is set by an administrator.",
+      "add": "Add room",
+      "roomLabel": "Room",
+      "loading": "Loading consulting rooms...",
+      "empty": "No consulting rooms yet",
+      "emptyDescription": "Add the rooms located along this corridor.",
+      "createTitle": "Add consulting room",
+      "createSubtitle": "Room numbers are unique across the whole institution.",
+      "numberLabel": "Room number",
+      "numberHint": "A whole number greater than zero.",
+      "submit": "Add room",
+      "submitting": "Adding...",
+      "success": "Consulting room {{number}} added.",
+      "errors": {
+        "numberRequired": "Enter the room number.",
+        "numberInvalid": "Enter a whole number greater than zero.",
+        "numberAlreadyRegistered": "That room number is already registered, in this or another corridor.",
+        "generic": "We couldn't add the consulting room. Try again in a moment.",
+        "listGeneric": "We couldn't load the consulting rooms."
+      }
+    },
+    "medics": {
+      "title": "Assigned médicos",
+      "description": "Shown on this corridor's waiting-room screen, with their consulting room.",
+      "loading": "Loading assigned médicos...",
+      "empty": "No médicos assigned yet",
+      "emptyDescription": "Assign the médicos who attend in this corridor.",
+      "noRoomNumber": "-",
+      "assignedAt": "Assigned {{date}}",
+      "errors": {
+        "listGeneric": "We couldn't load the assigned médicos."
+      }
+    },
+    "assign": {
+      "open": "Assign médico",
+      "title": "Assign a médico",
+      "subtitle": "Only médicos with a consulting room number can be assigned. A médico works in one corridor at a time.",
+      "loading": "Loading médicos...",
+      "searchLabel": "Search médicos",
+      "searchPlaceholder": "Search by name or room",
+      "medicLegend": "Médico",
+      "noSearchResults": "No médico matches your search.",
+      "noEligibleTitle": "No médicos available",
+      "noEligibleDescription": "An administrator has to give médicos a consulting room number before they can be assigned to a corridor.",
+      "roomNumber": "Room {{number}}",
+      "noCorridor": "Not assigned to a corridor",
+      "alreadyHere": "Already in this corridor",
+      "inCorridor": "Currently in {{name}}",
+      "inOtherCorridor": "Currently in another corridor",
+      "anotherCorridor": "another corridor",
+      "moveWarning": "{{medic}} currently works in {{corridor}}. Assigning them here moves them out of it.",
+      "submit": "Assign médico",
+      "submitMove": "Move médico here",
+      "submitting": "Assigning...",
+      "success": "{{medic}} assigned to this corridor.",
+      "errors": {
+        "notEligible": "This médico no longer has a consulting room number, so they can't be assigned.",
+        "medicNotFound": "This médico's account no longer exists.",
+        "generic": "We couldn't assign the médico. Try again in a moment.",
+        "listGeneric": "We couldn't load the médicos available for assignment."
+      }
+    }
+  },
+  "queue": {
+    "medic": {
+      "navLabel": "My queue",
+      "title": "My queue",
+      "subtitle": "Today's patients, in appointment order.",
+      "subtitleWithRoom": "Today's patients, in appointment order - consulting room {{room}}.",
+      "loading": "Loading your queue...",
+      "callNext": "Call next patient",
+      "callingNext": "Calling...",
+      "callNextDisabledAttending": "Finish the current consultation to call the next patient.",
+      "callNextDisabledEmpty": "Nobody is waiting right now.",
+      "callNextSuccess": "{{patient}} has been called in.",
+      "complete": "Finish consultation",
+      "completing": "Finishing...",
+      "completeSuccess": "Consultation with {{patient}} finished.",
+      "currentPanelTitle": "Attending now",
+      "inConsultation": "In consultation",
+      "patientIdentification": "Document {{documentId}} · Born {{dateOfBirth}}",
+      "notAttendingTitle": "You're not attending anyone",
+      "notAttendingDescription": "Call the next patient when you're ready.",
+      "notAttendingDoneDescription": "No patients are left waiting today.",
+      "waitingPanelTitle": "Waiting ({{count}})",
+      "noWaitingTitle": "Nobody waiting",
+      "noWaitingDescription": "No patients are left in your queue for today.",
+      "errors": {
+        "alreadyAttending": "You're already attending a patient. Finish that consultation before calling the next one.",
+        "noAppointmentWaiting": "No patients are left waiting today.",
+        "appointmentNotInProgress": "That consultation is no longer in progress - it may have been finished from another window.",
+        "appointmentNotFound": "We couldn't find that appointment anymore.",
+        "notAllowed": "You can only manage your own queue.",
+        "actionGeneric": "Something went wrong. Try again in a moment.",
+        "loadGeneric": "We couldn't load your queue. Try again in a moment.",
+        "staleData": "We couldn't refresh your queue - this may be out of date."
+      }
+    },
+    "board": {
+      "eyebrow": "Waiting room",
+      "genericTitle": "Waiting room",
+      "loading": "Loading the waiting room...",
+      "nowCalling": "Now calling",
+      "consultingRoom": "Consulting room",
+      "withMedic": "with {{medic}}",
+      "roomShort": "Room {{room}}",
+      "previousCalls": "Previous calls",
+      "idleTitle": "Waiting for the next call",
+      "idleDescription": "Called patients will appear here.",
+      "roomsLabel": "Consulting rooms",
+      "inConsultation": "In consultation",
+      "noCurrentPatient": "Available",
+      "upNext": "Up next",
+      "noWaitingPatients": "Nobody waiting",
+      "moreWaiting": "+{{count}} more",
+      "noRoomNumber": "-",
+      "noMedicsTitle": "No médicos in this corridor yet",
+      "noMedicsDescription": "Consulting rooms will appear here once médicos are assigned to this corridor.",
+      "back": "Back",
+      "enterFullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "connection": {
+        "connecting": "Connecting",
+        "live": "Live",
+        "reconnecting": "Reconnecting",
+        "offline": "Offline - updating every 30 s"
+      },
+      "voice": {
+        "title": "Turn on voice announcements",
+        "description": "Each call will also be read aloud. Your browser needs one click on this screen to allow it.",
+        "enable": "Turn on voice announcements",
+        "dismiss": "Not now",
+        "enabledConfirmation": "Voice announcements on.",
+        "announcement": "{{patient}}, consulting room {{room}}, with {{medic}}."
+      },
+      "errors": {
+        "invalidCorridor": "This link doesn't point to a valid corridor.",
+        "corridorNotFound": "This corridor doesn't exist.",
+        "generic": "We couldn't load the waiting room.",
+        "retrying": "Trying again automatically..."
+      }
+    }
+  },
+  "navigation": {
+    "home": "Home",
+    "openMenu": "Open menu",
+    "drawerTitle": "Menu",
+    "primaryLabel": "Main navigation",
+    "skipToContent": "Skip to content",
+    "groups": {
+      "clinical": "Clinical",
+      "institution": "Institution"
+    },
+    "descriptions": {
+      "patients": "Register patients and open their clinical record.",
+      "appointments": "Book, reschedule, and cancel appointments.",
+      "users": "Create and manage the institution's accounts.",
+      "specialties": "The specialties the institution offers.",
+      "medicConfiguration": "Each médico's schedule and specialties.",
+      "medicQueue": "Call your patients in and finish consultations.",
+      "corridors": "Corridors, consulting rooms, and the waiting-room screens.",
+      "patientAccess": "Choose who can open each patient's clinical record.",
+      "auditEvents": "Who did what, and when - the system's audit trail."
+    }
+  },
+  "language": {
+    "label": "Language",
+    "options": {
+      "es": {
+        "name": "Español",
+        "short": "ES"
+      },
+      "en": {
+        "name": "English",
+        "short": "EN"
+      }
+    }
+  },
+  "userMenu": {
+    "label": "User menu",
+    "signedInAs": "Signed in as",
+    "changePassword": "Change password"
   }
 }

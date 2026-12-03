@@ -1,14 +1,14 @@
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Asp.Versioning;
 using ClinixCore.Api.Authorization;
+using ClinixCore.Api.Cors;
 using ClinixCore.Api.Correlation;
 using ClinixCore.Api.ErrorHandling;
 using ClinixCore.Api.Hubs;
 using ClinixCore.Api.Observability;
 using ClinixCore.Api.RateLimiting;
 using ClinixCore.Api.ReverseProxy;
+using ClinixCore.Api.Serialization;
 using ClinixCore.Application.Appointments;
 using ClinixCore.Application.Auditing;
 using ClinixCore.Application.Auth;
@@ -109,25 +109,39 @@ try
             labels: [new LokiLabel { Key = "app", Value = LokiApplicationLabel }]));
 
     builder.Services.AddControllers(options => options.Filters.Add<AccountStatusAuthorizationFilter>())
-        .AddJsonOptions(options =>
-        {
-            options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
-        })
+        .AddJsonOptions(options => JsonWireFormatPolicy.Apply(options.JsonSerializerOptions))
         .ConfigureApiBehaviorOptions(options =>
         {
             options.InvalidModelStateResponseFactory = InvalidModelStateResponseFactory.Create;
         });
 
-    builder.Services.AddOpenApi();
+    // Microsoft.AspNetCore.OpenApi's schema generator reads Microsoft.AspNetCore.Http.Json's own
+    // JsonOptions (via IOptions<JsonOptions>, confirmed by decompiling OpenApiSchemaService) - a
+    // completely separate options type from the Mvc.JsonOptions configured above via
+    // AddJsonOptions(), so it needs this same policy applied here too or the generated schema
+    // describes a different casing than what the controllers actually serialize.
+    builder.Services.ConfigureHttpJsonOptions(options => JsonWireFormatPolicy.Apply(options.SerializerOptions));
 
+    // Microsoft.AspNetCore.OpenApi's generator only ever includes an action whose ApiExplorer
+    // GroupName matches the document name it's building - a plain services.AddOpenApi() builds a
+    // "v1" document, but Asp.Versioning's own ApiExplorer groups every versioned action under its
+    // formatted version string instead, so the two never matched and the document came out with no
+    // paths at all. Asp.Versioning.OpenApi's AddOpenApi() replaces it with one document per
+    // discovered API version, pre-wired to that version's own GroupName.
     builder.Services.AddApiVersioning(options => options.ApiVersionReader = new UrlSegmentApiVersionReader())
         .AddMvc()
-        .AddApiExplorer(options => options.SubstituteApiVersionInUrl = true);
+        .AddApiExplorer(options =>
+        {
+            options.GroupNameFormat = "'v'VVV";
+            options.SubstituteApiVersionInUrl = true;
+        })
+        .AddOpenApi();
 
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
     builder.Services.AddExceptionHandler<InvalidCredentialsExceptionHandler>();
+    builder.Services.AddExceptionHandler<RefreshTokenInvalidExceptionHandler>();
+    builder.Services.AddExceptionHandler<RefreshTokenReusedExceptionHandler>();
     builder.Services.AddExceptionHandler<EmailAlreadyRegisteredExceptionHandler>();
     builder.Services.AddExceptionHandler<UserCreationNotAllowedExceptionHandler>();
     builder.Services.AddExceptionHandler<UserNotFoundExceptionHandler>();
@@ -173,18 +187,22 @@ try
 
     builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
     builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+    builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
     builder.Services.AddScoped<IChangePasswordService, ChangePasswordService>();
     builder.Services.AddScoped<IRequestAccountStatusGuard, RequestAccountStatusGuard>();
     builder.Services.AddScoped<IUserCreationService, UserCreationService>();
     builder.Services.AddScoped<IUserDeactivationService, UserDeactivationService>();
     builder.Services.AddScoped<IPasswordResetService, PasswordResetService>();
+    builder.Services.AddScoped<IUserListingService, UserListingService>();
     builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
     builder.Services.AddScoped<IInstitutionModeProvider, InstitutionModeProvider>();
     builder.Services.AddScoped<IMedicAccessGuard, MedicAccessGuard>();
     builder.Services.AddScoped<IMedicScheduleService, MedicScheduleService>();
     builder.Services.AddScoped<IMedicSpecialtyService, MedicSpecialtyService>();
     builder.Services.AddScoped<IPatientService, PatientService>();
+    builder.Services.AddScoped<IPatientLookupService, PatientLookupService>();
     builder.Services.AddScoped<IAppointmentAccessGuard, AppointmentAccessGuard>();
+    builder.Services.AddScoped<IAppointmentResponseBuilder, AppointmentResponseBuilder>();
     builder.Services.AddScoped<IAppointmentService, AppointmentService>();
     builder.Services.AddScoped<IPatientAccessGuard, PatientAccessGuard>();
     builder.Services.AddScoped<IPatientAccessGrantService, PatientAccessGrantService>();
@@ -196,18 +214,16 @@ try
     builder.Services.AddScoped<ICorridorService, CorridorService>();
     builder.Services.AddScoped<IConsultingRoomService, ConsultingRoomService>();
     builder.Services.AddScoped<IMedicCorridorAssignmentService, MedicCorridorAssignmentService>();
+    builder.Services.AddScoped<IMedicQueueSnapshotBuilder, MedicQueueSnapshotBuilder>();
     builder.Services.AddScoped<ICorridorQueueService, CorridorQueueService>();
+    builder.Services.AddScoped<IMedicQueueService, MedicQueueService>();
     builder.Services.AddScoped<IAuditEventService, AuditEventService>();
     builder.Services.AddSingleton<IQueueNotifier, SignalRQueueNotifier>();
     builder.Services.AddObservabilityMetrics(LokiApplicationLabel);
 
     var redisConnectionString = ConnectionStringNames.RequireRedis(builder.Configuration);
     builder.Services.AddSignalR()
-        .AddJsonProtocol(options =>
-        {
-            options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
-            options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false));
-        })
+        .AddJsonProtocol(options => JsonWireFormatPolicy.Apply(options.PayloadSerializerOptions))
         .AddStackExchangeRedis(redisConnectionString);
 
     var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
@@ -259,6 +275,8 @@ try
 
     builder.Services.AddConfiguredForwardedHeaders(builder.Configuration);
 
+    builder.Services.AddConfiguredCors(builder.Configuration);
+
     var app = builder.Build();
 
     app.Services.ApplyPendingMigrations(app.Configuration);
@@ -274,7 +292,10 @@ try
 
     if (app.Environment.IsDevelopment())
     {
-        app.MapOpenApi().AllowAnonymous();
+        // WithDocumentPerVersion() is the other half of the AddOpenApi() wiring above - without it,
+        // the endpoint always serves the single unversioned document rather than the one generated
+        // per discovered API version.
+        app.MapOpenApi().WithDocumentPerVersion().AllowAnonymous();
         app.MapScalarApiReference().AllowAnonymous();
     }
     else
@@ -283,6 +304,11 @@ try
     }
 
     app.UseHttpsRedirection();
+
+    // Per ASP.NET Core's documented middleware order, CORS runs after routing and before
+    // authentication/authorization - a preflight OPTIONS request carries no credentials, so it
+    // must be answered before either of those would otherwise reject it.
+    app.UseCors(CorsPolicyNames.Frontend);
 
     app.UseAuthentication();
     app.UseAuthorization();

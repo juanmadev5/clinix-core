@@ -11,7 +11,7 @@ public interface IAppointmentService
         Role actingUserRole,
         CancellationToken cancellationToken);
 
-    Task<PagedResponse<AppointmentResponse>> ListAppointmentsAsync(
+    Task<AppointmentListResponse> ListAppointmentsAsync(
         AppointmentListRequest request,
         Guid actingUserId,
         Role actingUserRole,

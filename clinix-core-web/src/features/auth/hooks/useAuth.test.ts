@@ -4,15 +4,16 @@ import { INVALID_CREDENTIALS_CODE } from '../services/authErrorCodes'
 import { useAuthStore } from './authStore'
 import { useAuth } from './useAuth'
 
-const { loginMock } = vi.hoisted(() => ({ loginMock: vi.fn() }))
+const { loginMock, logoutMock } = vi.hoisted(() => ({ loginMock: vi.fn(), logoutMock: vi.fn() }))
 
 vi.mock('../services', () => ({
-  authService: { login: loginMock },
+  authService: { login: loginMock, logout: logoutMock },
 }))
 
 describe('useAuth', () => {
   beforeEach(() => {
     loginMock.mockReset()
+    logoutMock.mockReset()
     useAuthStore.getState().clearSession()
   })
 
@@ -68,6 +69,55 @@ describe('useAuth', () => {
         // Then
         expect(loginSucceeded).toBe(false)
         await waitFor(() => expect(result.current.loginError?.code).toBe(INVALID_CREDENTIALS_CODE))
+        expect(result.current.isAuthenticated).toBe(false)
+        expect(result.current.user).toBeNull()
+      })
+    })
+  })
+
+  describe('given the auth service resolves the logout call', () => {
+    describe('when logout is called', () => {
+      it('then it clears the session', async () => {
+        // Given
+        logoutMock.mockResolvedValue(undefined)
+        useAuthStore.getState().setSession({
+          user: { id: '1', email: 'medic@clinixcore.test', role: 'Medic' },
+          accessToken: 'fake-token',
+          mustChangePassword: false,
+        })
+        const { result } = renderHook(() => useAuth())
+
+        // When
+        await act(async () => {
+          await result.current.logout()
+        })
+
+        // Then
+        expect(logoutMock).toHaveBeenCalled()
+        expect(result.current.isAuthenticated).toBe(false)
+        expect(result.current.user).toBeNull()
+      })
+    })
+  })
+
+  describe('given the auth service rejects the logout call', () => {
+    describe('when logout is called', () => {
+      it('then it still clears the session, never trapping the user in a stale logged-in state', async () => {
+        // Given
+        logoutMock.mockRejectedValue(new Error('network error'))
+        useAuthStore.getState().setSession({
+          user: { id: '1', email: 'medic@clinixcore.test', role: 'Medic' },
+          accessToken: 'fake-token',
+          mustChangePassword: false,
+        })
+        const { result } = renderHook(() => useAuth())
+
+        // When
+        await act(async () => {
+          await result.current.logout()
+        })
+
+        // Then
         expect(result.current.isAuthenticated).toBe(false)
         expect(result.current.user).toBeNull()
       })

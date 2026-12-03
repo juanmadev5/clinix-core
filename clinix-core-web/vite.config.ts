@@ -5,6 +5,15 @@ import { defineConfig } from 'vitest/config'
 // https://vite.dev/config/ · https://vitest.dev/config/
 export default defineConfig({
   plugins: [tailwindcss(), react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'react-runtime', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ }],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: false,

@@ -9,6 +9,8 @@ public static class AuditActions
 {
     public const string LoginSucceeded = "auth.login_succeeded";
     public const string LoginFailed = "auth.login_failed";
+    public const string LogoutSucceeded = "auth.logout_succeeded";
+    public const string RefreshTokenReuseDetected = "auth.refresh_token_reuse_detected";
 
     public const string UserCreated = "user.created";
     public const string UserDeactivated = "user.deactivated";
@@ -27,6 +29,8 @@ public static class AuditActions
     public const string MedicCorridorAssignmentCreated = "medic_corridor_assignment.created";
 
     public const string PatientCreated = "patient.created";
+    public const string PatientLookedUpByAdmin = "patient.looked_up_by_admin";
+    public const string PatientLookupMissedByAdmin = "patient.lookup_missed_by_admin";
 
     public const string PatientAccessGranted = "patient_access.granted";
     public const string PatientAccessRevoked = "patient_access.revoked";

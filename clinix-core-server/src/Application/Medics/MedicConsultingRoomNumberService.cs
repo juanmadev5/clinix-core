@@ -33,4 +33,20 @@ public sealed class MedicConsultingRoomNumberService(
 
         return new MedicConsultingRoomNumberResponse(medic.Id, medic.ConsultingRoomNumber);
     }
+
+    public async Task<MedicConsultingRoomNumberResponse> GetConsultingRoomNumberAsync(
+        Guid medicId,
+        Guid actingUserId,
+        Role actingUserRole,
+        CancellationToken cancellationToken)
+    {
+        await medicAccessGuard.EnsureCanViewAsync(medicId, actingUserId, actingUserRole, cancellationToken);
+
+        // Same reasoning as AssignConsultingRoomNumberAsync: the guard only validates, it doesn't
+        // hand back the resolved User whose number is being read.
+        var medic = await userRepository.FindByIdAsync(medicId, cancellationToken)
+            ?? throw new MedicNotFoundException();
+
+        return new MedicConsultingRoomNumberResponse(medic.Id, medic.ConsultingRoomNumber);
+    }
 }

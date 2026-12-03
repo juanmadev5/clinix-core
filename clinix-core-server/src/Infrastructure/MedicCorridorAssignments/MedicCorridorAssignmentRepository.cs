@@ -35,6 +35,11 @@ public sealed class MedicCorridorAssignmentRepository(ClinixCoreDbContext dbCont
     public async Task<MedicCorridorAssignment?> FindByMedicAsync(Guid medicId, CancellationToken cancellationToken) =>
         await dbContext.MedicCorridorAssignments.SingleOrDefaultAsync(assignment => assignment.MedicId == medicId, cancellationToken);
 
+    public async Task<IReadOnlyList<MedicCorridorAssignment>> FindByMedicsAsync(IReadOnlyList<Guid> medicIds, CancellationToken cancellationToken) =>
+        await dbContext.MedicCorridorAssignments
+            .Where(assignment => medicIds.Contains(assignment.MedicId))
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<MedicCorridorAssignment>> ListAllByCorridorAsync(Guid corridorId, CancellationToken cancellationToken) =>
         await dbContext.MedicCorridorAssignments
             .Where(assignment => assignment.CorridorId == corridorId)

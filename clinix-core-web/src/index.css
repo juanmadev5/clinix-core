@@ -1,46 +1,195 @@
 @import 'tailwindcss';
 
+/*
+ * Manual dark-mode toggle, per Tailwind CSS v4's documented dark-mode pattern: overriding the
+ * built-in `dark` variant to match a `.dark` class on an ancestor (set on <html> by
+ * shared/theme/useTheme.ts) instead of relying only on the `prefers-color-scheme` media feature.
+ * This is what makes `dark:*` utilities (if ever needed) and the `.dark` custom-property
+ * overrides below respond to the in-app toggle, not just the OS setting.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /*
    * Semantic color tokens - the single source of truth for this app's palette, kept as plain
-   * CSS custom properties so a future theme (dark mode, white-label) only ever has to override
-   * these, never the Tailwind registration below or any utility class in markup.
+   * CSS custom properties so dark mode only ever has to override these, never the Tailwind
+   * registration below or any utility class in markup.
    *
-   * Calm, trustworthy palette for a healthcare app: a desaturated teal for primary actions, a
-   * slate blue for secondary ones, a soft violet accent for non-critical highlights, and
-   * standard green/amber/red for success/warning/danger status.
+   * Clinical, non-generic palette: a deep clinical green for primary actions, an iodine-amber
+   * for attention/step-up states, and muted navy/grey-green neutrals rather than a SaaS teal or
+   * a warm cream-and-terracotta scheme. Every pair below is verified against WCAG AA (4.5:1 for
+   * normal text, 3:1 for large text/UI-component boundaries) - see the adjustments noted next to
+   * the few values that didn't pass as originally proposed.
    */
-  --clinix-color-primary: #0f6e76;
-  --clinix-color-secondary: #3e5c76;
-  --clinix-color-accent: #7c6fef;
-  --clinix-color-success: #1f9d55;
-  --clinix-color-warning: #d97706;
-  --clinix-color-danger: #dc2626;
-  --clinix-color-background: #f5f8f8;
+  --clinix-color-background: #edf1ef;
   --clinix-color-surface: #ffffff;
-  --clinix-color-text: #1f2933;
-  --clinix-color-text-muted: #6b7280;
-  --clinix-color-border: #e2e8f0;
+  --clinix-color-text: #14213d;
+  --clinix-color-text-muted: #4b5768;
+  /* Darkened from the originally proposed #d7deda (1.37:1 against --surface) to meet the 3:1
+     non-text-contrast minimum for input/table borders against both --surface and --background. */
+  --clinix-color-border: #818583;
+  --clinix-color-primary: #2f6f62;
+  --clinix-color-warning: #a35b1a;
+  --clinix-color-success: #377a53;
+  --clinix-color-danger: #b3261e;
+  /* Text color to put on top of a solid primary/success/danger/warning fill (e.g. a button) -
+     never hardcode `text-white` for this, since the dark-mode value below is a dark navy, not
+     white: a light accent fill in dark mode needs dark text to stay AA-compliant. */
+  --clinix-color-on-accent: #ffffff;
+  /*
+   * Quiet fills, each only ever used as a background under the text/accent colors listed next to
+   * it (WCAG 2.x relative-luminance ratios, light theme):
+   *  - surface-muted (table headers, row hover, inset areas): text 14.81, text-muted 6.80,
+   *    primary 5.45, danger 6.06, success 4.78, warning 4.79; border against it 3.47.
+   *  - primary-subtle (active nav item, selected row, info callout): text 14.13, text-muted 6.49,
+   *    primary 5.20, danger 5.78, success 4.56, warning 4.57.
+   *  - danger-subtle: text 13.82, danger 5.66.
+   *  - warning-subtle: text 14.19, warning 4.59.
+   *  - success-subtle: text 14.32, success 4.62 (first tried #e6f2ea, 4.48 for success - too low).
+   */
+  --clinix-color-surface-muted: #f4f7f5;
+  --clinix-color-primary-subtle: #eaf3f0;
+  --clinix-color-danger-subtle: #fbebea;
+  --clinix-color-warning-subtle: #faf0e5;
+  --clinix-color-success-subtle: #ebf5ee;
+  /* Dims the page behind a modal dialog/drawer - never carries text, so no contrast pairing. */
+  --clinix-color-overlay: rgb(20 33 61 / 0.45);
+  /* Elevation for things that genuinely float above the page (dialogs, drawers, menus, toasts) -
+     nothing that sits in the page flow gets a shadow. */
+  --clinix-shadow-floating: 0 12px 32px -8px rgb(20 33 61 / 0.25), 0 2px 6px -1px rgb(20 33 61 / 0.12);
+  color-scheme: light;
+}
+
+.dark {
+  --clinix-color-background: #121820;
+  --clinix-color-surface: #1b2430;
+  --clinix-color-text: #edeff2;
+  --clinix-color-text-muted: #9aa5b1;
+  /* Lightened from the originally proposed #2c3744 (1.29:1 against --surface) to meet the 3:1
+     non-text-contrast minimum against both --surface and --background. */
+  --clinix-color-border: #5c748f;
+  --clinix-color-primary: #4f9c87;
+  --clinix-color-warning: #d98a3d;
+  --clinix-color-success: #5bae7d;
+  /* Lightened from the originally proposed #e5534b (4.23:1 against --surface, just under AA) to
+     clear 4.5:1 when used as status text on --surface. */
+  --clinix-color-danger: #ee564e;
+  /* Dark navy, not white: every accent above is light/saturated enough in dark mode that dark
+     text is what actually clears 4.5:1 on top of it (verified per accent). */
+  --clinix-color-on-accent: #121820;
+  /*
+   * Darker than --surface, not lighter: a lighter fill pulled primary (4.22) and danger (3.98)
+   * below AA. Ratios, dark theme:
+   *  - surface-muted: text 14.58, text-muted 6.71, primary 5.15, danger 4.86, success 6.23,
+   *    warning 6.12; border against it 3.48.
+   *  - primary-subtle: text 13.53, text-muted 6.23, primary 4.78, danger 4.51, success 5.78,
+   *    warning 5.68.
+   *  - danger-subtle: text 14.59, danger 4.86.
+   *  - warning-subtle: text 13.68, warning 5.74.
+   *  - success-subtle: text 13.16, success 5.63.
+   */
+  --clinix-color-surface-muted: #161e28;
+  --clinix-color-primary-subtle: #152724;
+  --clinix-color-danger-subtle: #2b181b;
+  --clinix-color-warning-subtle: #2b2117;
+  --clinix-color-success-subtle: #162a1f;
+  --clinix-color-overlay: rgb(5 8 12 / 0.7);
+  --clinix-shadow-floating: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 2px 6px -1px rgb(0 0 0 / 0.4);
+  /* Native controls (date/time pickers, select popups, scrollbars) follow the app theme. */
+  color-scheme: dark;
 }
 
 @theme {
   --color-primary: var(--clinix-color-primary);
-  --color-secondary: var(--clinix-color-secondary);
-  --color-accent: var(--clinix-color-accent);
-  --color-success: var(--clinix-color-success);
   --color-warning: var(--clinix-color-warning);
+  --color-success: var(--clinix-color-success);
   --color-danger: var(--clinix-color-danger);
+  --color-on-accent: var(--clinix-color-on-accent);
   --color-background: var(--clinix-color-background);
   --color-surface: var(--clinix-color-surface);
   --color-text: var(--clinix-color-text);
   --color-text-muted: var(--clinix-color-text-muted);
   --color-border: var(--clinix-color-border);
+  --color-surface-muted: var(--clinix-color-surface-muted);
+  --color-primary-subtle: var(--clinix-color-primary-subtle);
+  --color-danger-subtle: var(--clinix-color-danger-subtle);
+  --color-warning-subtle: var(--clinix-color-warning-subtle);
+  --color-success-subtle: var(--clinix-color-success-subtle);
+  --color-overlay: var(--clinix-color-overlay);
+
+  --shadow-floating: var(--clinix-shadow-floating);
+
+  /* Single typeface (Plus Jakarta Sans, self-hosted - see main.tsx), varying weight for
+     hierarchy rather than mixing a second font family. */
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Waiting-room board (features/queue's CorridorBoardPage) - a TV read from across a room, so its
+     type, spacing and radii scale with the viewport width instead of staying fixed: the same
+     proportions on a 1280px tablet, a 1080p TV and a 4K one, with a floor that keeps it legible
+     on the small end and a ceiling for very wide screens. */
+  --text-board-caption: clamp(0.875rem, 0.35rem + 0.75vw, 2.25rem);
+  --text-board-caption--line-height: 1.3;
+  --text-board-body: clamp(1rem, 0.45rem + 1.1vw, 3rem);
+  --text-board-body--line-height: 1.25;
+  --text-board-heading: clamp(1.25rem, 0.5rem + 1.75vw, 4.75rem);
+  --text-board-heading--line-height: 1.15;
+  --text-board-hero: clamp(2rem, 0.5rem + 4vw, 11rem);
+  --text-board-hero--line-height: 1.05;
+  --text-board-display: clamp(2.5rem, 0.75rem + 4.4vw, 12rem);
+  --text-board-display--line-height: 1;
+  --spacing-board-gap: clamp(0.75rem, 0.25rem + 0.9vw, 2.75rem);
+  --spacing-board-inset: clamp(1rem, 0.4rem + 1.25vw, 3.75rem);
+  --spacing-board-icon: clamp(1.25rem, 0.5rem + 1.5vw, 4rem);
+  --spacing-board-dot: clamp(0.625rem, 0.3rem + 0.5vw, 1.5rem);
+  --radius-board: clamp(0.75rem, 0.35rem + 0.75vw, 2.25rem);
+
+  /* The board's "now calling" attention cue: a few slow pulses of a primary-colored halo, then
+     still. Neutralized under prefers-reduced-motion by the global rule at the end of this file. */
+  --animate-board-call: board-call 1.6s ease-in-out 3;
+
+  @keyframes board-call {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 0%, transparent);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 0 0 var(--spacing-board-gap) color-mix(in oklab, var(--color-primary) 40%, transparent);
+      transform: scale(1.015);
+    }
+  }
 }
 
 body {
-  @apply bg-background text-text antialiased;
+  @apply bg-background font-sans text-text antialiased;
 }
 
 #root {
   min-height: 100svh;
+}
+
+/* Reserves the scrollbar's width up front so locking scroll behind a modal (below) never shifts
+   the page sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* A native modal <dialog> makes the page behind it inert but still scrollable - lock it while
+   any modal is open so the background doesn't move under the overlay. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+/* Respects the OS-level reduced-motion preference for every transition/animation in the app,
+   current and future, in one place rather than repeating a `motion-reduce:` variant on each
+   utility class. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -6,6 +6,8 @@ namespace ClinixCore.Domain.Appointments;
 /// </summary>
 public interface IAppointmentAccessGuard
 {
+    Task<bool> CanManageAsync(Role actingUserRole, CancellationToken cancellationToken);
+
     /// <summary>
     /// Confirms the acting role may create/cancel/reschedule an appointment: only reception while
     /// an admin account exists anywhere (clinic mode), or only medic/special while none does
