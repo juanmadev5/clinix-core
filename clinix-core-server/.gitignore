@@ -4,6 +4,7 @@
 
 # Serilog rolling file sink output (local disk logs, never committed)
 logs/
+.env-runner-log.txt
 
 # User-specific files
 *.user
